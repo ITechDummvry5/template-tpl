@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Atelier Nord — Coat Lookbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;1,6..96,400&family=Hanken+Grotesk:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* NOTE: --img is a placeholder path. Swap for your photo, or paste your original base64 url(...) back in. */
+:root{--bg:#f1f1f0;--fg:#0a0a0a;--mute:#6f6f6f;--line:#bdbdbc;--img:url(images/photo.jpg);
+--serif:"Bodoni Moda","Didot","Bodoni 72",Georgia,serif;--sans:"Hanken Grotesk",system-ui,sans-serif;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b0b0b;--fg:#ededec;--mute:#8d8d8d;--line:#3a3a3a}}
+:root[data-theme="dark"]{--bg:#0b0b0b;--fg:#ededec;--mute:#8d8d8d;--line:#3a3a3a}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:300 1rem/1.6 var(--sans);overflow-x:hidden}
+a{color:inherit}
+a:focus-visible{outline:2px solid var(--fg);outline-offset:4px}
+nav{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;justify-content:space-between;padding:calc(18px + env(safe-area-inset-top,0px)) 4vw 18px;mix-blend-mode:difference;color:#fff;font-size:.85rem}
+nav a{text-decoration:none}
+.hero{min-height:100svh;display:grid;grid-template-columns:repeat(12,1fr);align-items:end;padding:0 4vw 6vh;position:relative}
+.hero .photo{grid-column:6/13;grid-row:1;align-self:stretch;margin-top:0;background:var(--img) 60% 20%/cover;min-height:70vh;filter:contrast(1.05);animation:open 1.6s cubic-bezier(.7,0,.2,1) both}
+@keyframes open{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
+.hero h1{grid-column:1/9;grid-row:1;position:relative;z-index:2;margin:0;font:400 clamp(4rem,15vw,13rem)/.82 var(--serif);letter-spacing:-.04em;mix-blend-mode:difference;color:#fff;padding-bottom:.4rem}
+.hero h1 i{display:block;padding-left:.9em}
+.hero p{grid-column:1/5;grid-row:2;margin:2.5rem 0 0;max-width:30ch;color:var(--mute)}
+.intro{display:grid;grid-template-columns:repeat(12,1fr);padding:18vh 4vw 12vh}
+.intro blockquote{grid-column:3/11;margin:0;font:400 clamp(1.7rem,4.2vw,3.6rem)/1.12 var(--serif);letter-spacing:-.02em}
+.intro small{grid-column:9/13;margin-top:3rem;color:var(--mute);font-size:.9rem;max-width:34ch}
+.wall{columns:3;column-gap:2.2vw;padding:0 4vw 14vh}
+.wall figure{break-inside:avoid;margin:0 0 5vw}
+.wall figure:nth-child(3n+2){margin-top:9vw}
+.wall figure:nth-child(3n){margin-left:4vw}
+.ph{width:100%;background:var(--img) no-repeat;background-color:#444;clip-path:inset(0 0 100% 0);transition:clip-path 1.2s cubic-bezier(.7,0,.2,1)}
+.in .ph{clip-path:inset(0)}
+.wall figcaption{display:flex;justify-content:space-between;gap:1rem;padding-top:.7rem;font-size:.85rem}
+.wall figcaption span{color:var(--mute);text-align:right}
+.wall figcaption b{font:italic 400 1.15rem/1.2 var(--serif)}
+.a{aspect-ratio:4/5;background-size:260%;background-position:66% 11%}
+.b{aspect-ratio:5/4;background-size:240%;background-position:41% 38%}
+.c{aspect-ratio:10/11;background-size:200%;background-position:60% 83%}
+.d{aspect-ratio:2/3;background-size:cover;background-position:50% 60%;filter:grayscale(1) contrast(1.15)}
+.e{aspect-ratio:10/7;background-size:350%;background-position:43% 94%;filter:contrast(1.3)}
+.f{aspect-ratio:1;background-size:240%;background-position:100% 100%}
+.g{aspect-ratio:10/13;background-size:220%;background-position:41% 0}
+@media (max-width:900px){.wall{columns:2}.hero .photo{grid-column:3/13}.hero h1{grid-column:1/13}.intro blockquote{grid-column:1/13}.intro small{grid-column:4/13}}
+@media (max-width:560px){.wall{columns:1}.wall figure:nth-child(n){margin-left:0;margin-top:0}.wall figure:nth-child(even){margin-left:12vw}.hero .photo{grid-column:2/13}.hero p{grid-column:1/11}}
+@media (prefers-reduced-motion:reduce){.hero .photo{animation:none}.ph{clip-path:none;transition:none}}
+</style>
+</head>
+<body>
+<nav><a href="#top">Atelier Nord</a><a href="#looks">Looks</a></nav>
+<header class="hero" id="top">
+<div class="photo" role="img" aria-label="Model looking over the shoulder of a black wool coat, black and white studio portrait"></div>
+<h1>Shoulders<i>first.</i></h1>
+<p>The Black Coat Collection, autumn winter. Seven tailored coats cut in one colour, so the line is all you see.</p>
+</header>
+<section class="intro">
+<blockquote>A coat is built from the shoulder down. Everything else follows where it sits.</blockquote>
+<small>Each coat is cut, canvassed and pressed by hand in our Porto workshop, then fitted to you before it leaves.</small>
+</section>
+<main class="wall" id="looks">
+<figure><div class="ph a" role="img" aria-label="Profile, face turned toward camera"></div><figcaption><b>The Profile</b><span>Single-breasted wool</span></figcaption></figure>
+<figure><div class="ph b" role="img" aria-label="Close crop of a notched collar"></div><figcaption><b>The Collar</b><span>Hand-padded, stands clean</span></figcaption></figure>
+<figure><div class="ph c" role="img" aria-label="Sharp structured shoulder line"></div><figcaption><b>The Shoulder</b><span>Roped sleeve head</span></figcaption></figure>
+<figure><div class="ph d" role="img" aria-label="Full look in monochrome"></div><figcaption><b>The Long Line</b><span>Mid-calf, wool melton</span></figcaption></figure>
+<figure><div class="ph e" role="img" aria-label="Texture of brushed wool cloth"></div><figcaption><b>The Cloth</b><span>Brushed double-face</span></figcaption></figure>
+<figure><div class="ph f" role="img" aria-label="Wide lapel detail"></div><figcaption><b>The Lapel</b><span>Peak, 11 cm</span></figcaption></figure>
+<figure><div class="ph g" role="img" aria-label="Back of the neck and collar"></div><figcaption><b>The Back</b><span>Centre seam, no vent</span></figcaption></figure>
+</main>
+<script>
+(function(){
+var els=document.querySelectorAll('.wall figure');
+if(!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('in')});return}
+var io=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}})},{threshold:.18});
+els.forEach(function(e){io.observe(e)});
+})();
+</script>
+</body>
+</html>
