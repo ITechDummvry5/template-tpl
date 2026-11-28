@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Our story · 2018 – 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gap: 12px;
+    --font: "Inter Tight", "Inter", "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html { background: #000; scroll-behavior: auto; overflow-anchor: none; }
+  body { background: #000; font-family: var(--font); }
+
+  /* The track is as tall as the whole scroll journey; the stage sticks while you scroll through it */
+  .track { position: relative; padding: 0 var(--gap); }
+  .stage {
+    position: sticky; top: var(--gap);
+    height: calc(100vh - var(--gap) * 2); height: calc(100svh - var(--gap) * 2);
+    border-radius: 14px; overflow: hidden; background: #151515;
+    isolation: isolate;
+  }
+
+  /* ---- Each chapter is a full panel; the next one wipes in from the right ---- */
+  .panel {
+    position: absolute; inset: 0; overflow: hidden;
+    background: var(--bg);
+    transform: translate3d(100%, 0, 0); visibility: hidden;
+    will-change: transform; backface-visibility: hidden;
+  }
+  .panel:first-of-type { transform: none; visibility: visible; }
+  /* the content is counter-translated so it stays still while the panel edge sweeps across */
+  .inner { position: absolute; inset: 0; color: var(--ink); will-change: transform; backface-visibility: hidden; }
+  .copy {
+    position: absolute; top: clamp(28px, 7vh, 56px);
+    left: 63.5%; width: min(33%, 460px);
+  }
+  .copy .k {
+    font-size: clamp(14px, 1.3vw, 19px); text-transform: uppercase; letter-spacing: -.01em;
+    opacity: .62; font-weight: 400;
+  }
+  .copy .t {
+    margin-top: 7px; font-size: clamp(19px, 1.95vw, 28px); line-height: 1.03;
+    letter-spacing: -.025em; font-weight: 500;
+  }
+
+  .year {
+    position: absolute; left: 2.4%; bottom: 7vh;
+    font-size: min(42vh, 46vw); line-height: .74; font-weight: 500; letter-spacing: -.055em;
+    font-variant-numeric: lining-nums; white-space: nowrap;
+    transform-origin: 0 100%; will-change: transform;
+  }
+
+  /* ---- Small scroll hint ---- */
+  .hint {
+    position: absolute; right: 22px; bottom: 20px; z-index: 50; font-size: 13px; letter-spacing: .02em;
+    color: #151515; display: flex; align-items: center; gap: 8px; transition: opacity .3s; pointer-events: none;
+  }
+  .hint i { display: block; width: 1px; height: 22px; background: currentColor; transform-origin: top; animation: drip 1.8s ease-in-out infinite; }
+  @keyframes drip { 0% { transform: scaleY(0); opacity: 1; } 60% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
+
+  @media (max-width: 700px) {
+    .copy { left: 24px; width: calc(100% - 48px); top: 28px; }
+    .year { font-size: min(34vh, 44vw); }
+  }
+  @media (prefers-reduced-motion: reduce) { .hint i { animation: none; } }
+</style>
+</head>
+<body>
+
+<main class="track" id="track">
+  <div class="stage" id="stage">
+    <div class="hint" id="hint"><i></i>Scroll</div>
+  </div>
+</main>
+
+<script>
+(() => {
+  /* ===== Content – edit freely ===== */
+  const START_YEAR = 2018;
+  const CHAPTERS = [
+    { k: "Foundations",       t: "Started as a small independent studio focused on branding, digital experiences, and creative direction.", bg: "#a4d64e", ink: "#151515" },
+    { k: "First big project", t: "Partnered with our first global brand and expanded into digital product design and development.",         bg: "#151515", ink: "#ffffff" },
+    { k: "New direction",     t: "Launched a new creative practice focused on interactive websites, motion, and experimental web experiences.", bg: "#ffffff", ink: "#151515" },
+    { k: "Going remote",      t: "Became a distributed team, bringing designers and developers together across four time zones.",           bg: "#ff6b4a", ink: "#151515" },
+    { k: "Award season",      t: "Won our first design awards for work on editorial sites and product launches.",                           bg: "#b9a8ff", ink: "#151515" },
+    { k: "Studio expands",    t: "Opened a second studio and grew the team to twenty, adding strategy and 3D to what we offer.",            bg: "#151515", ink: "#ffffff" },
+    { k: "Product focus",     t: "Shifted toward long-term partnerships with startups and scale-ups building their own products.",          bg: "#efe6d2", ink: "#151515" },
+    { k: "Craft and code",    t: "Built an in-house component library and started shipping design systems as working code.",                bg: "#a4d64e", ink: "#151515" },
+    { k: "Today",             t: "Eight years in, still small, still independent, and still making things we are proud of.",                bg: "#151515", ink: "#ffffff" },
+  ];
+
+  /* ===== Tuning ===== */
+  const SEG = 1.2;          // scroll length per chapter, in screen heights
+  const SNAP = true;        // settle on the nearest chapter when scrolling stops
+  const MAX_TILT = 58;      // degrees the departing year rotates
+
+  const N = CHAPTERS.length;
+  const track = document.getElementById("track");
+  const stage = document.getElementById("stage");
+  const hint = document.getElementById("hint");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const pad = n => String(n).padStart(2, "0");
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const inOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+  /* ===== Build panels ===== */
+  const panels = CHAPTERS.map((c, i) => {
+    const el = document.createElement("section");
+    el.className = "panel";
+    el.style.setProperty("--bg", c.bg); el.style.setProperty("--ink", c.ink);
+    el.style.zIndex = i + 1;
+    el.setAttribute("aria-label", `${START_YEAR + i}: ${c.k}`);
+    el.innerHTML = `
+      <div class="inner">
+        <div class="copy">
+          <p class="k">${pad(i + 1)} / ${c.k}</p>
+          <p class="t">${c.t}</p>
+        </div>
+        <div class="year" aria-hidden="true">${START_YEAR + i}</div>
+      </div>`;
+    stage.insertBefore(el, hint);
+    return { el, inner: el.querySelector(".inner"), year: el.querySelector(".year"), a: "", b: "", c: "", vis: i === 0 };
+  });
+
+  let seg = 0;
+  function size() {
+    seg = innerHeight * SEG;
+    track.style.height = (innerHeight + (N - 1) * seg) + "px";
+    target = scrollY / seg; shown = clamp(shown, 0, N - 1);
+    kick();
+  }
+
+  /* ===== Smoothing: the picture eases toward the scroll position (no wheel-notch jumps) ===== */
+  let target = 0, shown = 0, last = 0, raf = null, current = -1;
+
+  function paint(p) {
+    for (let k = 0; k < N; k++) {
+      const P = panels[k];
+
+      if (k > 0) {
+        const w = inOut(clamp(p - (k - 1)));
+        const vis = w > 0;
+        if (vis !== P.vis) { P.el.style.visibility = vis ? "visible" : "hidden"; P.vis = vis; }
+        const a = `translate3d(${((1 - w) * 100).toFixed(3)}%,0,0)`;
+        const b = `translate3d(${(-(1 - w) * 100).toFixed(3)}%,0,0)`;
+        if (a !== P.a) { P.el.style.transform = a; P.inner.style.transform = b; P.a = a; }
+      }
+
+      if (k < N - 1) {
+        const w = inOut(clamp(p - k));
+        const tilt = -MAX_TILT * (1 - Math.pow(1 - w, 2.6));
+        const c = w > 0 ? `translate3d(${(-w * 4).toFixed(2)}vw,0,0) rotate(${tilt.toFixed(2)}deg)` : "none";
+        if (c !== P.c) { P.year.style.transform = c; P.c = c; }
+      }
+    }
+
+    const now = Math.round(p);
+    if (now !== current) {
+      current = now;
+      panels.forEach((P, k) => P.el.setAttribute("aria-hidden", k === now ? "false" : "true"));
+    }
+    hint.style.opacity = p < 0.04 ? 1 : 0;
+  }
+
+  function frame(now) {
+    const dt = Math.min(64, now - last || 16); last = now;
+    const k = reduced ? 1 : 1 - Math.exp(-dt / 85);          // time-based easing: same feel at 60/120/144 Hz
+    shown += (target - shown) * k;
+    if (Math.abs(target - shown) < 0.0006) shown = target;
+    paint(shown);
+    raf = shown === target ? null : requestAnimationFrame(frame);
+  }
+  function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+
+  addEventListener("scroll", () => { target = clamp(scrollY / seg, 0, N - 1); kick(); armSnap(); }, { passive: true });
+
+  /* ===== Gentle snap to the nearest chapter – never fights the user ===== */
+  let anim = null, idle, touching = false;
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+  function cancelAnim() { if (anim) { cancelAnimationFrame(anim.id); anim = null; } }
+  function scrollAnim(to, ms) {
+    cancelAnim();
+    if (reduced) { scrollTo(0, to); return; }
+    const from = scrollY, t0 = performance.now(), a = anim = {};
+    (function step(now) {
+      const t = clamp((now - t0) / ms);
+      scrollTo(0, from + (to - from) * ease(t));
+      if (t < 1 && anim === a) a.id = requestAnimationFrame(step); else if (anim === a) anim = null;
+    })(t0);
+  }
+  function armSnap() {
+    if (!SNAP) return;
+    clearTimeout(idle);
+    idle = setTimeout(() => {
+      if (touching || anim) return;
+      const goal = Math.round(scrollY / seg) * seg;
+      if (Math.abs(scrollY - goal) > 2) scrollAnim(goal, 520);
+    }, 220);
+  }
+
+  // any real user input cancels a running snap immediately
+  ["wheel", "mousedown", "keydown"].forEach(t => addEventListener(t, cancelAnim, { passive: true }));
+  addEventListener("touchstart", () => { touching = true; cancelAnim(); }, { passive: true });
+  addEventListener("touchend", () => { touching = false; armSnap(); }, { passive: true });
+  addEventListener("touchcancel", () => { touching = false; armSnap(); }, { passive: true });
+
+  /* ===== Keyboard: jump chapter by chapter ===== */
+  addEventListener("keydown", e => {
+    const next = ["ArrowDown", "ArrowRight", "PageDown"].includes(e.key);
+    const prev = ["ArrowUp", "ArrowLeft", "PageUp"].includes(e.key);
+    if (!next && !prev) return;
+    e.preventDefault();
+    const i = clamp(Math.round(scrollY / seg) + (next ? 1 : -1), 0, N - 1);
+    scrollAnim(i * seg, 750);
+  });
+
+  addEventListener("resize", size);
+  size(); shown = target = clamp(scrollY / seg, 0, N - 1); paint(shown);
+})();
+</script>
+</body>
+</html>

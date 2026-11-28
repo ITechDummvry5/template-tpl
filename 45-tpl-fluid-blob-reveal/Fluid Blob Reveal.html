@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fluid Blob Reveal</title>
+<style>
+  :root { --paper:#efe6d8; --ink:#1b1410; --muted:#6b5d50; box-sizing:border-box; }
+  html, body { width:100%; height:100%; margin:0; overflow:hidden; }
+  body { background:var(--paper); font-family:Georgia,"Times New Roman",serif; }
+
+  /* ===== the component: put it anywhere, it fills its parent ===== */
+  .blob-reveal { position:fixed; inset:0; width:100vw; height:100vh; height:100dvh; overflow:hidden; background:var(--paper); touch-action:none; }
+  .blob-reveal .sec1 { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; padding:0 7%; box-sizing:border-box; color:var(--ink); }
+  .blob-reveal .sec1 small { font-family:"Helvetica Neue",Arial,sans-serif; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); font-size:12px; margin-bottom:18px; }
+  .blob-reveal .sec1 h1 { margin:0; font-weight:400; font-size:clamp(44px,10vw,150px); line-height:.95; letter-spacing:-.03em; }
+  .blob-reveal .sec1 p { font-family:"Helvetica Neue",Arial,sans-serif; max-width:420px; color:var(--muted); font-size:15px; line-height:1.6; margin:28px 0 0; }
+  .blob-reveal svg { position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none; }
+</style>
+</head>
+<body>
+
+<div class="blob-reveal"
+     data-image="https://picsum.photos/seed/fluidblob/1600/1000"
+     data-brush="110" data-soft="14" data-fade="0.982" data-smooth="0.18">
+
+  <!-- Section 1: text (back) -->
+  <section class="sec1">
+    <small>Section 01 — Text</small>
+    <h1>Paint the<br>page with<br>liquid ink.</h1>
+    <p>Move your cursor like a brush. The image underneath flows out in soft, gooey strokes, then melts away behind you.</p>
+  </section>
+
+  <!-- Section 2: image (revealed by brush) is injected here -->
+</div>
+
+<script>
+/* Fluid Blob Reveal — vanilla JS component. Add class "blob-reveal" + data-* options to any element. */
+document.querySelectorAll(".blob-reveal").forEach((root, idx) => {
+  const NS = "http://www.w3.org/2000/svg";
+  const o = {
+    image:  root.dataset.image  || "https://picsum.photos/seed/fluidblob/1600/1000",
+    brush:  +root.dataset.brush  || 110,   // brush radius (px)
+    soft:   +root.dataset.soft   || 14,    // gooey blur
+    fade:   +root.dataset.fade   || 0.982, // closer to 1 = slower melt (0.982 ≈ 3s)
+    smooth: +root.dataset.smooth || 0.18   // lower = more lag
+  };
+
+  // build the image section (SVG with goo mask)
+  const id = "br" + idx;
+  const svg = document.createElementNS(NS, "svg");
+  svg.innerHTML = `
+    <defs>
+      <filter id="${id}f" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="${o.soft}"/>
+        <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 28 -11"/>
+      </filter>
+      <mask id="${id}m" maskUnits="userSpaceOnUse">
+        <g class="blobs" filter="url(#${id}f)" fill="#fff"></g>
+      </mask>
+      <linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d4622f"/><stop offset="1" stop-color="#2a3b4a"/></linearGradient>
+    </defs>
+    <g mask="url(#${id}m)">
+      <rect class="fallback" fill="url(#${id}g)"/>
+      <image class="img" preserveAspectRatio="xMidYMid slice"/>
+    </g>`;
+  root.appendChild(svg);
+
+  const mask = svg.querySelector("mask"), g = svg.querySelector(".blobs");
+  const img = svg.querySelector(".img"), fb = svg.querySelector(".fallback");
+  img.setAttribute("href", o.image);
+
+  function layout() {
+    const w = root.clientWidth, h = root.clientHeight;
+    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    for (const el of [img, fb]) { el.setAttribute("width", w); el.setAttribute("height", h); }
+    mask.setAttribute("width", w); mask.setAttribute("height", h);
+  }
+  new ResizeObserver(layout).observe(root); layout();
+
+  // brush engine
+  const stamps = [];
+  const cur = { x: 0, y: 0, sx: 0, sy: 0, lx: null, ly: 0, inside: false };
+  let size = o.brush, sizeT = o.brush;
+
+  const pos = e => { const r = root.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  function addStamp(x, y, k = 1) {
+    if (stamps.length > 160) stamps.shift().el.remove();
+    const c = document.createElementNS(NS, "circle");
+    g.appendChild(c);
+    stamps.push({ el: c, x, y, r: 0, target: size * k * (0.8 + Math.random() * 0.4), age: 0 });
+  }
+  const move = e => {
+    [cur.x, cur.y] = pos(e);
+    if (!cur.inside) { cur.sx = cur.x; cur.sy = cur.y; cur.lx = null; }
+    cur.inside = true;
+  };
+  const leave = () => { cur.inside = false; cur.lx = null; };
+  root.addEventListener("pointermove", move);
+  root.addEventListener("pointerdown", move);
+  root.addEventListener("pointerleave", leave);
+  root.addEventListener("pointerup", e => { if (e.pointerType === "touch") leave(); });
+  root.addEventListener("wheel", e => {            // wheel = smooth brush size
+    sizeT = Math.max(40, Math.min(300, sizeT - e.deltaY * 0.15));
+    if (cur.inside) addStamp(cur.sx, cur.sy, 1.2);
+  }, { passive: true });
+
+  (function tick() {
+    size += (sizeT - size) * 0.08;
+    if (cur.inside) {
+      cur.sx += (cur.x - cur.sx) * o.smooth;
+      cur.sy += (cur.y - cur.sy) * o.smooth;
+      if (cur.lx === null) { cur.lx = cur.sx; cur.ly = cur.sy; addStamp(cur.sx, cur.sy); }
+      const dx = cur.sx - cur.lx, dy = cur.sy - cur.ly, d = Math.hypot(dx, dy), step = size * 0.22;
+      if (d > step) {
+        const n = Math.floor(d / step);
+        for (let i = 1; i <= n; i++) addStamp(cur.lx + dx * i / n, cur.ly + dy * i / n);
+        cur.lx = cur.sx; cur.ly = cur.sy;
+      }
+    }
+    for (let i = stamps.length - 1; i >= 0; i--) {
+      const s = stamps[i]; s.age++;
+      if (s.age < 5) s.r += (s.target - s.r) * 0.5; else s.r *= o.fade;   // quick grow, no hold, melt right away
+      if (s.age > 5 && s.r < 2) { s.el.remove(); stamps.splice(i, 1); continue; }
+      s.el.setAttribute("cx", s.x.toFixed(1)); s.el.setAttribute("cy", s.y.toFixed(1)); s.el.setAttribute("r", s.r.toFixed(1));
+    }
+    requestAnimationFrame(tick);
+  })();
+});
+</script>
+</body>
+</html>

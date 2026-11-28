@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drag hub gallery 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #000;                         /* try #dbe9d9 for the light green look */
+    --ink: #fff;
+    --line: rgba(255, 255, 255, .5);    /* spokes */
+    --line-hot: #fff;
+    --ease: cubic-bezier(.2, .8, .2, 1);
+    --font: "Inter", "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--ink); font-family: var(--font); overflow: hidden; }
+
+  .field { position: relative; width: 100%; height: 100%; min-height: 420px; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+
+  /* ---- spokes ---- */
+  #lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: visible; }
+  #lines line { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; transition: stroke .3s, stroke-width .3s, opacity .3s; }
+  #lines line.hot { stroke: var(--line-hot); stroke-width: 1.8; }
+  .field.focus #lines line:not(.hot) { opacity: .35; }
+  #hub { fill: var(--ink); }
+  #hubRing { fill: none; stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+
+  /* ---- cards ---- */
+  .card { position: absolute; left: 0; top: 0; z-index: 1; cursor: grab; transform-origin: 50% 50%; touch-action: none; will-change: transform; }
+  .card.drag { cursor: grabbing; }
+  .hubhandle { position: absolute; z-index: 4000; width: 68px; height: 68px; border-radius: 50%; transform: translate(-50%, -50%); cursor: grab; touch-action: none;
+    border: 1px solid var(--line); background: rgba(255,255,255,.05); transition: background .25s, border-color .25s, width .3s var(--ease), height .3s var(--ease); }
+  .hubhandle:hover, .hubhandle.drag { background: rgba(255,255,255,.14); border-color: var(--line-hot); width: 78px; height: 78px; }
+  .hubhandle.drag { cursor: grabbing; }
+  .hubhandle:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+  .frame {
+    width: 100%; height: 100%; overflow: hidden; background: #1a1a1a; transform-origin: 50% 50%;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+    transition: transform .5s var(--ease), opacity .3s, filter .3s, box-shadow .4s;
+  }
+  .frame img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
+
+  .field.focus .card:not(.hot) .frame { opacity: .4; filter: saturate(.55); }
+  .card.hot .frame { transform: scale(1.14); box-shadow: 0 26px 60px rgba(0, 0, 0, .65); }
+  .card.drag .frame { transform: scale(1.2); }
+
+  .cap {
+    position: absolute; left: 50%; top: calc(100% + 20px); transform: translate(-50%, 6px); white-space: nowrap; text-align: center;
+    opacity: 0; transition: opacity .3s, transform .45s var(--ease); pointer-events: none;
+  }
+  .cap b { display: block; font-size: 13px; font-weight: 500; letter-spacing: .01em; }
+  .cap span { display: block; margin-top: 3px; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; opacity: .6; }
+  .card.hot .cap { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---- UI ---- */
+  .hint { position: absolute; left: 24px; top: 22px; z-index: 5; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; opacity: .55; pointer-events: none; }
+  .reset {
+    position: absolute; left: 24px; bottom: 22px; z-index: 5; font: inherit; font-size: 12px; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 9px 16px; cursor: pointer; transition: background .25s, border-color .25s;
+  }
+  .reset:hover { background: rgba(255, 255, 255, .1); border-color: var(--line-hot); }
+  .reset:focus-visible, .card:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+  @media (prefers-reduced-motion: reduce) { .frame, .cap, #lines line { transition: none; } }
+</style>
+</head>
+<body>
+
+<main class="field" id="field">
+  <svg id="lines" aria-hidden="true">
+    <g id="spokes"></g>
+    <circle id="hubRing" r="9"></circle>
+    <circle id="hub" r="3"></circle>
+  </svg>
+  <div class="hubhandle" id="hubHandle" tabindex="0" aria-label="Drag to rotate the gallery in 3D"></div>
+  <p class="hint">Drag the centre dot to rotate in 3D · drag images to move</p>
+  <button class="reset" id="reset" type="button">Reset layout</button>
+</main>
+
+<script>
+(() => {
+  /* ===== Content – edit freely =====
+     dx / dy / dz = position relative to the hub (z = depth, + is toward you), w / h = size in "reference pixels" */
+  const photo = (seed, w, h) => `https://picsum.photos/seed/${seed}/${w * 3}/${h * 3}`;
+  const ITEMS = [
+    { dx: -150, dy: -115, dz:   90, w: 108, h: 158, seed: "amber-perfume",   title: "Amber No. 7",     tag: "Fragrance" },
+    { dx: -290, dy:  -25, dz:  -60, w: 172, h: 106, seed: "morning-ritual",  title: "Morning ritual",  tag: "Skincare" },
+    { dx: -200, dy:   78, dz:  120, w:  80, h: 118, seed: "red-coat",        title: "Winter coat",     tag: "Editorial" },
+    { dx:   10, dy: -285, dz: -140, w: 118, h:  74, seed: "teal-motion",     title: "In motion",       tag: "Campaign" },
+    { dx:  132, dy:   18, dz:   70, w:  88, h:  54, seed: "small-bottles",   title: "Cedar & oud",     tag: "Fragrance" },
+    { dx:  305, dy:    4, dz: -110, w:  60, h:  88, seed: "glow-face",       title: "Soft focus",      tag: "Beauty" },
+    { dx:  142, dy:  170, dz:  150, w: 104, h:  64, seed: "cream-jar",       title: "Barrier cream",   tag: "Skincare" },
+  ];
+
+  /* ===== Tuning ===== */
+  const FRICTION = 260;      // ms – glide of thrown images
+  const SPIN_FRICTION = 520; // ms – how long the 3D spin keeps going after you let go
+  const SENS = 0.008;        // rotation per dragged pixel (radians)
+  const PERSP = 900;         // perspective distance (smaller = stronger 3D)
+  const BOUNCE = 0.45;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const NS = "http://www.w3.org/2000/svg";
+  const field = document.getElementById("field");
+  const spokes = document.getElementById("spokes");
+  const hub = document.getElementById("hub"), hubRing = document.getElementById("hubRing");
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  let W = 0, H = 0, hubX = 0, hubY = 0, k = 1;
+  let rx = 0, ry = 0, vrx = 0, vry = 0, homing = false, hubDown = false;
+  const hubHandle = document.getElementById("hubHandle");   // scene rotation
+  let cr = 1, sr = 0, cx_ = 1, sx_ = 0;
+
+  const T = () => performance.now() / 1000;
+  // tiny idle sway so the whole scene is never perfectly still
+  const trig = () => { const t = T(), a = reduced ? 0 : Math.sin(t * 0.25) * 0.06, b = reduced ? 0 : Math.sin(t * 0.2 + 1) * 0.04;
+    cr = Math.cos(ry + a); sr = Math.sin(ry + a); cx_ = Math.cos(rx + b); sx_ = Math.sin(rx + b); };
+  const rotate = (x, y, z) => { const x1 = x * cr + z * sr, z1 = -x * sr + z * cr; return [x1, y * cx_ - z1 * sx_, y * sx_ + z1 * cx_]; };
+  const unrotate = (x1, y2, z2) => { const y = y2 * cx_ + z2 * sx_, z1 = -y2 * sx_ + z2 * cx_; return [x1 * cr - z1 * sr, y, x1 * sr + z1 * cr]; };
+
+  /* ===== Build cards + spokes ===== */
+  const cards = ITEMS.map(it => {
+    const el = document.createElement("figure");
+    el.className = "card" + (it.hub ? " hubcard" : ""); el.tabIndex = 0;
+    el.setAttribute("aria-label", it.hub ? `${it.title} – drag to rotate` : `${it.title} – drag to move`);
+    el.innerHTML = `
+      <div class="frame"><img src="${photo(it.seed, it.w, it.h)}" alt="${it.title}" draggable="false"></div>
+      <figcaption class="cap"><b>${it.title}</b><span>${it.tag}</span></figcaption>`;
+    field.appendChild(el);
+    const line = document.createElementNS(NS, "line");
+    spokes.appendChild(line);
+    const c = { ph: Math.random() * 6.28, it, el, line, x: it.dx, y: it.dy, z: it.dz, vx: 0, vy: 0, vz: 0, drag: false, home: false, sx: 0, sy: 0, s: 1, z2: 0 };
+    wire(c);
+    return c;
+  });
+
+  /* ===== Project + place ===== */
+  function place(c) {
+    const t = T(), bx = reduced ? 0 : Math.sin(t * 0.6 + c.ph) * 7, by = reduced ? 0 : Math.cos(t * 0.5 + c.ph * 1.3) * 9, bz = reduced ? 0 : Math.sin(t * 0.4 + c.ph * 0.7) * 18;
+    const [x1, y2, z2] = rotate(c.x + bx, c.y + by, c.z + bz);
+    const s = PERSP / (PERSP - z2);
+    c.s = s; c.z2 = z2; c.sx = hubX + x1 * k * s; c.sy = hubY + y2 * k * s;
+    const w = c.it.w * k, h = c.it.h * k;
+    c.el.style.width = w + "px"; c.el.style.height = h + "px";
+    c.el.style.transform = `translate3d(${c.sx - w / 2}px, ${c.sy - h / 2}px, 0) scale(${s})`;
+    c.el.style.opacity = clamp(0.62 + 0.38 * s, 0.4, 1);
+    if (!c.drag && !c.el.classList.contains("hot")) c.el.style.zIndex = 100 + Math.round(z2 + 500);
+    c.line.setAttribute("x1", hubX); c.line.setAttribute("y1", hubY);
+    c.line.setAttribute("x2", c.sx); c.line.setAttribute("y2", c.sy);
+  }
+  const placeAll = () => { trig(); cards.forEach(place); };
+  function layout() {
+    W = field.clientWidth; H = field.clientHeight;
+    hubX = W / 2; hubY = H / 2 - 4;
+    k = clamp(Math.min(W / 1000, H / 700), 0.5, 1.7);
+    hub.setAttribute("cx", hubX); hub.setAttribute("cy", hubY);
+    hubHandle.style.left = hubX + "px"; hubHandle.style.top = hubY + "px";
+    hubRing.setAttribute("cx", hubX); hubRing.setAttribute("cy", hubY);
+    placeAll();
+  }
+
+  /* ===== Hover focus ===== */
+  const hot = new Set();
+  function setHot(c, on) {
+    c.el.classList.toggle("hot", on);
+    c.line.classList.toggle("hot", on);
+    if (on) c.el.style.zIndex = 5000; else c.el.style.zIndex = 100 + Math.round(c.z2 + 500);
+    on ? hot.add(c) : hot.delete(c);
+    field.classList.toggle("focus", hot.size > 0);
+  }
+
+  /* ===== Drag: centre card = rotate the scene, other cards = move + throw ===== */
+  function wire(c) {
+    let ox = 0, oy = 0, lx = 0, ly = 0, lt = 0;
+
+    c.el.addEventListener("pointerenter", () => { if (!anyDrag()) setHot(c, true); });
+    c.el.addEventListener("pointerleave", () => { if (!c.drag) setHot(c, false); });
+    c.el.addEventListener("focus", () => setHot(c, true));
+    c.el.addEventListener("blur",  () => { if (!c.drag) setHot(c, false); });
+
+    c.el.addEventListener("pointerdown", e => {
+      if (e.button !== 0 && e.pointerType === "mouse") return;
+      c.el.setPointerCapture(e.pointerId);
+      const r = field.getBoundingClientRect();
+      ox = e.clientX - r.left - c.sx; oy = e.clientY - r.top - c.sy;
+      lx = e.clientX; ly = e.clientY; lt = performance.now();
+      c.drag = true; c.home = false; c.vx = c.vy = c.vz = 0; homing = false;
+      c.el.classList.add("drag"); c.el.style.zIndex = 5001;
+      setHot(c, true); e.preventDefault();
+    });
+
+    c.el.addEventListener("pointermove", e => {
+      if (!c.drag) return;
+      const now = performance.now(), dt = Math.max(1, now - lt);
+      const dX = e.clientX - lx, dY = e.clientY - ly;
+
+      {
+        const r = field.getBoundingClientRect();
+        const hw = c.it.w * k * c.s / 2 + 6, hh = c.it.h * k * c.s / 2 + 6;
+        const tx = clamp(e.clientX - r.left - ox, hw, W - hw), ty = clamp(e.clientY - r.top - oy, hh, H - hh);
+        const d = unrotate((tx - c.sx) / (k * c.s), (ty - c.sy) / (k * c.s), 0);
+        c.x += d[0]; c.y += d[1]; c.z += d[2];
+        place(c);
+        const v = unrotate(dX / k / c.s / dt, dY / k / c.s / dt, 0);
+        c.vx = c.vx * 0.6 + v[0] * 0.4; c.vy = c.vy * 0.6 + v[1] * 0.4; c.vz = c.vz * 0.6 + v[2] * 0.4;
+      }
+      lx = e.clientX; ly = e.clientY; lt = now;
+    });
+
+    const end = () => {
+      if (!c.drag) return;
+      c.drag = false; c.el.classList.remove("drag");
+      const idle = performance.now() - lt > 80 || reduced;
+      if (idle) { c.vx = c.vy = c.vz = 0; }
+      if (!c.el.matches(":hover")) setHot(c, false);
+      kick();
+    };
+    c.el.addEventListener("pointerup", end);
+    c.el.addEventListener("pointercancel", end);
+    c.el.addEventListener("lostpointercapture", end);
+
+    // keyboard: arrows nudge a card
+    c.el.addEventListener("keydown", e => {
+      const s = e.shiftKey ? 40 : 14, m = { ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, -s], ArrowDown: [0, s] }[e.key];
+      if (!m) return;
+      e.preventDefault();
+      const d = unrotate(m[0], m[1], 0); c.x += d[0]; c.y += d[1]; c.z += d[2]; place(c);
+    });
+  }
+  const anyDrag = () => cards.some(c => c.drag);
+
+  /* ===== Centre handle: drag to rotate the whole scene ===== */
+  (() => {
+    let lx = 0, ly = 0, lt = 0;
+    hubHandle.addEventListener("pointerdown", e => {
+      if (e.button !== 0 && e.pointerType === "mouse") return;
+      hubHandle.setPointerCapture(e.pointerId);
+      lx = e.clientX; ly = e.clientY; lt = performance.now();
+      hubDown = true; homing = false; vrx = vry = 0; hubHandle.classList.add("drag"); e.preventDefault(); kick();
+    });
+    hubHandle.addEventListener("pointermove", e => {
+      if (!hubDown) return;
+      const now = performance.now(), dt = Math.max(1, now - lt), dX = e.clientX - lx, dY = e.clientY - ly;
+      ry += dX * SENS; rx = clamp(rx - dY * SENS, -1.3, 1.3);
+      vry = vry * 0.6 + (dX * SENS / dt) * 0.4; vrx = vrx * 0.6 + (-dY * SENS / dt) * 0.4;
+      lx = e.clientX; ly = e.clientY; lt = now;
+    });
+    const end = () => {
+      if (!hubDown) return;
+      hubDown = false; hubHandle.classList.remove("drag");
+      if (performance.now() - lt > 80 || reduced) vrx = vry = 0;
+      kick();
+    };
+    hubHandle.addEventListener("pointerup", end);
+    hubHandle.addEventListener("pointercancel", end);
+    hubHandle.addEventListener("lostpointercapture", end);
+    hubHandle.addEventListener("keydown", e => {
+      const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (!m) return; e.preventDefault();
+      ry += m[0] * 0.12; rx = clamp(rx - m[1] * 0.12, -1.3, 1.3);
+    });
+  })();
+
+  /* ===== Physics loop: spin inertia, glide + bounce, spring home on reset ===== */
+  let raf = null, last = 0;
+  function frame(now) {
+    const dt = Math.min(40, now - last || 16); last = now;
+    let moving = false;
+    const hubDrag = hubDown;
+
+    // scene rotation inertia
+    if (homing) {
+      const f = 1 - Math.exp(-dt / 140);
+      rx += (0 - rx) * f; ry += (0 - ry) * f;
+      if (Math.abs(rx) + Math.abs(ry) < 0.002) { rx = ry = 0; homing = false; } else moving = true;
+    } else if (!hubDrag && (Math.abs(vrx) + Math.abs(vry) > 0.00002)) {
+      ry += vry * dt; rx = clamp(rx + vrx * dt, -1.3, 1.3);
+      const dec = Math.exp(-dt / SPIN_FRICTION); vrx *= dec; vry *= dec;
+      moving = true;
+    }
+    trig();
+
+    cards.forEach(c => {
+      if (c.drag) return;
+      if (c.home) {
+        const f = 1 - Math.exp(-dt / 120);
+        c.x += (c.it.dx - c.x) * f; c.y += (c.it.dy - c.y) * f; c.z += (c.it.dz - c.z) * f;
+        if (Math.hypot(c.it.dx - c.x, c.it.dy - c.y, c.it.dz - c.z) < 0.15) { c.x = c.it.dx; c.y = c.it.dy; c.z = c.it.dz; c.home = false; }
+        else moving = true;
+        return;
+      }
+      if (Math.abs(c.vx) + Math.abs(c.vy) + Math.abs(c.vz) < 0.002) { c.vx = c.vy = c.vz = 0; return; }
+      c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt;
+      const decay = Math.exp(-dt / FRICTION); c.vx *= decay; c.vy *= decay; c.vz *= decay;
+      moving = true;
+    });
+
+    cards.forEach(place);
+
+    // keep thrown cards inside the field (bounce in screen space)
+    cards.forEach(c => {
+      if (c.drag || c.home || (!c.vx && !c.vy && !c.vz)) return;
+      const hw = c.it.w * k * c.s / 2 + 6, hh = c.it.h * k * c.s / 2 + 6;
+      let ex = 0, ey = 0;
+      if (c.sx < hw) ex = hw - c.sx; else if (c.sx > W - hw) ex = W - hw - c.sx;
+      if (c.sy < hh) ey = hh - c.sy; else if (c.sy > H - hh) ey = H - hh - c.sy;
+      if (!ex && !ey) return;
+      const d = unrotate(ex / (k * c.s), ey / (k * c.s), 0); c.x += d[0]; c.y += d[1]; c.z += d[2];
+      const v = rotate(c.vx, c.vy, c.vz);
+      if (ex) v[0] = (ex > 0 ? 1 : -1) * Math.abs(v[0]) * BOUNCE;
+      if (ey) v[1] = (ey > 0 ? 1 : -1) * Math.abs(v[1]) * BOUNCE;
+      [c.vx, c.vy, c.vz] = unrotate(v[0], v[1], v[2]);
+      place(c);
+    });
+
+    raf = (moving || hubDrag || !reduced) ? requestAnimationFrame(frame) : null;   // keep running for the idle float
+  }
+  function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+
+  document.getElementById("reset").addEventListener("click", () => {
+    cards.forEach(c => { c.vx = c.vy = c.vz = 0; c.home = true; });
+    vrx = vry = 0; homing = true; kick();
+  });
+
+  addEventListener("resize", layout);
+  layout();
+  kick();
+})();
+</script>
+</body>
+</html>

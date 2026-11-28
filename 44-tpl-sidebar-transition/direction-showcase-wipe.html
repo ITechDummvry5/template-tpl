@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose a direction – wipe showcase</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --frame: #1f1d1a;
+    --panel: #ece7dc;
+    --ink: #1b1915;
+    --muted: #6f6a60;
+    --rust: #c4572e;
+    --rule: #cfc9bc;
+    --item-on: #dcd8cd;
+    --item-hover: #e3dfd4;
+    --serif: "Newsreader", "Iowan Old Style", Georgia, serif;
+    --sans: "Inter", "Helvetica Neue", Arial, sans-serif;
+    --ease: cubic-bezier(.77, 0, .18, 1);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #f6f4ef; font-family: var(--sans); min-height: 100vh; display: flex; padding: 32px 0; }
+
+  /* ---- Frame ---- */
+  .show {
+    width: min(1180px, 100% - 48px); min-height: clamp(580px, 82vh, 680px); margin: auto;
+    display: grid; grid-template-columns: 1.5fr 1fr; gap: 8px; padding: 8px;
+    background: var(--frame); border-radius: 30px;
+  }
+
+  /* ---- Left: image stage ---- */
+  .stage { position: relative; min-height: 0; border-radius: 22px; overflow: hidden; background: #3a2a1a; color: #fff; isolation: isolate; }
+  .layer { position: absolute; inset: 0; overflow: hidden; }
+  .layer img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .layer.next { clip-path: inset(0 100% 0 0); visibility: hidden; }
+  .stage::after { /* legibility */
+    content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    background: linear-gradient(to bottom, rgba(0,0,0,.32), transparent 22%), linear-gradient(to top, rgba(0,0,0,.45), transparent 30%);
+  }
+  .tag { position: absolute; z-index: 3; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; line-height: 1.5; }
+  .tag.tl { top: 24px; left: 26px; } .tag.tr { top: 24px; right: 26px; } .tag.bl { bottom: 26px; left: 26px; max-width: 12em; }
+  .cta {
+    position: absolute; z-index: 3; right: 22px; bottom: 22px; display: inline-flex; align-items: center; gap: 14px;
+    padding: 15px 22px; border-radius: 999px; background: #f4efe6; color: var(--ink); text-decoration: none;
+    font-size: 14px; font-weight: 500; transition: transform .3s var(--ease), background .2s;
+  }
+  .cta:hover { transform: translateY(-2px); background: #fff; }
+  .cta svg { transition: transform .3s var(--ease); } .cta:hover svg { transform: translate(2px, -2px); }
+
+  /* ---- Right: copy + chooser ---- */
+  .side { background: var(--panel); border-radius: 22px; padding: 30px 30px 24px; display: flex; flex-direction: column; min-width: 0; }
+  .meta { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+  .meta .est { color: var(--rust); }
+  .eyebrow { margin-top: clamp(20px, 4.4vh, 36px); font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--rust); }
+  h2 { margin-top: clamp(14px, 3.2vh, 30px); font-family: var(--serif); font-weight: 400; font-size: clamp(36px, min(4vw, 6.6vh), 52px); line-height: .98; letter-spacing: -.035em; color: var(--ink); min-height: 2em; }
+  .lede { margin-top: 14px; margin-bottom: 26px; font-size: 15.5px; line-height: 1.6; color: var(--muted); max-width: 26em; min-height: 3.2em; }
+
+  .swap { transition: opacity .35s ease, transform .45s cubic-bezier(.2,.8,.2,1); }
+  .swap.out { opacity: 0; transform: translateY(10px); }
+
+  .choose { margin-top: auto; border-top: 1px solid var(--rule); padding-top: 18px; }
+  .choose-head { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+  .list { display: grid; gap: 8px; }
+  .opt {
+    display: grid; grid-template-columns: 76px 1fr 28px; gap: 14px; align-items: center; width: 100%;
+    padding: 8px 14px 8px 8px; border: 1px solid transparent; border-radius: 12px; background: transparent;
+    font: inherit; color: inherit; text-align: left; cursor: pointer;
+    transition: background .25s, border-color .25s;
+  }
+  .opt:hover { background: var(--item-hover); }
+  .opt[aria-current="true"] { background: var(--item-on); border-color: #c8c3b6; }
+  .opt:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .opt img { width: 76px; height: 58px; object-fit: cover; border-radius: 6px; display: block; }
+  .opt .t { font-size: 14px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+  .opt .n { margin-top: 5px; font-size: 11px; letter-spacing: .08em; color: var(--muted); }
+  .opt .ic { position: relative; width: 14px; height: 14px; justify-self: center; color: var(--muted); }
+  .opt .ic::before, .opt .ic::after { content: ""; position: absolute; left: 50%; top: 50%; background: currentColor; transition: transform .35s var(--ease), opacity .25s; }
+  .opt .ic::before { width: 10px; height: 1.4px; margin: -.7px 0 0 -5px; }
+  .opt .ic::after  { width: 1.4px; height: 10px; margin: -5px 0 0 -.7px; }
+  .opt[aria-current="true"] .ic::before, .opt[aria-current="true"] .ic::after { opacity: 0; transform: rotate(90deg) scale(.4); }
+  .opt .arr { position: absolute; inset: 0; opacity: 0; transform: translate(-4px, 4px); transition: opacity .3s, transform .4s var(--ease); }
+  .opt[aria-current="true"] .arr { opacity: 1; transform: none; color: var(--ink); }
+
+  /* ---- Short screens (laptops with the browser toolbars open) ---- */
+  @media (max-height: 760px) and (min-width: 861px) {
+    .side { padding: 24px 26px 20px; }
+    .lede { margin-bottom: 18px; font-size: 15px; }
+    .choose { padding-top: 14px; } .choose-head { margin-bottom: 10px; }
+    .list { gap: 6px; }
+    .opt { grid-template-columns: 64px 1fr 24px; gap: 12px; padding: 6px 12px 6px 6px; }
+    .opt img { width: 64px; height: 48px; }
+  }
+
+  /* ---- Small screens ---- */
+  @media (max-width: 860px) {
+    .show { grid-template-columns: 1fr; height: auto; }
+    .stage { height: 440px; }
+    .eyebrow { margin-top: 26px; } h2 { margin-top: 22px; } .choose { margin-top: 28px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .swap { transition: none; } }
+</style>
+</head>
+<body>
+
+<section class="show" id="show" aria-label="Choose a direction">
+
+  <div class="stage" id="stage">
+    <div class="layer cur"><img id="imgCur" alt=""></div>
+    <div class="layer next" id="layerNext"><img id="imgNext" alt=""></div>
+
+    <span class="tag tl swap" id="film"></span>
+    <span class="tag tr swap" id="frame"></span>
+    <span class="tag bl">A different way to show up</span>
+    <a class="cta swap" id="cta" href="#"><span id="ctaText"></span>
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.5 12.5 3.500M5 3.500h7.500V11"/></svg>
+    </a>
+  </div>
+
+  <aside class="side">
+    <div class="meta"><span>The collection</span><span class="est">Est. 2026</span></div>
+    <p class="eyebrow swap" id="eyebrow"></p>
+    <h2 class="swap" id="title"></h2>
+    <p class="lede swap" id="lede"></p>
+
+    <div class="choose">
+      <div class="choose-head"><span>Choose a direction</span><span id="count"></span></div>
+      <div class="list" id="list" role="group" aria-label="Directions"></div>
+    </div>
+  </aside>
+</section>
+
+<script>
+(() => {
+  /* ===== Content – edit freely (swap `seed` photos for your own) ===== */
+  const photo = (seed, w, h) => `https://picsum.photos/seed/${seed}/${w}/${h}`;
+  const ITEMS = [
+    { name: "Portfolio",        eyebrow: "Portfolio — 01",        title: "Make it personal.",     lede: "A space for your work, your story, and everything that makes it yours.",       cta: "Create your site", seed: "portfolio-warm-light" },
+    { name: "Creative Studio",  eyebrow: "Creative Studio — 02",  title: "Give ideas a home.",    lede: "Bring your projects, people, and point of view together in one place.",         cta: "Start building",   seed: "creative-studio-interior" },
+    { name: "Editorial Journal",eyebrow: "Editorial Journal — 03",title: "Tell it your way.",     lede: "Collect moments, publish stories, and share what matters most.",                cta: "Get started",      seed: "editorial-journal-light" },
+  ];
+
+  /* ===== Tuning ===== */
+  const DURATION = 950;        // ms for the wipe
+  const AUTOPLAY = 0;          // ms between slides; 0 = off (e.g. 6500)
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const N = ITEMS.length;
+  const $ = id => document.getElementById(id);
+  const pad = n => String(n).padStart(2, "0");
+  const big = it => photo(it.seed, 1500, 1250);
+
+  const imgCur = $("imgCur"), imgNext = $("imgNext"), layerNext = $("layerNext");
+  const swaps = { film: $("film"), frame: $("frame"), cta: $("cta"), eyebrow: $("eyebrow"), title: $("title"), lede: $("lede") };
+  const ctaText = $("ctaText"), countEl = $("count"), listEl = $("list"), show = $("show");
+
+  ITEMS.forEach(it => { const i = new Image(); i.src = big(it); });   // preload
+
+  /* ===== Chooser list ===== */
+  const opts = ITEMS.map((it, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "opt";
+    b.innerHTML = `
+      <img src="${photo(it.seed, 180, 140)}" alt="">
+      <span><span class="t">${it.name}</span><br><span class="n">${pad(i + 1)} / ${pad(N)}</span></span>
+      <span class="ic" aria-hidden="true">
+        <svg class="arr" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.5 12.5 3.500M5 3.500h7.500V11"/></svg>
+      </span>`;
+    b.addEventListener("click", () => go(i));
+    listEl.appendChild(b);
+    return b;
+  });
+
+  /* ===== Text swap (fade/slide out → change → back in) ===== */
+  function setText(i) {
+    const it = ITEMS[i];
+    swaps.film.textContent = "Film / " + pad(i + 1);
+    swaps.frame.textContent = `Frame ${pad(i + 1)} / ${pad(N)}`;
+    swaps.eyebrow.textContent = it.eyebrow;
+    swaps.title.textContent = it.title;
+    swaps.lede.textContent = it.lede;
+    ctaText.textContent = it.cta;
+    countEl.textContent = `${pad(i + 1)} / ${pad(N)}`;
+  }
+  function swapText(i) {
+    const els = Object.values(swaps);
+    els.forEach(e => e.classList.add("out"));
+    setTimeout(() => { setText(i); els.forEach(e => e.classList.remove("out")); }, reduced ? 0 : 260);
+  }
+  function markActive(i) {
+    opts.forEach((b, k) => b.setAttribute("aria-current", k === i));
+  }
+
+  /* ===== The wipe: new photo sweeps across while the old one drifts back ===== */
+  let current = 0, busy = false, pending = null;
+
+  function go(to) {
+    if (to === current && !busy) return;
+    if (busy) { pending = to; return; }            // remember the latest click, run it after
+    busy = true; pending = null;
+    const from = current, forward = to > from;
+    current = to;
+    markActive(to); swapText(to); restartTimer();
+
+    imgNext.src = big(ITEMS[to]);
+    layerNext.style.visibility = "visible";
+
+    // forward: edge travels left → right; backward: right → left
+    const hidden = forward ? "inset(0 100% 0 0)" : "inset(0 0 0 100%)";
+    const shown  = "inset(0 0 0 0)";
+    const dur = reduced ? 1 : DURATION, easing = "cubic-bezier(.77,0,.18,1)";
+
+    layerNext.animate([{ clipPath: hidden }, { clipPath: shown }], { duration: dur, easing, fill: "forwards" });
+    imgNext.animate([{ transform: "scale(1.18)" }, { transform: "scale(1)" }], { duration: dur, easing, fill: "forwards" });
+    const out = imgCur.animate([{ transform: "translateX(0) scale(1)" }, { transform: `translateX(${forward ? 5 : -5}%) scale(1.04)` }], { duration: dur, easing, fill: "forwards" });
+
+    out.onfinish = () => {
+      imgCur.src = imgNext.src;                    // new photo becomes the base layer
+      imgCur.getAnimations().forEach(a => a.cancel());
+      layerNext.getAnimations().forEach(a => a.cancel());
+      imgNext.getAnimations().forEach(a => a.cancel());
+      layerNext.style.visibility = "hidden";
+      busy = false;
+      if (pending !== null && pending !== current) go(pending);
+    };
+  }
+
+  /* ===== Keyboard: ↑ ↓ on the list ===== */
+  listEl.addEventListener("keydown", e => {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    e.preventDefault();
+    const i = (current + (e.key === "ArrowDown" ? 1 : -1) + N) % N;
+    go(i); opts[i].focus();
+  });
+
+  /* ===== Optional autoplay ===== */
+  let timer = null, hovering = false;
+  function restartTimer() {
+    clearInterval(timer);
+    if (AUTOPLAY && !hovering) timer = setInterval(() => go((current + 1) % N), AUTOPLAY);
+  }
+  show.addEventListener("mouseenter", () => { hovering = true; clearInterval(timer); });
+  show.addEventListener("mouseleave", () => { hovering = false; restartTimer(); });
+
+  /* ===== Init ===== */
+  imgCur.src = big(ITEMS[0]);
+  setText(0); markActive(0); restartTimer();
+})();
+</script>
+</body>
+</html>

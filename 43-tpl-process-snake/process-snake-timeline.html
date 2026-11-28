@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Our process – snaking timeline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Noto+Serif:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff;
+    --ink: #3b352b;
+    --title: #2b2620;
+    --body: #7d7467;
+    --tan: #b99468;       /* drawn line + numbers */
+    --sand: #e9e0d3;      /* un-drawn line + pill */
+    --serif: "Noto Serif", Georgia, "Times New Roman", serif;
+    --sans: "Inter", "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--sans); }
+
+  .process { width: min(1140px, 100% - 48px); margin: 0 auto; padding: 56px 0 140px; }
+
+  /* ---- Heading ---- */
+  .pill { display: inline-block; padding: 7px 18px; border-radius: 999px; background: var(--sand); font-size: 14px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink); }
+  .process h2 {
+    margin-top: 14px; max-width: 10em; text-wrap: balance;
+    font-family: var(--serif); font-weight: 400; font-size: clamp(42px, 6.2vw, 86px); line-height: 1.07; letter-spacing: -.015em; color: var(--ink);
+  }
+
+  /* ---- Steps + path ---- */
+  .steps { position: relative; margin-top: 72px; }
+  .path { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; z-index: 0; }
+  .path path { fill: none; stroke-width: 10; stroke-linejoin: round; }
+  .path .base { stroke: var(--sand); }
+  .path .prog { stroke: var(--tan); }
+  .path circle { fill: var(--sand); transition: fill .3s; }
+  .path circle.on { fill: var(--tan); }
+
+  .step {
+    position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 1fr; column-gap: 80px;
+    align-items: center; padding: 55px 0;
+  }
+  .step .text { grid-column: 1; grid-row: 1; padding-left: 45px; }
+  .step .media { grid-column: 2; grid-row: 1; }
+  .step.flip .text  { grid-column: 2; padding-left: 0; }
+  .step.flip .media { grid-column: 1; }
+
+  .num   { font-family: var(--serif); font-size: clamp(64px, 8vw, 104px); line-height: 1; letter-spacing: -.02em; color: var(--tan); }
+  .title { margin-top: 30px; font-weight: 400; font-family: var(--serif); font-size: clamp(22px, 2.1vw, 27px); line-height: 1.2; color: var(--title); }
+  .desc  { margin-top: 12px; max-width: 460px; font-size: 15.5px; line-height: 1.65; color: var(--body); }
+
+  .media img { display: block; width: 100%; aspect-ratio: 5 / 3; object-fit: cover; border-radius: 28px; background: #e9e4dc; }
+
+  /* ---- Reveal on scroll ---- */
+  .js .step .text, .js .step .media { opacity: 0; transform: translateY(26px); transition: opacity .8s ease, transform .8s cubic-bezier(.2,.8,.2,1); }
+  .js .step .media { transition-delay: .08s; }
+  .js .step.in .text, .js .step.in .media { opacity: 1; transform: none; }
+
+  /* ---- Mobile: straight line on the left ---- */
+  @media (max-width: 899px) {
+    .step { grid-template-columns: 1fr; row-gap: 26px; padding: 40px 0 40px 44px; }
+    .step .text, .step.flip .text { grid-column: 1; grid-row: 1; padding-left: 0; }
+    .step .media, .step.flip .media { grid-column: 1; grid-row: 2; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .js .step .text, .js .step .media { transition: none; opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<section class="process">
+  <span class="pill">Our process</span>
+  <h2>From concept to your new home</h2>
+
+  <div class="steps" id="steps">
+    <svg class="path" id="svg" aria-hidden="true">
+      <path class="base" id="base"></path>
+      <path class="prog" id="prog"></path>
+      <circle id="dotStart" r="15"></circle>
+      <circle id="dotEnd" r="15"></circle>
+    </svg>
+    <!-- steps are built from the list below -->
+  </div>
+</section>
+
+<script>
+(() => {
+  document.documentElement.classList.add("js");
+
+  /* ===== Content – edit freely (swap `img` for your own photos) ===== */
+  const photo = s => `https://picsum.photos/seed/${s}/1060/636`;
+  const STEPS = [
+    { title: "Design & Planning",       text: "We start with your ideas and vision, shaping the concept that lays the foundation for your future space.",                         img: photo("design-sketchbook") },
+    { title: "Factory Production",      text: "We refine every detail with smart planning, ensuring functionality, aesthetics, and sustainability come together.",              img: photo("factory-production") },
+    { title: "Delivery & Installation", text: "Our trusted team brings the design to life with precision, quality materials, and exceptional craftsmanship.",                  img: photo("crane-installation") },
+    { title: "Exterior Finishing",      text: "We create and craft interiors that reflect your style and enhance the way you live and work.",                                  img: photo("exterior-finishing") },
+    { title: "Interior & Handover",     text: "Step into your new home. Thoughtfully designed interiors and refined finishes create a space that is ready to live in from day one.", img: photo("interior-handover") },
+  ];
+
+  /* ===== Tuning ===== */
+  const LINE_X = 5;          // x of the left line, from the container's left edge (line is 10px wide)
+  const CORNER = 44;         // corner radius of the path
+  const MARKER = 0.6;        // how far down the screen the line is drawn to (0–1)
+  const BREAKPOINT = 900;    // below this the path becomes a straight line
+
+  const stepsEl = document.getElementById("steps");
+  const svg = document.getElementById("svg");
+  const base = document.getElementById("base"), prog = document.getElementById("prog");
+  const dotStart = document.getElementById("dotStart"), dotEnd = document.getElementById("dotEnd");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const pad = n => String(n).padStart(2, "0");
+
+  /* ===== Build steps ===== */
+  const stepEls = STEPS.map((s, i) => {
+    const el = document.createElement("article");
+    el.className = "step" + (i % 2 ? " flip" : "");
+    el.innerHTML = `
+      <div class="text">
+        <div class="num">${pad(i + 1)}</div>
+        <h3 class="title">${s.title}</h3>
+        <p class="desc">${s.text}</p>
+      </div>
+      <figure class="media"><img src="${s.img}" alt="${s.title}" loading="lazy"></figure>`;
+    stepsEl.appendChild(el);
+    return el;
+  });
+
+  /* ===== Path geometry (rebuilt on resize) ===== */
+  let len = 1, y0 = 0, yEnd = 1;
+
+  function build() {
+    const W = stepsEl.clientWidth, H = stepsEl.offsetHeight;
+    svg.setAttribute("width", W); svg.setAttribute("height", H);
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+    const L = LINE_X, R = W / 2 + 5, r = CORNER, n = stepEls.length;
+    const tops = stepEls.map(e => e.offsetTop);
+    const bottoms = stepEls.map(e => e.offsetTop + e.offsetHeight);
+    y0 = tops[0] + 15;
+    yEnd = bottoms[n - 1] - 15;
+
+    let d = `M ${L} ${y0}`;
+    if (W < BREAKPOINT) {
+      d += ` V ${yEnd}`;
+    } else {
+      for (let k = 0; k < n; k++) {
+        if (k === n - 1) { d += ` V ${yEnd}`; break; }
+        const b = bottoms[k];
+        if (k % 2 === 0) {       // left line → turn right
+          d += ` V ${b - r} A ${r} ${r} 0 0 0 ${L + r} ${b} H ${R - r} A ${r} ${r} 0 0 1 ${R} ${b + r}`;
+        } else {                  // right line → turn left
+          d += ` V ${b - r} A ${r} ${r} 0 0 1 ${R - r} ${b} H ${L + r} A ${r} ${r} 0 0 0 ${L} ${b + r}`;
+        }
+      }
+    }
+    base.setAttribute("d", d); prog.setAttribute("d", d);
+    len = prog.getTotalLength();
+    prog.style.strokeDasharray = len;
+    dotStart.setAttribute("cx", L); dotStart.setAttribute("cy", y0);
+    dotEnd.setAttribute("cx", L);   dotEnd.setAttribute("cy", yEnd);
+    dotStart.classList.add("on");
+    draw(cur);
+  }
+
+  /* ===== Scroll → how much of the line is drawn ===== */
+  let cur = 0, raf = null;
+  function targetProgress() {
+    const top = stepsEl.getBoundingClientRect().top;
+    const marker = innerHeight * MARKER - top;
+    const p = clamp((marker - y0) / (yEnd - y0));
+    // over the last stretch of the page, finish the line so the end dot is always reached
+    const maxScroll = document.documentElement.scrollHeight - innerHeight;
+    const tail = clamp((scrollY - (maxScroll - 320)) / 320);
+    return p + (1 - p) * tail;
+  }
+  function draw(p) {
+    prog.style.strokeDashoffset = len * (1 - p);
+    dotEnd.classList.toggle("on", p > 0.995);
+  }
+  function tick() {
+    const t = targetProgress();
+    cur += (t - cur) * (reduced ? 1 : 0.14);
+    if (Math.abs(t - cur) < 0.0004) cur = t;
+    draw(cur);
+    raf = cur === t ? null : requestAnimationFrame(tick);
+  }
+  const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
+  addEventListener("scroll", kick, { passive: true });
+
+  /* ===== Reveal steps as they enter ===== */
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.2 });
+  stepEls.forEach(el => io.observe(el));
+
+  /* ===== Init ===== */
+  new ResizeObserver(() => { build(); kick(); }).observe(stepsEl);
+  addEventListener("load", () => { build(); kick(); });
+  build(); kick();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Imagine More With Us</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#fff; --ink:#000; --accent:#eb5249; box-sizing:border-box; }
+  html, body { margin:0; background:var(--bg); }
+  body { font-family:"Instrument Serif", Georgia, serif; }
+
+  /* scroll track: 3 slides = 400vh of scroll */
+  #track { height:420vh; position:relative; }
+  #stage { position:sticky; top:0; height:100vh; height:100dvh; overflow:hidden; }
+
+  /* centre image frame */
+  #frame { position:absolute; left:50%; top:10vh; height:46vh; aspect-ratio:3/3.9; transform:translateX(-50%); overflow:hidden; background:#ddd; }
+  #frame img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+  #next { clip-path:inset(100% 0 0 0); }
+
+  /* red wipe block */
+  #block { position:absolute; left:calc(50% - 10vh - 4vh); width:20vh; height:30vh; background:var(--accent); will-change:transform; }
+
+  /* name + headline */
+  #name { position:absolute; left:0; right:0; top:calc(10vh + 46vh + 4.5vh); text-align:center; color:var(--accent); text-transform:uppercase; font-size:clamp(14px,2.2vh,20px); letter-spacing:.01em; transition:opacity .25s; }
+  #name.out { opacity:0; }
+  h1 { position:absolute; left:0; right:0; top:calc(10vh + 46vh + 8vh); margin:0; text-align:center; text-transform:uppercase; font-style:italic; font-weight:400; font-size:clamp(52px,14.5vh,150px); line-height:.9; letter-spacing:-.04em; color:var(--ink); pointer-events:none; }
+
+  /* floating parallax images */
+  .fl { position:absolute; will-change:transform; overflow:hidden; background:#ddd; }
+  .fl img { width:100%; height:100%; object-fit:cover; display:block; }
+</style>
+</head>
+<body>
+<div id="track">
+  <div id="stage">
+    <div id="frame"><img id="cur" alt=""><img id="next" alt=""></div>
+    <div id="block"></div>
+    <div id="name">Tracy Newyork</div>
+    <h1>Imagine more<br>with us</h1>
+  </div>
+</div>
+
+<script>
+/* ===== content: swap the seeds / URLs for your own images ===== */
+const SLIDES = [
+  { name: "Tracy Newyork",    img: "https://picsum.photos/seed/tracy/600/780" },
+  { name: "Alex Frankfurt",   img: "https://picsum.photos/seed/alex/600/780" },
+  { name: "Andrew Rotterdam", img: "https://picsum.photos/seed/andrew/600/780" }
+];
+// floating images: x = % of width, w/h = % of viewport width/height, y0 = start (% of height), speed = parallax
+const FLOATS = [
+  { x: 14.4, w: 6.9, h: 17, y0: -10, speed: 1.0, img: "https://picsum.photos/seed/f1/300/400" },
+  { x: 4.4,  w: 8.4, h: 21, y0: 62,  speed: 1.5, img: "https://picsum.photos/seed/f2/300/400" },
+  { x: 79.7, w: 6.9, h: 17, y0: 85,  speed: 0.8, img: "https://picsum.photos/seed/f3/300/400" },
+  { x: 87.2, w: 8.3, h: 21, y0: 44,  speed: 1.3, img: "https://picsum.photos/seed/f4/300/400" },
+  { x: 14.4, w: 6.9, h: 17, y0: 110, speed: 0.9, img: "https://picsum.photos/seed/f5/300/400" },
+  { x: 4.4,  w: 8.4, h: 21, y0: 150, speed: 1.2, img: "https://picsum.photos/seed/f6/300/400" }
+];
+
+const $ = id => document.getElementById(id);
+const stage = $("stage"), track = $("track"), frame = $("frame");
+const cur = $("cur"), nxt = $("next"), block = $("block"), nameEl = $("name");
+cur.src = SLIDES[0].img; nxt.src = SLIDES[1].img;
+
+const fl = FLOATS.map(f => {
+  const d = document.createElement("div"); d.className = "fl";
+  d.innerHTML = `<img alt="" src="${f.img}">`;
+  d.style.left = f.x + "%"; d.style.width = f.w + "vw"; d.style.height = f.h + "vh"; d.style.top = "0";
+  stage.insertBefore(d, block);
+  return { ...f, el: d };
+});
+
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const ease = t => t * t * (3 - 2 * t);
+let target = 0, smooth = 0, shown = 0, base = 0, nextIdx = 1;
+
+const readScroll = () => { target = scrollY; };
+addEventListener("scroll", readScroll, { passive: true });
+readScroll(); smooth = target;
+
+function setName(i) {
+  if (shown === i) return;
+  shown = i; nameEl.classList.add("out");
+  setTimeout(() => { nameEl.textContent = SLIDES[i].name; nameEl.classList.remove("out"); }, 200);
+}
+
+(function frameLoop() {
+  smooth += (target - smooth) * 0.085;          // smooth scrolling
+  const H = innerHeight, max = track.offsetHeight - H;
+  const u = clamp(smooth / max);                 // 0..1 through the whole track
+  const segs = SLIDES.length - 1;
+  const s = u * segs, i = Math.min(segs - 1, Math.floor(s)), f = s - i;
+  const t = ease(clamp((f - 0.2) / 0.6));        // hold, wipe, hold
+
+  if (i !== base) { base = i; cur.src = SLIDES[i].img; nxt.src = SLIDES[i + 1].img; }
+  nxt.style.clipPath = `inset(${(1 - t) * 100}% 0 0 0)`;   // new image wipes up from the bottom
+
+  // red block travels up through the frame with the wipe
+  const fr = frame.getBoundingClientRect(), bh = block.offsetHeight;
+  const y = fr.bottom + 6 - (fr.height + bh + 12) * t;
+  block.style.transform = `translateY(${t <= 0.001 || t >= 0.999 ? -9999 : y}px)`;
+
+  setName(t > 0.5 ? i + 1 : i);
+
+  // floating images: parallax upward, wrap around
+  const span = H * 1.9;
+  fl.forEach(o => {
+    const h = o.el.offsetHeight;
+    let yy = (o.y0 / 100) * H - smooth * o.speed;
+    yy = ((yy + h) % span + span) % span - h;
+    o.el.style.transform = `translate3d(0,${yy.toFixed(1)}px,0)`;
+  });
+  requestAnimationFrame(frameLoop);
+})();
+</script>
+</body>
+</html>

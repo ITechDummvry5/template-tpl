@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3D Scroll Chapters</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#fff; --muted:rgba(255,255,255,.62); --line:rgba(255,255,255,.35); --pad:clamp(20px,3.4vw,46px); --font:"Inter","Helvetica Neue",Arial,sans-serif; box-sizing:border-box; }
+  * { box-sizing:border-box; margin:0; }
+  html, body { background:#0b0d0e; color:var(--ink); font-family:var(--font); }
+
+  #track { height:520vh; position:relative; }
+  #stage { position:sticky; top:0; height:100vh; height:100dvh; overflow:hidden; perspective:1600px; background:#0b0d0e; }
+
+  /* ---- photo layers ---- */
+  .slide { position:absolute; inset:0; overflow:hidden; will-change:transform, clip-path; transform-origin:50% 100%; }
+  .slide img { position:absolute; inset:-6% 0; width:100%; height:112%; object-fit:cover; display:block; will-change:transform; }
+  #shade { position:absolute; inset:0; z-index:20; pointer-events:none;
+    background:linear-gradient(to top, rgba(0,0,0,.72) 0%, rgba(0,0,0,.25) 38%, rgba(0,0,0,0) 62%), linear-gradient(to bottom, rgba(0,0,0,.35), rgba(0,0,0,0) 22%); }
+
+  /* ---- top bar ---- */
+  .top { position:absolute; z-index:30; left:var(--pad); right:var(--pad); top:calc(var(--pad) * .8); display:flex; justify-content:space-between; align-items:center; font-size:13px; }
+  .brand { display:flex; align-items:center; gap:10px; }
+  .brand i { width:8px; height:8px; border-radius:50%; background:#fff; display:block; }
+  .brand b { font-weight:600; } .brand span { color:var(--muted); margin-left:4px; }
+  .count { display:flex; align-items:center; gap:14px; color:var(--muted); }
+  .count b { color:#fff; font-weight:600; min-width:2ch; }
+  .count em { width:36px; height:1px; background:var(--line); display:block; position:relative; }
+  .count em::after { content:""; position:absolute; left:0; top:0; height:1px; background:#fff; width:calc(var(--p,0) * 100%); }
+
+  /* ---- reel ---- */
+  .reel { position:absolute; z-index:30; right:var(--pad); top:50%; transform:translateY(-62%); display:flex; flex-direction:column; align-items:flex-end; gap:14px; }
+  .reel small { font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin-bottom:2px; }
+  .thumb { position:relative; width:46px; height:59px; cursor:pointer; opacity:.7; transition:width .5s cubic-bezier(.2,.8,.2,1), height .5s cubic-bezier(.2,.8,.2,1), opacity .4s, outline-color .4s; outline:1px solid transparent; outline-offset:4px; border:0; padding:0; background:#222; }
+  .thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+  .thumb span { position:absolute; left:7px; top:6px; font-size:10px; font-weight:600; opacity:0; transition:opacity .4s; text-shadow:0 1px 4px rgba(0,0,0,.6); }
+  .thumb.on { width:80px; height:104px; opacity:1; outline-color:#fff; margin:6px 0; }
+  .thumb.on span { opacity:1; }
+
+  /* ---- copy ---- */
+  .copy { position:absolute; z-index:30; left:var(--pad); right:var(--pad); bottom:calc(var(--pad) + 52px); height:min(46vh,420px); pointer-events:none; }
+  .chap { position:absolute; inset:0; display:flex; align-items:flex-end; justify-content:space-between; gap:40px; will-change:transform, opacity; }
+  .chap .l { max-width:min(62vw,820px); }
+  .eyebrow { font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:rgba(255,255,255,.85); margin-bottom:clamp(10px,2vh,22px); }
+  h2 { font-weight:500; font-size:clamp(44px,8.2vw,124px); line-height:.98; letter-spacing:-.045em; }
+  .chap .r { max-width:330px; margin-right:calc(46px + var(--pad) * .2); padding-bottom:6px; }
+  .chap .r p { font-size:14.5px; line-height:1.6; color:rgba(255,255,255,.9); }
+  .chap .r a { display:inline-flex; align-items:center; gap:10px; margin-top:26px; font-size:14px; color:#fff; text-decoration:none; pointer-events:auto; }
+  .chap .r a svg { width:15px; height:15px; transition:transform .3s; } .chap .r a:hover svg { transform:translateX(4px); }
+
+  /* ---- chapter tabs ---- */
+  .tabs { position:absolute; z-index:30; left:var(--pad); right:var(--pad); bottom:calc(var(--pad) * .6); display:grid; grid-template-columns:repeat(4,1fr); gap:20px; }
+  .tab { background:none; border:0; color:var(--muted); font:inherit; font-size:14px; text-align:left; padding:0; cursor:pointer; }
+  .tab .bar { height:2px; background:var(--line); margin-bottom:14px; position:relative; overflow:hidden; }
+  .tab .bar i { position:absolute; inset:0; background:#fff; transform-origin:0 50%; transform:scaleX(0); }
+  .tab b { font-weight:inherit; margin-right:12px; }
+  .tab.on { color:#fff; font-weight:600; }
+
+  @media (max-width:760px) {
+    .reel { display:none; }
+    .chap { flex-direction:column; align-items:flex-start; justify-content:flex-end; gap:16px; }
+    .chap .l { max-width:100%; } .chap .r { margin:0; max-width:100%; } .chap .r p { font-size:13px; }
+    .tab span { display:none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .thumb, .thumb span { transition:none; } }
+</style>
+</head>
+<body>
+<div id="track">
+  <div id="stage">
+    <div id="slides"></div>
+    <div id="shade"></div>
+
+    <div class="top">
+      <div class="brand"><i></i><b>The long way round</b><span>Four stages</span></div>
+      <div class="count"><b id="cnt">01</b><em id="cntBar"></em><span>04</span></div>
+    </div>
+
+    <div class="reel" id="reel"><small>Reel</small></div>
+    <div class="copy" id="copy"></div>
+    <nav class="tabs" id="tabs"></nav>
+  </div>
+</div>
+
+<script>
+/* ===== content: swap the seeds / URLs and text for your own ===== */
+const CHAPTERS = [
+  { tab: "Valley", eyebrow: "Stage one · First light",  title: "Begin where the morning breaks",
+    text: "The route opens on the valley floor before sunrise, when the granite turns from slate to gold and the only sound is water moving somewhere below the trail.",
+    img: "https://picsum.photos/seed/valley-mist/1920/1200" },
+  { tab: "Forest", eyebrow: "Stage two · Under canopy", title: "Walk slower beneath the trees",
+    text: "Old growth closes overhead and the pace drops on its own. Light arrives in thin columns, the ground is soft with needles and every bend smells of rain.",
+    img: "https://picsum.photos/seed/deep-forest/1920/1200" },
+  { tab: "Lake",   eyebrow: "Stage three · Open water", title: "Let the quiet carry you",
+    text: "By midday the path meets the lake. A wooden boat waits at the jetty, the far ridge doubles in the surface and there is nothing to do but drift.",
+    img: "https://picsum.photos/seed/alpine-lake/1920/1200" },
+  { tab: "Shore",  eyebrow: "Stage four · Salt air",    title: "End with sand underfoot",
+    text: "The last miles fall toward the coast. Boots come off, the tide erases the day's footprints and the horizon takes over where the trail stops.",
+    img: "https://picsum.photos/seed/sunset-shore/1920/1200" }
+];
+const LINK = { label: "See the route", href: "#" };
+
+const $ = id => document.getElementById(id);
+const N = CHAPTERS.length;
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const pad2 = n => String(n).padStart(2, "0");
+const arrow = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 8h12M9 3l5 5-5 5"/></svg>';
+
+/* build DOM */
+const slideEls = CHAPTERS.map((c, i) => {
+  const d = document.createElement("div"); d.className = "slide"; d.style.zIndex = i + 1;
+  d.innerHTML = `<img alt="${c.tab}" src="${c.img}">`; $("slides").appendChild(d); return d;
+});
+const copyEls = CHAPTERS.map((c, i) => {
+  const d = document.createElement("div"); d.className = "chap";
+  d.innerHTML = `<div class="l"><div class="eyebrow">${c.eyebrow}</div><h2>${c.title}</h2></div>
+    <div class="r"><p>${c.text}</p><a href="${LINK.href}">${LINK.label} ${arrow}</a></div>`;
+  $("copy").appendChild(d); return d;
+});
+const thumbs = CHAPTERS.map((c, i) => {
+  const b = document.createElement("button"); b.className = "thumb"; b.setAttribute("aria-label", c.tab);
+  b.innerHTML = `<img alt="" src="${c.img}"><span>${pad2(i + 1)}</span>`; b.onclick = () => go(i); $("reel").appendChild(b); return b;
+});
+const tabs = CHAPTERS.map((c, i) => {
+  const b = document.createElement("button"); b.className = "tab";
+  b.innerHTML = `<div class="bar"><i></i></div><b>${pad2(i + 1)}</b><span>${c.tab}</span>`; b.onclick = () => go(i); $("tabs").appendChild(b); return b;
+});
+
+/* jump to a chapter: scroll to its "hold" position */
+const track = $("track");
+function go(i) {
+  const max = track.offsetHeight - innerHeight;
+  scrollTo({ top: (i / (N - 1)) * max, behavior: "smooth" });
+}
+
+let target = scrollY, smooth = target, active = -1;
+addEventListener("scroll", () => { target = scrollY; }, { passive: true });
+
+(function loop() {
+  smooth += (target - smooth) * 0.08;                          // smooth scrolling
+  const max = track.offsetHeight - innerHeight;
+  const u = clamp(smooth / max), s = u * (N - 1);             // s = 0..3 across chapters
+
+  slideEls.forEach((el, j) => {
+    const img = el.firstElementChild;
+    // reveal progress of slide j (slide 0 is always there): hold, wipe up, hold
+    const t = j === 0 ? 1 : ease(clamp((s - (j - 1) - 0.22) / 0.56));
+    // how far the NEXT slide has covered this one (drives the 3D push-back)
+    const cover = j < N - 1 ? ease(clamp((s - j - 0.22) / 0.56)) : 0;
+    el.style.clipPath = `inset(${(1 - t) * 100}% 0 0 0)`;
+    el.style.transform = `translate3d(0,${-cover * 4}%,${-cover * 160}px) rotateX(${cover * 7}deg) scale(${1 - cover * 0.04})`;
+    el.style.visibility = (t <= 0 && j > 0) ? "hidden" : "visible";
+    img.style.transform = `translate3d(0,${(1 - t) * 7 - cover * 4}%,0) scale(${1.04 + (1 - Math.abs(s - j) > 0 ? 0.04 * (1 - Math.min(1, Math.abs(s - j))) : 0)})`;
+  });
+
+  copyEls.forEach((el, j) => {
+    const d = s - j, a = Math.abs(d);
+    el.style.opacity = clamp(1 - a * 2.4);
+    el.style.transform = `translate3d(0,${(d > 0 ? -1 : 1) * Math.min(1, a) * 40}px,0)`;
+    el.style.visibility = a > 0.45 ? "hidden" : "visible";
+  });
+
+  const idx = Math.round(s);
+  if (idx !== active) {
+    active = idx;
+    $("cnt").textContent = pad2(idx + 1);
+    thumbs.forEach((b, j) => b.classList.toggle("on", j === idx));
+    tabs.forEach((b, j) => b.classList.toggle("on", j === idx));
+  }
+  $("cntBar").style.setProperty("--p", u.toFixed(3));
+  tabs.forEach((b, j) => {
+    const f = clamp(s - j + 1 - 0.0);                          // chapter j fills while you travel into it
+    b.firstElementChild.firstElementChild.style.transform = `scaleX(${j === 0 ? 1 : clamp(s - (j - 1))})`;
+  });
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

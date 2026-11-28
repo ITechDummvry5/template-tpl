@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>39-tpl-peek-polaroid-footer</title>
+<style>
+  /* ===== Tokens ===== */
+  :root {
+    --bg: #151515;
+    --bg-card: #1d1d1d;
+    --ink: #f4f4f2;
+    --ink-dim: #9b9b97;
+    --ink-faint: #6b6b68;
+    --line: #2a2a2a;
+    --paper: #f6f5f0;
+    --accent: #ff5a36;
+    --pad: clamp(24px, 4vw, 60px);
+    --font: "Helvetica Neue", Inter, "Segoe UI", system-ui, sans-serif;
+    --hand: "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #0d0d0d; color: var(--ink); font-family: var(--font); }
+  .demo-spacer { height: 40vh; display: grid; place-items: center; color: var(--ink-faint); font-size: 14px; }
+
+  /* ===== Footer ===== */
+  .tpl39 { background: var(--bg); color: var(--ink); }
+
+  /* --- Top: heading + blurb --- */
+  .tpl39__intro {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 40px;
+    padding: 48px var(--pad) 0;
+  }
+  .tpl39__title { font-size: clamp(26px, 3.2vw, 38px); line-height: 1.08; letter-spacing: -0.02em; font-weight: 600; }
+  .tpl39__blurb { color: var(--ink-dim); font-size: 15px; line-height: 1.55; max-width: 44ch; justify-self: end; }
+
+  /* --- Photo strip (clips the polaroids at the bottom edge) --- */
+  .tpl39__peek {
+    position: relative; height: 17em; margin-top: 8px;
+    font-size: clamp(14px, 1.2vw, 26px);   /* 1em = scale unit for the whole strip */
+    overflow: hidden; border-bottom: 1px solid var(--line);
+  }
+  .tpl39__item {
+    --r: 0deg; --lift: 0px;
+    position: absolute; bottom: -6.5em;          /* how much is hidden by default */
+    width: var(--w, 13em);
+    transform: translateY(0) rotate(var(--r));
+    transform-origin: 50% 100%;
+    transition: transform .45s cubic-bezier(.2,.9,.3,1.2), box-shadow .3s;
+    cursor: pointer; z-index: var(--z, 1);
+    outline: none;
+  }
+  .tpl39__item:hover,
+  .tpl39__item:focus-visible {
+    transform: translateY(var(--lift)) rotate(0deg) scale(1.04);
+    z-index: 20;
+  }
+
+  /* Polaroid */
+  .tpl39__polaroid {
+    background: var(--paper); padding: .4em .4em 2.2em; border-radius: 2px;
+    box-shadow: 0 10px 24px rgba(0,0,0,.45);
+    position: relative;
+  }
+  .tpl39__photo {
+    aspect-ratio: var(--ar, 4/3); width: 100%; height: auto;  /* height:auto stops the <img height> attribute from stretching the photo */ background: var(--bg-img, #888);
+    background-size: cover; background-position: center; display: block; object-fit: cover;
+  }
+  .tpl39__caption {
+    position: absolute; left: 0; right: 0; bottom: .4em; text-align: center;
+    font-family: var(--hand); font-size: .9em; color: #2a2a2a;
+    opacity: 0; transition: opacity .25s .1s;
+  }
+  .tpl39__item:hover .tpl39__caption,
+  .tpl39__item:focus-visible .tpl39__caption { opacity: 1; }
+
+  /* Notebook card (address) */
+  .tpl39__note {
+    background: var(--bg-card); border: 1px solid #262626; border-radius: 4px;
+    padding: 2.2em 1.3em 2em; color: var(--ink); font-family: var(--hand);
+    font-size: 1em; line-height: 1.55; position: relative;
+    box-shadow: 0 10px 24px rgba(0,0,0,.4);
+  }
+  .tpl39__note::before { /* binding holes */
+    content: ""; position: absolute; top: 12px; left: 16px; right: 16px; height: 4px;
+    background: radial-gradient(circle, #444 1.6px, transparent 2px) 0 0 / 14px 4px repeat-x;
+  }
+
+  /* Placement of each item */
+  .tpl39__item--1 { left: 4%;  --w: 13em; --r: -2deg;  --lift: -7em;  --z: 2; bottom: -6.5em; }
+  .tpl39__item--2 { left: 19%; --w: 13em; --r: -1deg;  --lift: -7.4em; --z: 3; bottom: -7.2em; }
+  .tpl39__item--3 { left: 35%; --w: 14em; --r: 1deg;   --lift: -4em;   --z: 1; bottom: -5.2em; }
+  .tpl39__item--4 { left: 50%; --w: 13em; --r: -1deg;  --lift: -7em;   --z: 2; bottom: -6.6em; }
+  .tpl39__item--5 { left: 64%; --w: 13em; --r: 1.5deg; --lift: -7em;   --z: 3; bottom: -6.3em; }
+  .tpl39__item--6 { left: 79%; --w: 13em; --r: 0deg;   --lift: -7em;   --z: 2; bottom: -6.9em; }
+
+  /* --- Bottom: brand, tagline, links --- */
+  .tpl39__main {
+    display: grid; grid-template-columns: 1fr auto; gap: 40px;
+    padding: 40px var(--pad) 36px; min-height: 270px;
+  }
+  .tpl39__brand { display: flex; flex-direction: column; justify-content: space-between; }
+  .tpl39__logo { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; color: var(--ink); text-decoration: none; }
+  .tpl39__tagline { font-size: 18px; line-height: 1.12; font-weight: 600; letter-spacing: -0.01em; }
+  .tpl39__tagline span { color: var(--ink-dim); display: block; }
+
+  .tpl39__cols { display: grid; grid-template-columns: repeat(3, 127px); gap: 0; }
+  .tpl39__col h4 { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-faint); font-weight: 600; margin-bottom: 18px; }
+  .tpl39__col ul { list-style: none; padding: 0; display: grid; gap: 9px; }
+  .tpl39__col a { color: var(--ink); text-decoration: none; font-size: 13px; transition: color .2s; }
+  .tpl39__col a:hover { color: var(--accent); }
+  .tpl39__badge {
+    display: inline-grid; place-items: center; width: 15px; height: 15px; margin-left: 6px;
+    background: var(--accent); color: #fff; border-radius: 50%; font-size: 9px; font-weight: 700;
+  }
+
+  .tpl39__legal {
+    display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    padding: 0 var(--pad) 28px; font-size: 11px; color: var(--ink-faint);
+  }
+  .tpl39__legal nav { display: flex; gap: 20px; }
+  .tpl39__legal a { color: var(--ink-faint); text-decoration: none; }
+  .tpl39__legal a:hover { color: var(--ink); }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 860px) {
+    .tpl39__intro { grid-template-columns: 1fr; gap: 16px; }
+    .tpl39__blurb { justify-self: start; }
+    .tpl39__main { grid-template-columns: 1fr; }
+    .tpl39__brand { gap: 32px; }
+    .tpl39__cols { grid-template-columns: repeat(3, 1fr); }
+    /* swipeable strip on small screens */
+    .tpl39__peek { font-size: 14px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+    .tpl39__peek-inner { position: relative; width: 1100px; height: 100%; }
+    .tpl39__item { position: absolute; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tpl39__item, .tpl39__caption { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="demo-spacer">scroll down ↓ hover the photos</div>
+
+<!-- ========== 39-tpl-peek-polaroid-footer ========== -->
+<footer class="tpl39">
+
+  <div class="tpl39__intro">
+    <h2 class="tpl39__title">Pull up a chair.<br>The kettle’s always on.</h2>
+    <p class="tpl39__blurb">Our studio is more than a place to work. It’s where ideas get sketched on napkins, Friday demos turn into long lunches, and the office dog has strong opinions about design. Come and see for yourself.</p>
+  </div>
+
+  <div class="tpl39__peek">
+    <div class="tpl39__peek-inner">
+
+      <!-- Images use picsum.photos seeds for now (same seed = same photo). Swap each src for your own photo later. -->
+      <figure class="tpl39__item tpl39__item--1" tabindex="0">
+        <div class="tpl39__polaroid">
+          <img class="tpl39__photo" src="https://picsum.photos/seed/marlo-desk/480/360" width="480" height="360" alt="Monday, 9:41" loading="lazy">
+          <figcaption class="tpl39__caption">Monday, 9:41</figcaption>
+        </div>
+      </figure>
+
+      <figure class="tpl39__item tpl39__item--2" tabindex="0">
+        <div class="tpl39__polaroid">
+          <img class="tpl39__photo" src="https://picsum.photos/seed/marlo-roof/480/360" width="480" height="360" alt="Lunch on the roof" loading="lazy">
+          <figcaption class="tpl39__caption">Lunch on the roof</figcaption>
+        </div>
+      </figure>
+
+      <figure class="tpl39__item tpl39__item--3" tabindex="0">
+        <div class="tpl39__note">
+          Studio 7<br>48 Mill Lane<br>Bristol BS1 9DJ<br>+44 117 000 0000
+        </div>
+      </figure>
+
+      <figure class="tpl39__item tpl39__item--4" tabindex="0">
+        <div class="tpl39__polaroid">
+          <img class="tpl39__photo" src="https://picsum.photos/seed/marlo-notes/480/360" width="480" height="360" alt="Sticky-note season" loading="lazy">
+          <figcaption class="tpl39__caption">Sticky-note season</figcaption>
+        </div>
+      </figure>
+
+      <figure class="tpl39__item tpl39__item--5" tabindex="0">
+        <div class="tpl39__polaroid">
+          <img class="tpl39__photo" src="https://picsum.photos/seed/marlo-dog/480/360" width="480" height="360" alt="Chief design critic" loading="lazy">
+          <figcaption class="tpl39__caption">Chief design critic</figcaption>
+        </div>
+      </figure>
+
+      <figure class="tpl39__item tpl39__item--6" tabindex="0">
+        <div class="tpl39__polaroid">
+          <img class="tpl39__photo" src="https://picsum.photos/seed/marlo-friday/480/360" width="480" height="360" alt="Friday demo day" loading="lazy">
+          <figcaption class="tpl39__caption">Friday demo day</figcaption>
+        </div>
+      </figure>
+
+    </div>
+  </div>
+
+  <div class="tpl39__main">
+    <div class="tpl39__brand">
+      <a class="tpl39__logo" href="#">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M9 1.5c4 0 7.5 3 7.5 7s-3.5 7-7.5 7H3.5a1 1 0 0 1-1-1V9C2.5 4.500 5 1.500 9 1.500Z"/></svg>
+        marlo
+      </a>
+      <p class="tpl39__tagline">Small team.<br>Big ideas.<span>Good coffee.</span></p>
+    </div>
+
+    <div class="tpl39__cols">
+      <div class="tpl39__col">
+        <h4>Studio</h4>
+        <ul>
+          <li><a href="#">Home</a></li><li><a href="#">Work</a></li><li><a href="#">Services</a></li>
+          <li><a href="#">About</a></li><li><a href="#">Journal</a></li>
+          <li><a href="#">Careers</a><span class="tpl39__badge">3</span></li><li><a href="#">Contact</a></li>
+        </ul>
+      </div>
+      <div class="tpl39__col">
+        <h4>Resources</h4>
+        <ul>
+          <li><a href="#">Playbook</a></li><li><a href="#">Process</a></li><li><a href="#">Brand kit</a></li>
+          <li><a href="#">Press</a></li><li><a href="#">FAQ</a></li>
+        </ul>
+      </div>
+      <div class="tpl39__col">
+        <h4>Follow</h4>
+        <ul>
+          <li><a href="#">Instagram</a></li><li><a href="#">Dribbble</a></li><li><a href="#">LinkedIn</a></li>
+          <li><a href="#">Behance</a></li><li><a href="#">X</a></li><li><a href="#">GitHub</a></li><li><a href="#">YouTube</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="tpl39__legal">
+    <span>© 2026 Marlo Studio. All rights reserved.</span>
+    <nav><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Cookies</a></nav>
+  </div>
+</footer>
+<!-- ========== /39-tpl-peek-polaroid-footer ========== -->
+
+</body>
+</html>
