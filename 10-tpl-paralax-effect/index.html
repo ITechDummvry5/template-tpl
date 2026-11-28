@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="shortcut icon" href="favicon.ico" type="image/x-icon">
+<title>Parallax Components</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<!-- ============ START COPY: paste into your CSS file or a <style> tag ============ -->
+<style>
+/*
+  USAGE
+  <section class="parallax parallax--hero" style="--parallax-img:url('photo.jpg')">
+    <div class="parallax__content">
+      <h2 class="parallax__title">Headline</h2>
+      <p class="parallax__text">Supporting line.</p>
+      <a class="parallax__btn" href="#">Button</a>
+    </div>
+  </section>
+
+  Layouts   : parallax--hero (big, bottom-left)
+  Alignment : parallax--left | parallax--right | parallax--center
+  Options   : --parallax-img (required) | --parallax-h | --parallax-pos | --parallax-overlay
+*/
+:root{
+  --font:"Inter Tight",system-ui,-apple-system,"Segoe UI",sans-serif;
+  /* type scale */
+  --fs-display:clamp(2.75rem,8.5vw,7.5rem);
+  --fs-title:clamp(2rem,4.5vw,3.5rem);
+  --fs-body:clamp(1rem,1.2vw,1.1875rem);
+  --fs-small:.875rem;
+  --accent:#3b5bfd;
+}
+
+.parallax{
+  --parallax-h:80vh;
+  --parallax-pos:center;
+  --parallax-overlay:rgba(8,10,16,.35);
+
+  position:relative;isolation:isolate;
+  clip-path:inset(0);
+  min-height:var(--parallax-h);
+  display:flex;
+  padding:clamp(1.5rem,5vw,4.5rem);
+  font-family:var(--font);color:#fff;
+}
+.parallax::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background-image:linear-gradient(var(--parallax-overlay),var(--parallax-overlay)),var(--parallax-img);
+  background-size:cover;background-position:var(--parallax-pos);background-repeat:no-repeat;
+}
+
+/* alignment (horizontal) */
+.parallax--left{justify-content:flex-start}
+.parallax--right{justify-content:flex-end}
+.parallax--center{justify-content:center;text-align:center}
+
+/* shared text parts */
+.parallax__content{display:flex;flex-direction:column;gap:1.25rem;max-width:44rem}
+.parallax__title{
+  margin:0;font-weight:600;font-size:var(--fs-title);
+  line-height:1.05;letter-spacing:-.035em;text-wrap:balance;
+}
+.parallax__text{
+  margin:0;max-width:34rem;font-size:var(--fs-body);
+  line-height:1.55;font-weight:400;color:rgba(255,255,255,.82);text-wrap:pretty;
+}
+.parallax__btn{
+  align-self:flex-start;margin-top:.5rem;
+  padding:.85rem 1.4rem;border-radius:999px;
+  background:#fff;color:#14171f;text-decoration:none;
+  font-size:var(--fs-small);font-weight:600;letter-spacing:-.01em;
+  transition:transform .2s ease,background .2s ease;
+}
+.parallax__btn:hover{transform:translateY(-2px);background:#e9ecff}
+.parallax__btn:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.parallax--center .parallax__content{align-items:center}
+.parallax--center .parallax__btn{align-self:center}
+
+/* layout: hero (big display type, pinned bottom) */
+.parallax--hero{--parallax-h:100vh;align-items:flex-end}
+.parallax--hero .parallax__content{max-width:64rem}
+.parallax--hero .parallax__title{font-size:var(--fs-display);line-height:.95;letter-spacing:-.05em}
+
+@media (max-width:640px){
+  .parallax--hero{--parallax-h:92svh}
+  .parallax--right,.parallax--left{justify-content:flex-start}
+}
+</style>
+<!-- ============ END COPY ============ -->
+
+<!-- Demo page styles only (NOT part of the utility) -->
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font);color:#14171f;background:#f3f4f6;-webkit-font-smoothing:antialiased}
+.block{max-width:68rem;margin:0 auto;padding:clamp(4rem,10vw,8rem) clamp(1.25rem,5vw,3rem)}
+.block h2{margin:0 0 1.25rem;max-width:40rem;font-size:var(--fs-title);font-weight:600;line-height:1.05;letter-spacing:-.035em;text-wrap:balance}
+.block p{margin:0;max-width:36rem;font-size:var(--fs-body);line-height:1.6;color:#4a5160}
+.grid{display:grid;gap:2.5rem;margin-top:3rem;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr))}
+.grid h3{margin:0 0 .5rem;font-size:1.25rem;font-weight:600;letter-spacing:-.02em}
+.grid p{font-size:1rem}
+.nav{position:absolute;z-index:5;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:1.5rem clamp(1.5rem,5vw,4.5rem);font-family:var(--font);color:#fff;font-weight:600;letter-spacing:-.02em}
+.nav a{color:#fff;text-decoration:none;font-size:.9rem;font-weight:500;opacity:.85}
+</style>
+</head>
+<body>
+
+<header style="position:relative">
+  <nav class="nav"><span>Studio</span><a href="#work">Work</a></nav>
+  <section class="parallax parallax--hero parallax--left" style="--parallax-img:url('https://picsum.photos/seed/par1/1920/1200')">
+    <div class="parallax__content">
+      <h1 class="parallax__title">Design that moves with the page.</h1>
+      <p class="parallax__text">A fixed photo behind a scrolling window. Copy the block, change the image, done.</p>
+      <a class="parallax__btn" href="#work">See components</a>
+    </div>
+  </section>
+</header>
+
+<div class="block" id="work">
+  <h2>One class. Any photo.</h2>
+  <p>Pick an alignment, set an image. Type sizes scale on their own from phone to desktop.</p>
+</div>
+
+<section class="parallax parallax--left" style="--parallax-img:url('https://picsum.photos/seed/par2/1920/1200');--parallax-h:80vh"></section>
+
+<div class="block">
+  <h2>Keep scrolling.</h2>
+  <p>The photo stays fixed while the page moves over it.</p>
+</div>
+
+<section class="parallax parallax--left" style="--parallax-img:url('https://picsum.photos/seed/par3/1920/1200');--parallax-h:80vh"></section>
+
+</body>
+</html>

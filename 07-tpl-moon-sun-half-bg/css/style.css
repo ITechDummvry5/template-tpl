@@ -1,0 +1,115 @@
+*{box-sizing:border-box;margin:0}
+html{background:#000;scroll-snap-type:y mandatory;scroll-behavior:smooth}
+body{background:#000}
+
+/* ===== Scene (one per section) ===== */
+.scene{
+  position:relative;height:100vh;height:100svh;overflow:hidden;background:#000;
+  scroll-snap-align:start;color:var(--line);
+  /* defaults = moon theme */
+  --sky:linear-gradient(#030512 20%,#0a1140 70%,#1c3a8c);
+  --line:#4f78d8; --edge:#6f9bff; --edge-glow:rgba(90,130,255,.35);
+  --glow:rgba(150,190,255,.55); --glow2:rgba(70,110,220,.25);
+  --bld:#0a1140; --bld2:#141e50; --tint:#7aa0ff33; --stars:1;
+  --moon-disc:
+    radial-gradient(circle at 30% 32%,rgba(120,135,170,.55) 0 7%,transparent 8%),
+    radial-gradient(circle at 62% 24%,rgba(120,135,170,.45) 0 5%,transparent 6%),
+    radial-gradient(circle at 70% 58%,rgba(120,135,170,.5) 0 9%,transparent 10%),
+    radial-gradient(circle at 38% 68%,rgba(120,135,170,.4) 0 6%,transparent 7%),
+    radial-gradient(circle at 52% 45%,rgba(120,135,170,.3) 0 4%,transparent 5%),
+    radial-gradient(circle at 35% 30%,#fbfdff,#dfe8f7 45%,#aebbd6 100%);
+  --sun-disc:linear-gradient(#fff36b 10%,#ffb23c 45%,#ff4f7b 80%,#c0268f);
+  --dark-disc:radial-gradient(circle at 35% 30%,#1a2038,#0a0d1a);
+  --stripes:linear-gradient(#000 0 52%,transparent 52% 56%,#000 56% 66%,transparent 66% 71%,#000 71% 80%,transparent 80% 86%,#000 86%);
+}
+.scene[data-theme="sun"]{
+  --sky:linear-gradient(#1a0033 10%,#7a1d6e 50%,#ff4f7b 80%,#ffb347);
+  --line:#ff3cac; --edge:#ff8a3c; --edge-glow:rgba(255,90,140,.4);
+  --glow:rgba(255,140,60,.6); --glow2:rgba(255,60,120,.3);
+  --bld:#2a0a3a; --bld2:#3d1050; --tint:#ff6a8a55; --stars:0;
+}
+.scene[data-theme="half"]{
+  --sky:linear-gradient(#030512cc 0%,transparent 65%),
+        linear-gradient(90deg,#0a1140 0%,#1c3a8c 38%,#6a3a9e 50%,#ff5a7a 62%,#ffb347 100%);
+  --line:#a07cff; --edge-glow:rgba(170,120,220,.4);
+  --glow:rgba(205,150,230,.5); --glow2:rgba(160,90,200,.28);
+  --bld:#1c0f4a; --bld2:#2a1560; --tint:#b08cff44; --stars:1;
+}
+
+/* ===== Sky ===== */
+.rb-sky{position:absolute;display:flex;align-items:flex-end;justify-content:center;top:0;width:100%;height:55%;background:var(--sky)}
+
+/* Orb: moon / sun / both halves */
+.rb-orbWrap{position:relative;width:22%;margin-bottom:2%}
+.rb-orb{
+  position:relative;padding-top:100%;border-radius:50%;cursor:pointer;
+  box-shadow:0 0 80px 30px var(--glow),0 0 220px 80px var(--glow2);
+  animation:2.5s ease infinite alternate rb-glow;
+}
+.rb-orb:focus-visible{outline:2px solid #fff;outline-offset:8px}
+.rb-orb::before,.rb-orb::after{content:"";position:absolute;inset:0;border-radius:50%}
+.rb-orb::after{display:none}
+
+[data-theme="moon"] .rb-orb::before{background:var(--moon-disc);box-shadow:inset -14px -10px 30px rgba(60,80,130,.35)}
+[data-theme="sun"]  .rb-orb::before{background:var(--sun-disc);-webkit-mask-image:var(--stripes);mask-image:var(--stripes)}
+[data-theme="half"] .rb-orb::before{background:var(--moon-disc);box-shadow:inset -14px -10px 30px rgba(60,80,130,.35);clip-path:inset(0 50% 0 0)}
+[data-theme="half"] .rb-orb::after{display:block;background:var(--sun-disc);clip-path:inset(0 0 0 50%);
+  -webkit-mask-image:var(--stripes);mask-image:var(--stripes)}
+
+@keyframes rb-glow{
+  from{box-shadow:0 0 80px 30px var(--glow),0 0 220px 80px var(--glow2)}
+  to{box-shadow:0 0 100px 42px var(--glow),0 0 260px 100px var(--glow2)}
+}
+
+/* Lights out */
+.scene.rb-shutdown .rb-orb{--glow:rgba(40,60,120,.15);--glow2:transparent;animation:none;box-shadow:0 0 40px 10px var(--glow)}
+.scene.rb-shutdown .rb-orb::before,.scene.rb-shutdown .rb-orb::after{background:var(--dark-disc);-webkit-mask-image:none;mask-image:none;box-shadow:none}
+.scene.rb-shutdown .rb-ground{border-color:#000;border-image:none;box-shadow:none}
+.scene.rb-shutdown .rb-lines{animation-duration:5s}
+
+/* Stars */
+.rb-stars{position:absolute;width:100%;height:100%;opacity:var(--stars)}
+[data-theme="half"] .rb-stars{-webkit-mask-image:linear-gradient(90deg,#000 42%,transparent 58%);mask-image:linear-gradient(90deg,#000 42%,transparent 58%)}
+.rb-star{position:absolute;border-radius:50%;width:2px;height:2px;background:#fff;
+  box-shadow:0 0 4px 1px rgba(200,220,255,.7);animation:3s ease-in-out infinite alternate rb-twinkle}
+.rb-star:nth-child(3n){animation-delay:-1s}
+.rb-star:nth-child(3n+1){animation-delay:-2s;animation-duration:4s}
+@keyframes rb-twinkle{from{opacity:1}to{opacity:.25}}
+
+/* Mountains */
+.rb-mountains{position:absolute;width:100%;height:30%}
+.rb-mountain{position:absolute;width:30%;height:100%;background-image:linear-gradient(#000 70%,#080c1c 85%,var(--tint))}
+.rb-mountain.l{left:0;clip-path:polygon(0% 100%,0% 55%,5% 60%,10% 55%,20% 50%,25% 42%,30% 38%,33% 35%,40% 45%,50% 50%,60% 70%,70% 85%,75% 82%,80% 91%,85% 90%,90% 95%,95% 98%,100% 100%)}
+.rb-mountain.r{right:0;clip-path:polygon(0% 100%,5% 95%,10% 85%,15% 87%,20% 80%,25% 78%,30% 65%,40% 70%,50% 57%,60% 53%,67% 68%,70% 70%,75% 66%,80% 55%,90% 50%,95% 60%,100% 57%,100% 100%)}
+
+/* City */
+.rb-cityWrap{position:absolute;width:50%;margin-left:-1%}
+.rb-city{padding-top:20%}
+.rb-building{position:absolute;bottom:0;border-radius:4px 4px 0 0;background-image:linear-gradient(0deg,transparent,var(--bld) 30px,#000)}
+.rb-building:nth-child(odd){background-image:linear-gradient(0deg,transparent,var(--bld2) 30px,#000)}
+.rb-antenna::after{content:"";position:absolute;left:50%;margin-left:calc(-1px - 5%);bottom:100%;width:10%;min-width:2px;height:33%;background:#000}
+
+/* Ground + moving grid */
+.rb-ground{position:absolute;overflow:hidden;width:100%;height:45%;bottom:0;background:#000;
+  border-top:2px solid var(--edge);box-shadow:0 -6px 40px var(--edge-glow)}
+[data-theme="half"] .rb-ground{border-top:2px solid;border-image:linear-gradient(90deg,#6f9bff,#ff8a3c) 1}
+.rb-shadow{position:absolute;top:0;width:100%;height:100%;background-image:linear-gradient(#000 0%,transparent)}
+.rb-linesWrap{height:100%;perspective:1000px;perspective-origin:center top}
+.rb-lines{position:absolute;width:100%;height:100%;transform-origin:top center;animation:.35s linear infinite rb-lines}
+@keyframes rb-lines{from{transform:rotateX(84deg) translateY(0)}to{transform:rotateX(84deg) translateY(100px)}}
+.rb-hlines,.rb-vlines{position:absolute;left:calc((900% - 100%) / -2);width:900%;height:500%}
+.rb-vlines{display:flex;justify-content:center}
+.rb-hline,.rb-vline{width:100%;height:100%;background-color:currentColor}
+.rb-hline{height:3px}
+.rb-vline{width:3px}
+.rb-hline + .rb-hline{margin-top:98px}
+.rb-vline + .rb-vline{margin-left:48px}
+
+/* Pause animations on scenes that are off screen */
+.scene.rb-paused *,.scene.rb-paused *::before,.scene.rb-paused *::after{animation-play-state:paused!important}
+
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .rb-orb,.rb-star,.rb-lines{animation:none}
+}
+@media (max-width:700px){.rb-orbWrap{width:34%}.rb-cityWrap{width:80%}}

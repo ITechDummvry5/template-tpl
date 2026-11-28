@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>02-tpl-contact-form-validation</title>
+
+<!--
+  ================================================================
+  02-tpl-contact-form-validation   ·   <validated-form> component
+  One file. No dependencies. Copy the COMPONENT <script> block into
+  any page, then use the <validated-form> tag anywhere.
+
+  IMAGES (same paths as the original project)
+    images/airplane.png   idle
+    images/check.png      shown when the form is valid
+    images/wrong.png      shown when the form has errors
+
+  ATTRIBUTES
+    heading="Contact Us"        form title
+    submit-text="Submit"        button label
+    icon-idle="images/airplane.png"
+    icon-success="images/check.png"
+    icon-error="images/wrong.png"
+    reset-delay="2000"          ms before the icon returns to idle
+    keep-values                 don't clear the form after a valid submit
+    fields='[ ... ]'            custom fields (JSON). Default = contact form.
+
+  FIELD OPTIONS (each item in fields)
+    name         required, unique
+    label        text above the input
+    type         text | tel | email | textarea | password | number ...
+    placeholder  hint text
+    error        message shown when invalid
+    rows         textarea rows (default 3)
+    required     true by default; set false to allow empty
+    pattern      custom RegExp source, e.g. "^[A-Z]{3}[0-9]{3}$"
+
+  CSS VARIABLES (set on the tag or any parent)
+    --fv-max-width: 420px     --fv-gap: 28px (space above/below)   --fv-radius: 18px       --fv-accent: #416cca
+    --fv-btn-bg: #121c3a      --fv-btn-hover-bg: #03dcf8   --fv-btn-hover-color: #000
+    --fv-error: #e74c3c       --fv-font
+
+  JS
+    el.validate()  → true/false (also shows errors)
+    el.values      → { fieldName: value, ... }
+    el.reset()     → clear fields and errors
+    el.addEventListener('fv-submit',  e => e.detail.values)   // valid submit
+    el.addEventListener('fv-invalid', e => e.detail.fields)   // names with errors
+-->
+
+<style>
+  /* demo layout only (no background, no colours) – delete freely */
+  .demo-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),420px));
+    justify-content:center;
+    gap:0 56px;            /* column gap; row gap comes from the component's own margin */
+    padding:24px 16px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ DEMOS (delete freely) ============ -->
+<div class="demo-grid">
+
+<!-- 1 · default contact form -->
+<validated-form></validated-form>
+
+<!-- 2 · custom fields + colours -->
+<validated-form
+  heading="Sign Up"
+  submit-text="Create account"
+  style="--fv-accent:#ff3d81;--fv-btn-bg:#2a0a1c;--fv-btn-hover-bg:#ff3d81;--fv-btn-hover-color:#fff"
+  fields='[
+    {"name":"user","label":"Username","type":"text","placeholder":"Pick a username","error":"Username is required"},
+    {"name":"mail","label":"Email","type":"email","placeholder":"you@example.com","error":"Valid email is required"},
+    {"name":"pass","label":"Password","type":"password","placeholder":"••••••••","error":"Password is required"}
+  ]'></validated-form>
+
+</div>
+
+<!-- ================================================================
+     COMPONENT  — copy from here
+     ================================================================ -->
+<script>
+(function () {
+  'use strict';
+
+  const DEFAULT_FIELDS = [
+    { name: 'fullname', label: 'Full Name',    type: 'text',     placeholder: 'Enter your name',    error: 'Full name is required' },
+    { name: 'phone',    label: 'Phone No.',    type: 'tel',      placeholder: '123 456 7890',       error: 'Phone number is required' },
+    { name: 'email',    label: 'Email Id',     type: 'email',    placeholder: 'Enter Email',        error: 'Valid email is required' },
+    { name: 'message',  label: 'Your Message', type: 'textarea', placeholder: 'Enter your message', error: 'Message cannot be empty', rows: 3 }
+  ];
+
+  const EMAIL_RE = /^[^ ]+@[^ ]+\.[a-z]{2,}$/i;
+  const PHONE_RE = /^[0-9\s-]{7,15}$/;
+
+  const css = `
+    *,*::before,*::after{box-sizing:border-box}
+    :host{box-sizing:border-box;display:block;width:100%;max-width:var(--fv-max-width,420px);margin:var(--fv-gap,28px) auto;
+          font-family:var(--fv-font,Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial);
+          color:#222}
+    .wrap{display:flex;flex-direction:column;align-items:center}
+
+    /* icon bubble */
+    .header{width:80px;height:80px;border-radius:50%;background:#fff;
+            display:flex;justify-content:center;align-items:center;
+            margin-bottom:-40px;box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:2}
+    .icon{width:40px;height:40px;transition:transform .4s ease,filter .4s ease}
+    .pop{animation:pop .4s ease}
+    @keyframes pop{0%{transform:scale(.8);opacity:.6}50%{transform:scale(1.2);opacity:1}100%{transform:scale(1);opacity:1}}
+
+    /* card */
+    form{background:#fff;border-radius:var(--fv-radius,18px);padding:60px 30px 30px;width:100%;
+         box-shadow:0 10px 30px rgba(0,0,0,.35);display:flex;flex-direction:column;text-align:left}
+    h2{text-align:center;margin-bottom:10px;color:#333;font-size:1.5em}
+
+    .group{display:flex;flex-direction:column}
+    label{font-size:14px;margin-bottom:5px;color:#555}
+    input,textarea{border:none;border-bottom:2px solid #ccc;padding:8px;font:inherit;font-size:15px;
+                   outline:none;transition:border-color .3s ease;background:transparent;resize:none}
+    input:focus,textarea:focus{border-color:var(--fv-accent,#416cca)}
+
+    .msg{color:var(--fv-error,#e74c3c);font-size:13px;margin-top:4px;display:block;min-height:18px;
+         opacity:0;transform:translateY(-4px);transition:opacity .3s ease,transform .3s ease}
+    .group.error .msg{opacity:1;transform:translateY(0)}
+    .group.error input,.group.error textarea{border-bottom-color:var(--fv-error,#e74c3c)}
+
+    button{background:var(--fv-btn-bg,#121c3a);color:#fff;border:none;border-radius:var(--fv-radius,18px);
+           padding:10px;font:inherit;font-size:16px;cursor:pointer;transition:.3s;margin-top:4px}
+    button:hover{background:var(--fv-btn-hover-bg,#03dcf8);color:var(--fv-btn-hover-color,#000)}
+  `;
+
+  /* tiny DOM helper – uses textContent, so field text can never inject HTML */
+  function h(tag, props, ...kids) {
+    const el = document.createElement(tag);
+    for (const k in props || {}) {
+      if (k === 'text') el.textContent = props[k];
+      else if (k === 'class') el.className = props[k];
+      else el.setAttribute(k, props[k]);
+    }
+    kids.forEach(c => c && el.appendChild(c));
+    return el;
+  }
+
+  class ValidatedForm extends HTMLElement {
+    static get observedAttributes() {
+      return ['fields', 'heading', 'submit-text', 'icon-idle'];
+    }
+
+    constructor() {
+      super();
+      this.attachShadow({ mode: 'open' });
+      this._timer = null;
+    }
+
+    connectedCallback() { this._render(); }
+    attributeChangedCallback() { if (this.isConnected) this._render(); }
+
+    /* ---------- attribute helpers ---------- */
+    _attr(name, fallback) { return this.getAttribute(name) || fallback; }
+    get _icons() {
+      return {
+        idle:    this._attr('icon-idle',    'images/airplane.png'),
+        success: this._attr('icon-success', 'images/check.png'),
+        error:   this._attr('icon-error',   'images/wrong.png')
+      };
+    }
+    get _fields() {
+      const raw = this.getAttribute('fields');
+      if (!raw) return DEFAULT_FIELDS;
+      try { return JSON.parse(raw); }
+      catch (e) { console.error('<validated-form> invalid "fields" JSON', e); return DEFAULT_FIELDS; }
+    }
+
+    /* ---------- render ---------- */
+    _render() {
+      const root = this.shadowRoot;
+      root.innerHTML = '';
+      root.appendChild(h('style', { text: css }));
+
+      const icon = h('img', { class: 'icon', src: this._icons.idle, alt: 'Form status' });
+      const header = h('div', { class: 'header' }, icon);
+
+      const form = h('form', { novalidate: '' }, h('h2', { text: this._attr('heading', 'Contact Us') }));
+
+      this._fieldDefs = this._fields;
+      this._fieldDefs.forEach(f => {
+        const id = 'f-' + f.name;
+        const control = f.type === 'textarea'
+          ? h('textarea', { id, name: f.name, rows: f.rows || 3, placeholder: f.placeholder || '' })
+          : h('input',    { id, name: f.name, type: f.type || 'text', placeholder: f.placeholder || '' });
+        control.setAttribute('aria-describedby', id + '-err');
+
+        const msg = h('span', { class: 'msg', id: id + '-err', role: 'alert',
+                                text: f.error || 'This field is invalid' });
+        const group = h('div', { class: 'group', 'data-name': f.name },
+                        h('label', { for: id, text: f.label || f.name }), control, msg);
+
+        control.addEventListener('input', () => this._setError(group, control, false));
+        form.appendChild(group);
+      });
+
+      form.appendChild(h('button', { type: 'submit', text: this._attr('submit-text', 'Submit') }));
+      form.addEventListener('submit', e => { e.preventDefault(); this._submit(); });
+
+      root.appendChild(h('div', { class: 'wrap' }, header, form));
+      this._icon = icon;
+      this._form = form;
+    }
+
+    /* ---------- validation ---------- */
+    _setError(group, control, on) {
+      group.classList.toggle('error', on);
+      control.setAttribute('aria-invalid', on ? 'true' : 'false');
+    }
+
+    _isInvalid(def, value) {
+      const v = value.trim();
+      if (v === '') return def.required !== false;           // empty
+      if (def.pattern) {                                      // custom pattern
+        try { return !new RegExp(def.pattern).test(v); } catch (e) { return false; }
+      }
+      if (def.type === 'email') return !EMAIL_RE.test(v);
+      if (def.type === 'tel')   return !PHONE_RE.test(v);
+      return false;
+    }
+
+    validate() {
+      let ok = true;
+      this._invalid = [];
+      this._fieldDefs.forEach(def => {
+        const group = this._form.querySelector('[data-name="' + def.name + '"]');
+        const control = group.querySelector('input,textarea');
+        const bad = this._isInvalid(def, control.value);
+        this._setError(group, control, bad);
+        if (bad) { ok = false; this._invalid.push(def.name); }
+      });
+      return ok;
+    }
+
+    get values() {
+      const out = {};
+      this._form.querySelectorAll('input,textarea').forEach(c => (out[c.name] = c.value));
+      return out;
+    }
+
+    reset() {
+      this._form.reset();
+      this._form.querySelectorAll('.group').forEach(g => {
+        g.classList.remove('error');
+        g.querySelector('input,textarea').setAttribute('aria-invalid', 'false');
+      });
+    }
+
+    /* ---------- submit + feedback icon ---------- */
+    _submit() {
+      const ok = this.validate();
+      const values = this.values;
+
+      this._flash(ok ? this._icons.success : this._icons.error);
+
+      if (ok) {
+        this.dispatchEvent(new CustomEvent('fv-submit', { detail: { values }, bubbles: true }));
+        if (!this.hasAttribute('keep-values')) this._form.reset();
+      } else {
+        this.dispatchEvent(new CustomEvent('fv-invalid', { detail: { fields: this._invalid }, bubbles: true }));
+      }
+    }
+
+    _flash(src) {
+      clearTimeout(this._timer);
+      const icon = this._icon;
+      icon.classList.remove('pop');
+      void icon.offsetWidth;                 // restart animation
+      icon.src = src;
+      icon.classList.add('pop');
+      this._timer = setTimeout(() => {
+        icon.src = this._icons.idle;
+        icon.classList.remove('pop');
+      }, parseInt(this.getAttribute('reset-delay'), 10) || 2000);
+    }
+  }
+
+  if (!customElements.get('validated-form')) customElements.define('validated-form', ValidatedForm);
+})();
+</script>
+<!-- ================================================================
+     COMPONENT  — to here
+     ================================================================ -->
+
+<script>
+  /* demo only: see the events */
+  document.querySelectorAll('validated-form').forEach(f => {
+    f.addEventListener('fv-submit',  e => console.log('valid',   e.detail.values));
+    f.addEventListener('fv-invalid', e => console.log('invalid', e.detail.fields));
+  });
+</script>
+</body>
+</html>

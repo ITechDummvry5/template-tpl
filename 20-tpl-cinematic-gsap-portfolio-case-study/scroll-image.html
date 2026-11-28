@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GSAP Scroll Card</title>
+
+<!-- demo page styles (not part of the component) -->
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html.lenis{height:auto}
+  body{font-family:system-ui,sans-serif;color:#111;background:#fff;overflow-x:hidden}
+</style>
+
+<!-- ============ START COPY: CSS ============ -->
+<style>
+  /*
+    USAGE
+    <section class="scroll-card">
+      <div class="scroll-card__media"><img src="images/1.jpg" alt=""></div>
+    </section>
+
+    Options (set on the section):  --sc-inset: 3vw  |  --sc-radius: 56px  |  --sc-gap: 30vh (space below)
+  */
+  .scroll-card{
+    --sc-inset:3vw;
+    --sc-radius:56px;
+    --sc-gap:30vh;
+    position:relative;height:100vh;height:100svh;overflow:hidden;background:#fff;
+    margin-bottom:var(--sc-gap);
+  }
+  .scroll-card:last-of-type{margin-bottom:0}
+  .scroll-card__media{
+    position:absolute;inset:0;overflow:hidden;
+    clip-path:inset(0 0 0 0 round 0);will-change:clip-path;
+  }
+  .scroll-card__media img{
+    position:absolute;left:0;top:-10%;width:100%;height:120%;
+    object-fit:cover;will-change:transform;
+  }
+</style>
+<!-- ============ END COPY: CSS ============ -->
+</head>
+<body>
+
+<!-- ============ DEMO MARKUP ============ -->
+<section class="scroll-card">
+  <div class="scroll-card__media"><img src="images/1.jpg" alt=""></div>
+</section>
+
+<section class="scroll-card">
+  <div class="scroll-card__media"><img src="images/2.jpg" alt=""></div>
+</section>
+
+<section class="scroll-card">
+  <div class="scroll-card__media"><img src="images/3.jpg" alt=""></div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+
+<!-- ============ START COPY: JS ============ -->
+<script>
+  gsap.registerPlugin(ScrollTrigger);
+
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+
+    // smooth scroll, driven by GSAP's ticker
+    const lenis = new Lenis({ lerp: 0.1 });
+    lenis.on("scroll", ScrollTrigger.update);
+    gsap.ticker.add(t => lenis.raf(t * 1000));
+    gsap.ticker.lagSmoothing(0);
+
+    // every .scroll-card gets the same effect
+    gsap.utils.toArray(".scroll-card").forEach(card => {
+      const media  = card.querySelector(".scroll-card__media");
+      const img    = card.querySelector(".scroll-card__media img");
+      const css    = getComputedStyle(card);
+      const inset  = css.getPropertyValue("--sc-inset").trim();
+      const radius = css.getPropertyValue("--sc-radius").trim();
+
+      const scrub = { trigger: card, start: "top top", end: "bottom top", scrub: true };
+
+      // 1. image shrinks into a card with rounded bottom corners
+      gsap.to(media, {
+        clipPath: `inset(0px ${inset} 0px ${inset} round 0px 0px ${radius} ${radius})`,
+        ease: "none", scrollTrigger: scrub
+      });
+
+      // 2. image moves slower than its frame (inner parallax)
+      gsap.to(img, { yPercent: 12, ease: "none", scrollTrigger: scrub });
+    });
+  }
+</script>
+<!-- ============ END COPY: JS ============ -->
+
+</body>
+</html>

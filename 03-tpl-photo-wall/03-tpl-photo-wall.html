@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>03-tpl-photo-wall</title>
+
+<!--
+  ================================================================
+  03-tpl-photo-wall   ·   <photo-wall> component
+  A staggered, masonry-style photo wall. Every tile is a different
+  crop of ONE photo, and each tile reveals with a wipe animation as
+  it scrolls into view. No captions, no titles, no page chrome.
+
+  One file. No dependencies. Copy the COMPONENT <script> block into
+  any page and use the <photo-wall> tag anywhere.
+
+  IMAGE (same path as the original page)
+    images/photo.jpg
+
+  ATTRIBUTES
+    src="images/photo.jpg"      the photo every tile is cropped from
+    no-reveal                   show tiles immediately (no wipe animation)
+    no-captions                 hide the text under every tile
+    tiles='[ ... ]'             custom tiles (JSON). Default = the 7 original crops.
+
+  TILE OPTIONS (each item in tiles)
+    ratio    aspect ratio, e.g. "4/5"
+    size     background-size,     e.g. "260%" · "cover"
+    pos      background-position, e.g. "66% 11%"
+    filter   optional CSS filter, e.g. "grayscale(1) contrast(1.15)"
+    src      optional – use a different image for just this tile
+    caption  text shown under the tile, next to the number (e.g. "The Profile")
+    number   optional – replaces the auto number (01, 02, 03 ...)
+    label    optional – accessible description (screen readers only)
+
+  CAPTION LOOKS LIKE:   01   Your description here
+
+  CSS VARIABLES (set on the tag or any parent)
+    --pw-gap: 2.2vw                        space between columns
+    --pw-row-gap: 5vw                      space below each tile (between rows)
+    --pw-stagger: 9vw                      how far the middle column drops
+    --pw-indent: 4vw                       extra left offset of the 3rd column
+    --pw-gap-block: 28px                   space above / below the whole wall
+    --pw-max-width: none                   --pw-tile-bg: #444   --pw-radius: 0
+    --pw-speed: 1.2s                       reveal animation duration
+    --pw-number-size: 1.8rem (the number)   --pw-caption-size: .85rem   --pw-caption-gap: 1.2em   --pw-muted: #6f6f6f (number colour)
+
+  Columns: 3 on desktop, 2 under 900px, 1 under 560px.
+-->
+
+<style>
+  /* demo layout only (no background, no colours) – delete freely */
+  body{margin:0;padding:0 4vw}
+</style>
+</head>
+<body>
+
+<!-- ============ DEMO (delete freely) ============ -->
+<photo-wall src="images/photo.jpg"></photo-wall>
+
+
+<!-- ================================================================
+     COMPONENT  — copy from here
+     ================================================================ -->
+<script>
+(function () {
+  'use strict';
+
+  const DEFAULT_TILES = [
+    { ratio: '4/5',   size: '260%',  pos: '66% 11%',  label: 'Profile, face turned toward camera', caption: 'Description goes here' },
+    { ratio: '5/4',   size: '240%',  pos: '41% 38%',  label: 'Close crop of a notched collar', caption: 'Description goes here' },
+    { ratio: '10/11', size: '200%',  pos: '60% 83%',  label: 'Sharp structured shoulder line', caption: 'Description goes here' },
+    { ratio: '2/3',   size: 'cover', pos: '50% 60%',  filter: 'grayscale(1) contrast(1.15)', label: 'Full look in monochrome', caption: 'Description goes here' },
+    { ratio: '10/7',  size: '350%',  pos: '43% 94%',  filter: 'contrast(1.3)', label: 'Texture of brushed wool cloth', caption: 'Description goes here' },
+    { ratio: '1',     size: '240%',  pos: '100% 100%', label: 'Wide lapel detail', caption: 'Description goes here' },
+    { ratio: '10/13', size: '220%',  pos: '41% 0',    label: 'Back of the neck and collar', caption: 'Description goes here' }
+  ];
+
+  const css = `
+    *,*::before,*::after{box-sizing:border-box}
+    :host{
+      box-sizing:border-box;display:block;width:100%;
+      max-width:var(--pw-max-width,none);
+      margin:var(--pw-gap-block,28px) auto;
+    }
+    .wall{
+      --gap:var(--pw-gap,2.2vw);
+      columns:3;column-gap:var(--gap);
+    }
+    figure{break-inside:avoid;margin:0 0 var(--pw-row-gap,5vw)}
+    figure:nth-child(3n+2){margin-top:var(--pw-stagger,9vw)}
+    figure:nth-child(3n){margin-left:var(--pw-indent,4vw)}
+
+    .ph{
+      width:100%;background-repeat:no-repeat;background-color:var(--pw-tile-bg,#444);
+      border-radius:var(--pw-radius,0);
+      clip-path:inset(0 0 100% 0);
+      transition:clip-path var(--pw-speed,1.2s) cubic-bezier(.7,0,.2,1);
+    }
+    figure.in .ph,.noreveal .ph{clip-path:inset(0)}
+
+    figcaption{
+      display:flex;align-items:baseline;gap:var(--pw-caption-gap,1.2em);
+      padding-top:.7rem;font-size:var(--pw-caption-size,.85rem);line-height:1.4;
+    }
+    figcaption .n{font-size:var(--pw-number-size,1.8rem);line-height:1;color:var(--pw-muted,#6f6f6f);font-variant-numeric:tabular-nums}
+    .nocaps figcaption{display:none}
+
+    @media (max-width:900px){.wall{columns:2}}
+    @media (max-width:560px){
+      .wall{columns:1}
+      figure:nth-child(n){margin-left:0;margin-top:0}
+      figure:nth-child(even){margin-left:12vw}
+    }
+    @media (prefers-reduced-motion:reduce){.ph{clip-path:none;transition:none}}
+  `;
+
+  function cssUrl(src) {
+    return 'url("' + String(src).replace(/\\/g, '\\\\').replace(/"/g, '%22') + '")';
+  }
+
+  class PhotoWall extends HTMLElement {
+    static get observedAttributes() { return ['src', 'tiles', 'no-reveal', 'no-captions']; }
+
+    constructor() {
+      super();
+      this.attachShadow({ mode: 'open' });
+      this._io = null;
+    }
+
+    connectedCallback() { this._render(); }
+    disconnectedCallback() { if (this._io) this._io.disconnect(); }
+    attributeChangedCallback() { if (this.isConnected) this._render(); }
+
+    get _tiles() {
+      const raw = this.getAttribute('tiles');
+      if (!raw) return DEFAULT_TILES;
+      try { return JSON.parse(raw); }
+      catch (e) { console.error('<photo-wall> invalid "tiles" JSON', e); return DEFAULT_TILES; }
+    }
+
+    _render() {
+      const root = this.shadowRoot;
+      if (this._io) this._io.disconnect();
+      root.innerHTML = '';
+
+      const style = document.createElement('style');
+      style.textContent = css;
+      root.appendChild(style);
+
+      const src = this.getAttribute('src') || 'images/photo.jpg';
+      const wall = document.createElement('div');
+      wall.className = 'wall' + (this.hasAttribute('no-reveal') ? ' noreveal' : '')
+                              + (this.hasAttribute('no-captions') ? ' nocaps' : '');
+
+      this._tiles.forEach((t, i) => {
+        const fig = document.createElement('figure');
+        const ph = document.createElement('div');
+        ph.className = 'ph';
+        ph.setAttribute('role', 'img');
+        ph.setAttribute('aria-label', t.label || 'Photo');
+        ph.style.aspectRatio = t.ratio || '1';
+        ph.style.backgroundImage = cssUrl(t.src || src);
+        ph.style.backgroundSize = t.size || 'cover';
+        ph.style.backgroundPosition = t.pos || 'center';
+        if (t.filter) ph.style.filter = t.filter;
+        fig.appendChild(ph);
+
+        /* caption:  [number]  [description]  – set with textContent, so text can't inject HTML */
+        const cap = document.createElement('figcaption');
+        const n = document.createElement('span');
+        n.className = 'n';
+        n.textContent = t.number != null ? t.number : String(i + 1).padStart(2, '0');
+        const d = document.createElement('span');
+        d.className = 'd';
+        d.textContent = t.caption || '';
+        cap.append(n, d);
+        fig.appendChild(cap);
+
+        wall.appendChild(fig);
+      });
+      root.appendChild(wall);
+
+      const figs = wall.querySelectorAll('figure');
+      if (this.hasAttribute('no-reveal')) return;
+      if (!('IntersectionObserver' in window)) { figs.forEach(f => f.classList.add('in')); return; }
+
+      this._io = new IntersectionObserver(entries => {
+        entries.forEach(en => {
+          if (en.isIntersecting) { en.target.classList.add('in'); this._io.unobserve(en.target); }
+        });
+      }, { threshold: 0.18 });
+      figs.forEach(f => this._io.observe(f));
+    }
+  }
+
+  if (!customElements.get('photo-wall')) customElements.define('photo-wall', PhotoWall);
+})();
+</script>
+<!-- ================================================================
+     COMPONENT  — to here
+     ================================================================ -->
+
+</body>
+</html>

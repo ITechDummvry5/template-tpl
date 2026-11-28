@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page Transition</title>
+
+<!-- ============ DEMO STYLES (not part of the component) ============ -->
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#fff;color:#14171f;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden}
+  .content{padding:clamp(5rem,14vh,10rem) clamp(1.5rem,8vw,8rem) 4rem}
+  .content:focus{outline:none}
+  .content h1{font-size:clamp(2rem,5vw,3.5rem);letter-spacing:-.03em;line-height:1.05}
+  .content p{margin-top:.75rem;color:#555;max-width:32rem;line-height:1.6}
+  .actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:2rem;max-width:44rem}
+  .cta{border:0;cursor:pointer;padding:.7rem 1.2rem;border-radius:999px;background:#14171f;color:#fff;font:inherit;font-size:.875rem;font-weight:600;text-transform:capitalize}
+  .cta:focus-visible{outline:2px solid #14171f;outline-offset:3px}
+</style>
+
+<!-- ============ START COPY: CSS ============ -->
+<style>
+  /* one color for every transition (change freely) */
+  :root{--pt-color:#d6d6d6}
+
+  /* pages */
+  [data-page]{display:none}
+  [data-page].is-active{display:block}
+
+  /* overlay (blocks clicks while animating) */
+  .pt{position:fixed;inset:0;z-index:1000;pointer-events:none;visibility:hidden}
+  .pt.is-on{visibility:visible;pointer-events:auto}
+  .pt > *{position:absolute;inset:0;overflow:hidden}
+  .pt > [hidden]{display:none}
+
+  /* single-piece layers */
+  .pt-sweep{left:-10%;width:120%;background:var(--pt-color);box-shadow:10px 10px 5px rgba(0,0,0,.08)}
+  .pt-circle,.pt-fade,.pt-slide,.pt-diagonal{background:var(--pt-color)}
+
+  /* multi-piece layers (children are the colored pieces) */
+  .pt-split,.pt-doors,.pt-stripes,.pt-rows,.pt-tiles{display:grid}
+  .pt-split{grid-template-rows:1fr 1fr}
+  .pt-doors{grid-template-columns:1fr 1fr}
+  .pt-stripes{grid-template-columns:repeat(5,1fr)}
+  .pt-rows{grid-template-rows:repeat(5,1fr)}
+  .pt-tiles{grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(6,1fr)}
+  .pt-split > div,.pt-doors > div,.pt-stripes > div,.pt-rows > div,.pt-tiles > div{background:var(--pt-color);margin:-.5px}
+
+  /* 11. tunnel (POV flight through a tube: rings rush at you, then a hole opens) */
+  .pt-tunnel > div{position:absolute;left:50%;top:50%;width:100px;height:100px;margin:-50px 0 0 -50px;
+    box-sizing:border-box;border-radius:50%;border:8px solid var(--pt-color)}
+  .pt-tunnel > div:nth-child(6){background:var(--pt-color)}
+  .pt-tunnel > div:nth-child(7){width:1px;height:1px;margin:0;border:0;transform:translate(-50%,-50%);box-shadow:0 0 0 100vmax var(--pt-color)}
+</style>
+<!-- ============ END COPY: CSS ============ -->
+</head>
+<body>
+
+<!--
+  USAGE
+  1. Wrap each page:   <section data-page="name" class="is-active">   (first page gets is-active)
+  2. Add a trigger:    <button data-go="name" data-transition="sweep">
+  3. Or from JS:       PageTransition.go('name', 'tiles')
+  Types: sweep, split, doors, stripes, rows, slide, fade, circle, diagonal, tiles, tunnel
+  Default is "sweep". The overlay is created automatically.
+-->
+
+<!-- ============ DEMO PAGES ============ -->
+<section data-page="home" class="is-active">
+  <div class="content">
+    <h1>Home</h1>
+    <p>Pick a transition to open the next page.</p>
+    <div class="actions" data-to="about"></div>
+  </div>
+</section>
+
+<section data-page="about">
+  <div class="content">
+    <h1>Second page</h1>
+    <p>Go back with any transition.</p>
+    <div class="actions" data-to="home"></div>
+  </div>
+</section>
+
+<!-- ============ START COPY: JS ============ -->
+<script>
+(() => {
+  const HOLD = 120;                               // ms the screen stays covered while pages swap
+  const EASE = 'cubic-bezier(.77,0,.18,1)';
+  const SOFT = 'cubic-bezier(.65,0,.35,1)';
+
+  const pages = [...document.querySelectorAll('[data-page]')];
+  if (!pages.length) return;
+
+  /* ---------- overlay + layers ---------- */
+  const overlay = document.createElement('div');
+  overlay.className = 'pt';
+  overlay.setAttribute('aria-hidden', 'true');
+  document.body.append(overlay);
+
+  const layer = (name, pieces = 0) => {
+    const n = document.createElement('div');
+    n.className = 'pt-' + name;
+    n.hidden = true;
+    for (let i = 0; i < pieces; i++) n.append(document.createElement('div'));
+    overlay.append(n);
+    return n;
+  };
+  const L = {
+    sweep: layer('sweep'),   split: layer('split', 2),    doors: layer('doors', 2),
+    stripes: layer('stripes', 5), rows: layer('rows', 5), slide: layer('slide'),
+    fade: layer('fade'),     circle: layer('circle'),     diagonal: layer('diagonal'),
+    tiles: layer('tiles', 48),   tunnel: layer('tunnel', 7)   // 6 rings + 1 hole
+  };
+  const kids = n => [...n.children];
+
+  /* ---------- animation helpers ---------- */
+  const play = (node, frames, ms, ease, delay = 0) =>
+    node.animate(frames, { duration: ms, easing: ease, delay, fill: 'both' }).finished;
+
+  const move = (node, from, to, ms = 600, delay = 0) =>
+    play(node, [{ transform: from }, { transform: to }], ms, EASE, delay);
+
+  const stagger = (node, from, to, ms, step) =>
+    Promise.all(kids(node).map((c, i) => move(c, from, to, ms, i * step)));
+
+  const halves = (node, from, to) =>
+    Promise.all(kids(node).map((c, i) => move(c, from[i], to[i])));
+
+  const tiles = (from, to) =>
+    Promise.all(kids(L.tiles).map((c, i) =>
+      play(c, [{ transform: from }, { transform: to }], 350, SOFT, ((i % 8) + (i / 8 | 0)) * 40)));
+
+  const reach = (x, y) =>                          // distance to the farthest screen corner
+    Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 2;
+
+  const circle = (r1, r2, { x, y }) =>
+    play(L.circle, [{ clipPath: `circle(${r1}px at ${x}px ${y}px)` }, { clipPath: `circle(${r2}px at ${x}px ${y}px)` }], 700, SOFT);
+
+  const FULL = 'polygon(0% 0%, 400% 0%, 400% 400%, 0% 400%, 0% 0%)';
+
+  /* ---------- transitions: cover() hides the page, reveal() shows the next ---------- */
+  const T = {
+    sweep: {
+      cover:  () => move(L.sweep, 'translateX(-110%) skewX(-5deg)', 'translateX(0) skewX(0)', 700),
+      reveal: () => move(L.sweep, 'translateX(0) skewX(0)', 'translateX(110%) skewX(5deg)', 700)
+    },
+    split: {
+      cover:  () => halves(L.split, ['translateY(-100%)', 'translateY(100%)'], ['translateY(0)', 'translateY(0)']),
+      reveal: () => halves(L.split, ['translateY(0)', 'translateY(0)'], ['translateY(-100%)', 'translateY(100%)'])
+    },
+    doors: {
+      cover:  () => halves(L.doors, ['translateX(-100%)', 'translateX(100%)'], ['translateX(0)', 'translateX(0)']),
+      reveal: () => halves(L.doors, ['translateX(0)', 'translateX(0)'], ['translateX(-100%)', 'translateX(100%)'])
+    },
+    stripes: {
+      cover:  () => stagger(L.stripes, 'translateY(100%)', 'translateY(0)', 500, 70),
+      reveal: () => stagger(L.stripes, 'translateY(0)', 'translateY(-100%)', 500, 70)
+    },
+    rows: {
+      cover:  () => stagger(L.rows, 'translateX(-100%)', 'translateX(0)', 500, 70),
+      reveal: () => stagger(L.rows, 'translateX(0)', 'translateX(100%)', 500, 70)
+    },
+    slide: {
+      cover:  () => move(L.slide, 'translateY(100%)', 'translateY(0)'),
+      reveal: () => move(L.slide, 'translateY(0)', 'translateY(-100%)')
+    },
+    fade: {
+      cover:  () => play(L.fade, [{ opacity: 0 }, { opacity: 1 }], 500, 'ease'),
+      reveal: () => play(L.fade, [{ opacity: 1 }, { opacity: 0 }], 500, 'ease')
+    },
+    circle: {
+      cover:  p => circle(0, reach(p.x, p.y), p),
+      reveal: p => circle(reach(p.x, p.y), 0, p)
+    },
+    diagonal: {
+      cover:  () => play(L.diagonal, [
+        { clipPath: 'polygon(0% 0%, 0% 0%, 0% 0%)' },
+        { clipPath: 'polygon(0% 0%, 210% 0%, 0% 210%)' }], 800, SOFT),
+      reveal: () => play(L.diagonal, [
+        { clipPath: FULL },
+        { clipPath: 'polygon(210% 0%, 400% 0%, 400% 400%, 0% 400%, 0% 210%)' }], 800, SOFT)
+    },
+    tiles: {
+      cover:  () => tiles('scale(0)', 'scale(1.02)'),
+      reveal: () => tiles('scale(1.02)', 'scale(0)')
+    },
+    tunnel: {
+      cover: () => {                               // rings rush toward the viewer
+        const S = reach(innerWidth / 2, innerHeight / 2) * 2.2 / 100;
+        return Promise.all(kids(L.tunnel).slice(0, 6).map((ring, i) =>
+          play(ring, [{ transform: 'scale(.05)' }, { transform: `scale(${S})` }], 650, 'cubic-bezier(.45,0,.9,.55)', i * 70)));
+      },
+      reveal: () => {                              // a hole opens at the end of the tube
+        const [hole] = kids(L.tunnel).slice(6);
+        kids(L.tunnel).slice(0, 6).forEach(r => (r.style.visibility = 'hidden'));
+        const D = reach(innerWidth / 2, innerHeight / 2) * 2.2;
+        return play(hole, [{ width: '1px', height: '1px' }, { width: D + 'px', height: D + 'px' }], 800, 'cubic-bezier(.6,0,.4,1)');
+      }
+    }
+  };
+  const types = Object.keys(T);
+
+  /* ---------- page switching ---------- */
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let current = pages.find(p => p.classList.contains('is-active')) || pages[0];
+  current.classList.add('is-active');
+  let busy = false;
+
+  const swap = next => {
+    current.classList.remove('is-active');
+    next.classList.add('is-active');
+    current = next;
+    scrollTo(0, 0);
+    next.tabIndex = -1;
+    next.focus({ preventScroll: true });
+  };
+
+  async function go(name, type = 'sweep', origin = {}) {
+    const next = pages.find(p => p.dataset.page === name);
+    if (!next || next === current || busy) return;
+    busy = true;
+
+    if (reduce.matches) { swap(next); busy = false; return; }
+
+    if (!T[type]) type = 'sweep';
+    const pos = { x: origin.x ?? innerWidth / 2, y: origin.y ?? innerHeight / 2 };
+
+    Object.values(L).forEach(n => {
+      n.hidden = true;
+      [n, ...kids(n)].forEach(x => { x.style.visibility = ''; x.getAnimations().forEach(a => a.cancel()); });
+    });
+    L[type].hidden = false;
+    overlay.classList.add('is-on');
+
+    await T[type].cover(pos);
+    swap(next);
+    await new Promise(r => setTimeout(r, HOLD));
+    await T[type].reveal(pos);
+
+    overlay.classList.remove('is-on');
+    busy = false;
+  }
+
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('[data-go]');
+    if (!btn) return;
+    e.preventDefault();
+    const r = btn.getBoundingClientRect();
+    const pointer = e.clientX || e.clientY;
+    go(btn.dataset.go, btn.dataset.transition, {
+      x: pointer ? e.clientX : r.left + r.width / 2,
+      y: pointer ? e.clientY : r.top + r.height / 2
+    });
+  });
+
+  window.PageTransition = { go, types };
+})();
+</script>
+<!-- ============ END COPY: JS ============ -->
+
+<!-- ============ DEMO BUTTONS (not part of the component) ============ -->
+<script>
+  document.querySelectorAll('.actions[data-to]').forEach(box => {
+    PageTransition.types.forEach((t, i) => {
+      const b = document.createElement('button');
+      b.className = 'cta';
+      b.dataset.go = box.dataset.to;
+      b.dataset.transition = t;
+      b.textContent = `${i + 1} · ${t}`;
+      box.append(b);
+    });
+  });
+</script>
+
+</body>
+</html>

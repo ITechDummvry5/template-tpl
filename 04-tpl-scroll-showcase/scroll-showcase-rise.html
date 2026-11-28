@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04-tpl-scroll-showcase</title>
+
+<!--
+  ================================================================
+  04-tpl-scroll-showcase   ·   <scroll-showcase> component
+  A full-screen video hero with a centred headline, followed by TWO
+  pinned, scroll-driven chapters:
+    01  light  – white background, dark text
+    02  black  – black background, white text
+  In each chapter, as you scroll:  the heading floats away · the giant
+  number drifts up · the image rises and zooms out · the description
+  is revealed from behind the image.
+  No nav bar and no buttons – only the showcase itself.
+
+  One file. No dependencies. Copy the COMPONENT <script> block into
+  any page and use the <scroll-showcase> tag. It loads its own
+  Google Fonts (Outfit + JetBrains Mono) unless you add no-fonts.
+
+  FILES (same paths as the original project)
+    images/hero.mp4     hero video
+    images/1.png        product image
+
+  ATTRIBUTES – hero
+    video="images/hero.mp4"      hero video
+    poster="..."                 optional poster image for the video
+    headline="Scroll Showcase"   centred hero title
+    no-fonts                     don't load Google Fonts (use your own)
+
+  ATTRIBUTES – chapter 01 (light)
+    label="SCROLL TO EXPLORE"    small mono text above the heading
+    heading="..."                big heading
+    ghost="01"                   giant faded number behind the image
+    lead="..."                   description revealed from behind the image
+    image="images/1.png"         image
+    image-alt="..."              accessible description of the image
+
+  ATTRIBUTES – chapter 02 (black): same names with a  -2  suffix
+    label-2  heading-2  ghost-2="02"  lead-2  image-2  image-alt-2
+    image-2 falls back to image when you don't set it.
+    no-chapter-2                 hide chapter 02 completely
+
+  CSS VARIABLES (set on the tag or any parent)
+    --ss-font: 'Outfit', system-ui, sans-serif
+    --ss-mono: 'JetBrains Mono', ui-monospace, monospace
+    --ss-hero-height: 100vh             height of the video hero
+    --ss-scroll-length: 320vh           how long each chapter stays pinned
+    --ss-hero-bg: #050605               colour behind the video
+    --ss-overlay: linear-gradient(transparent 55%, rgba(0,0,0,.45))   shade over the video
+    chapter 01:  --ss-ink: #1c1c1c   --ss-intro-from: #fff   --ss-intro-to: #e9ebe9
+    chapter 02:  --ss-dark-ink: #fff --ss-dark-from: #0b0b0b --ss-dark-to: #000
+    --ss-gap: 0                         space above / below the component
+
+  Needs the page to scroll normally (no overflow:hidden on html/body).
+-->
+
+<style>
+  /* demo page only – no background, no colours */
+  body{margin:0}
+</style>
+</head>
+<body>
+
+<!-- ============ DEMO (delete freely) ============ -->
+<scroll-showcase
+  video="images/hero.mp4"
+  image="images/1.png"
+  headline="Scroll Showcase"
+
+  label="SCROLL TO EXPLORE"
+  heading="Your headline goes here, short and bold"
+  ghost="01"
+  lead="Write a short description of your product or story here. It slides up from behind the image as the visitor keeps scrolling."
+  image-alt="Product image"
+
+  label-2="KEEP SCROLLING"
+  heading-2="A second chapter, this time in black"
+  ghost-2="02"
+  lead-2="Use this part for the next idea. Same animation, dark theme, and its own image, text and number."
+  image-alt-2="Product image"></scroll-showcase>
+
+
+<!-- ================================================================
+     COMPONENT  — copy from here
+     ================================================================ -->
+<script>
+(function () {
+  'use strict';
+
+  const FONTS_HREF = 'https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400&family=JetBrains+Mono:wght@300&display=swap';
+
+  const clamp = (v, a = 0, b = 1) => Math.min(Math.max(v, a), b);
+  const mix   = (a, b, t) => a + (b - a) * t;
+  const ease  = t => 1 - Math.pow(1 - t, 3);                    // easeOutCubic
+  const range = (p, a, b) => ease(clamp((p - a) / (b - a)));    // sub-timeline a..b
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* chapter content: attribute suffix + template defaults */
+  const CHAPTERS = [
+    { suffix: '',   dark: false, label: 'SCROLL TO EXPLORE', heading: '', ghost: '01', lead: '' },
+    { suffix: '-2', dark: true,  label: 'KEEP SCROLLING',    heading: '', ghost: '02', lead: '' }
+  ];
+
+  const css = `
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :host{
+      --f:var(--ss-font,'Outfit',system-ui,sans-serif);
+      --m:var(--ss-mono,'JetBrains Mono',ui-monospace,monospace);
+      display:block;width:100%;margin:var(--ss-gap,0) 0;
+      font-family:var(--f);font-weight:300;line-height:1.5;-webkit-font-smoothing:antialiased;
+    }
+    img,video{display:block;width:100%;height:100%;object-fit:cover}
+
+    /* ---------- hero ---------- */
+    .hero{position:relative;height:var(--ss-hero-height,100vh);overflow:hidden;background:var(--ss-hero-bg,#050605)}
+    .hero video{position:absolute;inset:-8% 0;height:116%;will-change:transform;animation:zoomIn 2.4s cubic-bezier(.2,.7,.2,1) both}
+    .hero::after{content:"";position:absolute;inset:0;background:var(--ss-overlay,linear-gradient(transparent 55%,rgba(0,0,0,.45)))}
+    .hero-copy{position:absolute;inset:0;z-index:2;display:grid;place-items:center;padding:0 20px;
+               text-align:center;color:#fff;will-change:transform,opacity}
+    .hero h1{font-weight:200;font-size:clamp(2.2rem,4vw,3.6rem);line-height:1.15;
+             animation:rise 1.2s cubic-bezier(.2,.7,.2,1) .35s both}
+
+    @keyframes zoomIn{from{scale:1.18;opacity:0}to{scale:1;opacity:1}}
+    @keyframes rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+
+    /* ---------- chapters (pinned) ---------- */
+    .intro{height:var(--ss-scroll-length,320vh);
+           color:var(--ss-ink,#1c1c1c);
+           background:linear-gradient(var(--ss-intro-from,#fff),var(--ss-intro-to,#e9ebe9))}
+    .stage{position:sticky;top:0;height:100vh;overflow:hidden}
+    .stage>*{position:absolute;will-change:transform,opacity}
+
+    .head{left:0;right:0;top:12vh;text-align:center;padding:0 20px;z-index:2}
+    .label{font-family:var(--m);font-size:10px;letter-spacing:.04em;margin-bottom:1.4rem}
+    .head h2{font-weight:300;font-size:clamp(1.6rem,2.5vw,2.3rem);line-height:1.25;max-width:520px;margin:0 auto}
+
+    .ghost{left:50%;top:26vh;translate:-50% 0;font-weight:200;font-size:min(62vh,44vw);line-height:1;
+           color:rgba(0,0,0,.075);z-index:1;user-select:none}
+
+    .lead{left:50%;top:12vh;translate:-50% 0;width:min(390px,86vw);text-align:center;
+          font-size:13px;line-height:1.6;color:#777;z-index:2}
+
+    .car{left:0;right:0;bottom:16vh;height:46vh;z-index:3}
+    .car img{object-fit:contain;object-position:center}
+
+    /* chapter 02 – black */
+    .intro.dark{color:var(--ss-dark-ink,#fff);
+                background:linear-gradient(var(--ss-dark-from,#0b0b0b),var(--ss-dark-to,#000))}
+    .dark .ghost{color:rgba(255,255,255,.09)}
+    .dark .lead{color:#9b9b9b}
+
+    @media(max-width:800px){.car{height:34vh;bottom:22vh}}
+    @media(prefers-reduced-motion:reduce){.hero video,.hero h1{animation:none}}
+  `;
+
+  const chapterHTML = dark => `
+    <section class="intro${dark ? ' dark' : ''}">
+      <div class="stage">
+        <div class="head"><p class="label"></p><h2></h2></div>
+        <span class="ghost" aria-hidden="true"></span>
+        <p class="lead"></p>
+        <div class="car"><img alt=""></div>
+      </div>
+    </section>`;
+
+  class ScrollShowcase extends HTMLElement {
+    static get observedAttributes() {
+      const base = ['video', 'poster', 'headline', 'label', 'heading', 'ghost', 'lead', 'image', 'image-alt'];
+      return base.concat(['label-2', 'heading-2', 'ghost-2', 'lead-2', 'image-2', 'image-alt-2', 'no-chapter-2']);
+    }
+
+    constructor() {
+      super();
+      this.attachShadow({ mode: 'open' });
+      this._ch = [];
+      this._running = false;
+      this._onScroll = () => this._read();
+      this._onResize = () => { this._read(); this._renderAll(true); };
+    }
+
+    connectedCallback() {
+      if (!this.hasAttribute('no-fonts') && !document.getElementById('ss-fonts')) {
+        const l = document.createElement('link');
+        l.id = 'ss-fonts'; l.rel = 'stylesheet'; l.href = FONTS_HREF;
+        document.head.appendChild(l);
+      }
+      this._build();
+      addEventListener('scroll', this._onScroll, { passive: true });
+      addEventListener('resize', this._onResize);
+      this._read();
+      this._renderAll(true);
+    }
+
+    disconnectedCallback() {
+      removeEventListener('scroll', this._onScroll);
+      removeEventListener('resize', this._onResize);
+    }
+
+    attributeChangedCallback() {
+      if (!this.isConnected) return;
+      this._build();
+      this._read();
+      this._renderAll(true);
+    }
+
+    _attr(n, d) { const v = this.getAttribute(n); return v == null ? d : v; }
+
+    _build() {
+      const r = this.shadowRoot;
+      const chapters = this.hasAttribute('no-chapter-2') ? CHAPTERS.slice(0, 1) : CHAPTERS;
+
+      r.innerHTML =
+        `<style>${css}</style>
+         <section class="hero">
+           <video muted loop playsinline autoplay preload="auto"></video>
+           <div class="hero-copy"><h1></h1></div>
+         </section>` + chapters.map(c => chapterHTML(c.dark)).join('');
+
+      // hero
+      this._hero  = r.querySelector('.hero');
+      this._video = r.querySelector('.hero video');
+      this._copy  = r.querySelector('.hero-copy');
+      r.querySelector('.hero h1').textContent = this._attr('headline', 'Scroll Showcase');
+
+      const v = this._video;
+      v.muted = true;
+      v.src = this._attr('video', 'images/hero.mp4');
+      const poster = this.getAttribute('poster');
+      if (poster) v.poster = poster;
+      v.play().catch(() => {});          // some browsers need a nudge
+
+      // chapters – all text goes in as textContent, so attribute values can never inject HTML
+      const baseImage = this._attr('image', 'images/1.png');
+      this._ch = [...r.querySelectorAll('.intro')].map((root, i) => {
+        const c = chapters[i], s = c.suffix;
+        root.querySelector('.label').textContent = this._attr('label' + s, c.label);
+        root.querySelector('h2').textContent     = this._attr('heading' + s, c.heading);
+        root.querySelector('.ghost').textContent = this._attr('ghost' + s, c.ghost);
+        root.querySelector('.lead').textContent  = this._attr('lead' + s, c.lead);
+        const img = root.querySelector('.car img');
+        img.src = s ? this._attr('image' + s, baseImage) : baseImage;
+        img.alt = this._attr('image-alt' + s, '');
+        return {
+          root, target: 0, current: 0,
+          head: root.querySelector('.head'), ghost: root.querySelector('.ghost'),
+          lead: root.querySelector('.lead'), car: root.querySelector('.car')
+        };
+      });
+    }
+
+    /* read the scroll position, then let the loop ease toward it */
+    _read() {
+      const vh = innerHeight;
+
+      // hero: video drifts slower, copy floats up and fades
+      const hr = this._hero.getBoundingClientRect();
+      const off = Math.max(0, -hr.top);
+      const hp = clamp(off / vh);
+      this._video.style.transform = `translate3d(0,${off * 0.18}px,0)`;
+      this._copy.style.transform  = `translate3d(0,${-hp * 60}px,0)`;
+      this._copy.style.opacity    = 1 - clamp(hp * 1.6);
+
+      // each chapter: progress 0..1 across its own pinned distance
+      this._ch.forEach(c => {
+        const r = c.root.getBoundingClientRect();
+        c.target = clamp(-r.top / Math.max(1, r.height - vh));
+      });
+
+      if (!this._running) { this._running = true; requestAnimationFrame(() => this._loop()); }
+    }
+
+    _renderAll(snap) {
+      this._ch.forEach(c => { if (snap) c.current = c.target; this._render(c, c.current); });
+    }
+
+    _render(c, p) {
+      const vh = innerHeight;
+
+      // title block: floats up and fades out first
+      const t = range(p, 0.02, 0.42);
+      c.head.style.transform = `translate3d(0,${-t * vh * 0.5}px,0)`;
+      c.head.style.opacity = 1 - t;
+
+      // giant number: rises behind everything, a bit slower than the image
+      const g = range(p, 0, 0.9);
+      c.ghost.style.transform = `translate3d(0,${-g * vh * 0.34}px,0)`;
+
+      // image: starts big + low (cropped by the bottom edge), ends full + settled
+      const k = range(p, 0.05, 0.85);
+      c.car.style.transform = `translate3d(0,${mix(vh * 0.4, 0, k)}px,0) scale(${mix(1.4, 1, k)})`;
+
+      // description: starts hidden behind the image, rises to its place and fades in
+      const l = range(p, 0.38, 0.8);
+      c.lead.style.opacity = l;
+      c.lead.style.transform = `translate3d(0,${mix(vh * 0.5, 0, l)}px,0)`;
+    }
+
+    _loop() {
+      let moving = false;
+      this._ch.forEach(c => {
+        c.current += (c.target - c.current) * (reduce ? 1 : 0.12);
+        if (Math.abs(c.target - c.current) < 0.0004) c.current = c.target;
+        this._render(c, c.current);
+        if (c.current !== c.target) moving = true;
+      });
+      if (moving) requestAnimationFrame(() => this._loop());
+      else this._running = false;
+    }
+  }
+
+  if (!customElements.get('scroll-showcase')) customElements.define('scroll-showcase', ScrollShowcase);
+})();
+</script>
+<!-- ================================================================
+     COMPONENT  — to here
+     ================================================================ -->
+
+</body>
+</html>

@@ -1,24 +1,432 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Orbit Show</title>
-<link rel="shortcut icon" href="favicon.ico" type="image/x-icon">
-<link rel="stylesheet" href="css/style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Orbit Show variants</title>
+
+  <style>
+    /* ===== Orbit Show: theme variables ===== */
+    .os {
+      --os-card-w: 22%;            /* card width, relative to the slider */
+      --os-radius: 12px;
+      --os-card-bg: #f3f4f6;
+      --os-card-bg-alt: #e5e7eb;   /* every second placeholder card, so the motion is easy to see */
+      --os-border: #e5e7eb;
+      --os-shadow: 0 10px 30px rgba(0, 0, 0, .10);
+
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      min-height: 260px;
+      overflow: hidden;
+      font-family: inherit;
+    }
+    .os *, .os *::before, .os *::after { box-sizing: border-box; }
+
+    /* Square and portrait variants */
+    .os[data-variant="vertical"],
+    .os[data-variant="circle"],
+    .os[data-variant="spiral"] {
+      aspect-ratio: 1 / 1;
+      max-width: 480px;
+      margin-inline: auto;
+    }
+    .os[data-variant="helix"] {
+      aspect-ratio: 3 / 4;
+      max-width: 400px;
+      margin-inline: auto;
+    }
+
+    /* Card size per variant */
+    .os[data-variant="circle"]       { --os-card-w: 20%; }
+    .os[data-variant="spiral"]       { --os-card-w: 22%; }
+    .os[data-variant="helix"]        { --os-card-w: 24%; }
+    .os[data-variant="fan"]          { --os-card-w: 20%; }
+    .os[data-variant="double-ring"]  { --os-card-w: 17%; }
+    .os[data-variant="figure-eight"],
+    .os[data-variant="focus"]        { --os-card-w: 20%; }
+
+    /* Fan: cards swing from a pivot below the stack */
+    .os[data-variant="fan"] .os__card { transform-origin: 50% 220%; }
+
+    /* ===== Cards ===== */
+    .os__card {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: var(--os-card-w);
+      aspect-ratio: 1 / 1;
+      overflow: hidden;
+      background: var(--os-card-bg);
+      border: 1px solid var(--os-border);
+      border-radius: var(--os-radius);
+      box-shadow: var(--os-shadow);
+      transform: translate(-50%, -50%);   /* centered until the script takes over */
+      will-change: transform, opacity;
+    }
+    .os__card:nth-child(even) { background: var(--os-card-bg-alt); }
+    .os__card img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .os[data-variant="ring"] .os__card { backface-visibility: hidden; }
+
+    /* ===== Demo page layout only (not part of the component) ===== */
+    .os-demo { display: grid; gap: 40px; max-width: 960px; margin: 0 auto; padding: 24px 16px; font-family: system-ui, sans-serif; }
+    .os-demo h2 { margin: 0 0 12px; font-size: 16px; font-weight: 600; color: #1f2937; }
+    .os-demo code { margin-left: 8px; font-size: 13px; font-weight: 400; color: #6b7280; }
+  </style>
 </head>
 <body>
 
-<section class="orbit-show" id="stage">
-  <div class="topbar">
-    <button id="addBtn">+ Add images</button>
-    <button id="playBtn">⏸ Pause</button>
-  </div>
-  <div class="scene"><div class="ring" id="ring"></div></div>
-  <div class="dropzone" id="dropzone"><span>Drop images to add</span></div>
-  <input type="file" id="fileInput" accept="image/*" multiple>
-</section>
+  <!--
+    Orbit Show
+    - Choose the style with data-variant:
+        ellipse | tilt | vertical | circle | ring |
+        spiral | figure-eight | fan | helix | double-ring | focus
+      (fan opens and closes on its own timing, so it ignores data-speed)
+    - Put your images inside the cards: <div class="os__card"><img src="images/1.jpg" alt=""></div>
+    - Add or remove cards freely; they space themselves evenly around the orbit.
+    - Optional: data-speed="18" sets the rotation speed in degrees per second.
+  -->
+  <div class="os-demo">
 
-<script src="js/script.js"></script>
+    <section>
+      <h2>Ellipse <code>data-variant="ellipse"</code></h2>
+      <div class="os" data-orbit data-variant="ellipse" role="img" aria-label="Images rotating in an orbit">
+        <div class="os__card"><!-- <img src="images/1.jpg" alt=""> --></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Tilted <code>data-variant="tilt"</code></h2>
+      <div class="os" data-orbit data-variant="tilt" role="img" aria-label="Images rotating in a tilted orbit">
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Vertical <code>data-variant="vertical"</code></h2>
+      <div class="os" data-orbit data-variant="vertical" role="img" aria-label="Images rotating in a vertical orbit">
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Circle <code>data-variant="circle"</code></h2>
+      <div class="os" data-orbit data-variant="circle" data-speed="14" role="img" aria-label="Images moving around a circle">
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>3D ring <code>data-variant="ring"</code></h2>
+      <div class="os" data-orbit data-variant="ring" data-speed="22" role="img" aria-label="Images turning on a 3D ring">
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Spiral <code>data-variant="spiral"</code></h2>
+      <div class="os" data-orbit data-variant="spiral" data-speed="30" role="img" aria-label="Images traveling along a spiral">
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Figure-eight <code>data-variant="figure-eight"</code></h2>
+      <div class="os" data-orbit data-variant="figure-eight" data-speed="20" role="img" aria-label="Images following an infinity-shaped path">
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Fan <code>data-variant="fan"</code></h2>
+      <div class="os" data-orbit data-variant="fan" role="img" aria-label="Images fanning open and closed">
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Helix <code>data-variant="helix"</code></h2>
+      <div class="os" data-orbit data-variant="helix" data-speed="24" role="img" aria-label="Images moving along a vertical spiral">
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Double ring <code>data-variant="double-ring"</code></h2>
+      <div class="os" data-orbit data-variant="double-ring" data-speed="16" role="img" aria-label="Two rings of images turning in opposite directions">
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Front focus <code>data-variant="focus"</code></h2>
+      <div class="os" data-orbit data-variant="focus" data-speed="16" role="img" aria-label="Images turning with the front one highlighted">
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+        <div class="os__card"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    (() => {
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const depthOf = (rad) => (Math.cos(rad) + 1) / 2;   // 0 = back, 1 = front
+
+      // Each variant turns an angle into a card position.
+      // Returns: transform (CSS), opacity, depth (0-1, used for stacking order).
+      const VARIANTS = {
+        // Wide horizontal orbit, bigger at the front
+        ellipse(rad, w, h) {
+          const d = depthOf(rad);
+          return {
+            transform: `translateX(${Math.sin(rad) * 0.3 * w}px) scale(${lerp(0.65, 1.15, d)})`,
+            opacity: lerp(0.5, 1, d), depth: d,
+          };
+        },
+
+        // Orbit seen from slightly above: front cards sit lower, back cards higher
+        tilt(rad, w, h) {
+          const d = depthOf(rad);
+          return {
+            transform: `translate(${Math.sin(rad) * 0.34 * w}px, ${Math.cos(rad) * 0.16 * h}px) scale(${lerp(0.6, 1.1, d)})`,
+            opacity: lerp(0.45, 1, d), depth: d,
+          };
+        },
+
+        // Same as ellipse, but moving up and down
+        vertical(rad, w, h) {
+          const d = depthOf(rad);
+          return {
+            transform: `translateY(${Math.sin(rad) * 0.3 * h}px) scale(${lerp(0.65, 1.15, d)})`,
+            opacity: lerp(0.5, 1, d), depth: d,
+          };
+        },
+
+        // Flat circle: every card keeps the same size and stays upright
+        circle(rad, w, h) {
+          const r = 0.34 * Math.min(w, h);
+          return {
+            transform: `translate(${Math.sin(rad) * r}px, ${-Math.cos(rad) * r}px)`,
+            opacity: 1, depth: 0.5,
+          };
+        },
+
+        // Real 3D carousel: cards face outward and turn around a ring
+        ring(rad, w, h) {
+          const d = depthOf(rad);
+          return {
+            transform: `rotateY(${(rad * 180) / Math.PI}deg) translateZ(${0.34 * w}px)`,
+            opacity: lerp(0.4, 1, d), depth: d,
+          };
+        },
+
+        // Cards travel along a spiral and grow as they come toward you
+        spiral(rad, w, h, i, n, angle) {
+          const p = (angle / 360 + i / n) % 1;               // 0 = center, 1 = outer edge
+          const turn = p * Math.PI * 3;                      // one and a half turns
+          const r = lerp(0.03, 0.36, p) * Math.min(w, h);
+          const fade = Math.min(p / 0.12, (1 - p) / 0.15, 1);
+          return {
+            transform: `translate(${Math.cos(turn) * r}px, ${Math.sin(turn) * r}px) scale(${lerp(0.25, 1.15, p)})`,
+            opacity: fade, depth: p,
+          };
+        },
+
+        // Cards follow an infinity-shaped path, passing in front of and behind each other
+        "figure-eight"(rad, w, h) {
+          const d = depthOf(rad);
+          return {
+            transform: `translate(${Math.sin(rad) * 0.34 * w}px, ${Math.sin(2 * rad) * 0.2 * h}px) scale(${lerp(0.8, 1.1, d)})`,
+            opacity: lerp(0.6, 1, d), depth: d,
+          };
+        },
+
+        // Cards spread like a hand of cards, opening and closing (t = seconds)
+        fan(rad, w, h, i, n, angle, t) {
+          const open = (1 + Math.sin(t * 0.9)) / 2;          // 0 = closed, 1 = open
+          const step = lerp(2, 11, open);                    // degrees between cards
+          return {
+            transform: `rotate(${(i - (n - 1) / 2) * step}deg)`,
+            opacity: 1, depth: i / n,
+          };
+        },
+
+        // Vertical 3D spiral: two strands, like DNA
+        helix(rad, w, h, i, n, angle) {
+          const perStrand = Math.ceil(n / 2);
+          const p = (angle / 360 + Math.floor(i / 2) / perStrand) % 1;   // 0 = top, 1 = bottom
+          const turn = p * Math.PI * 3 + (i % 2) * Math.PI;              // second strand is half a turn behind
+          const d = (Math.cos(turn) + 1) / 2;
+          const fade = Math.min(p / 0.1, (1 - p) / 0.1, 1);
+          return {
+            transform: `translate(${Math.sin(turn) * 0.28 * w}px, ${lerp(0.42, -0.42, p) * h}px) scale(${lerp(0.6, 1.1, d)})`,
+            opacity: lerp(0.5, 1, d) * fade, depth: d,
+          };
+        },
+
+        // Two rings turning in opposite directions (outer ring, then a smaller inner ring)
+        "double-ring"(rad, w, h, i, n, angle) {
+          const inner = i % 2 === 1;
+          const count = inner ? Math.floor(n / 2) : Math.ceil(n / 2);
+          const a = (inner ? -angle : angle) + (Math.floor(i / 2) * 360) / count + (inner ? 180 / count : 0);
+          const r = (a * Math.PI) / 180;
+          const d = depthOf(r);
+          const rx = inner ? 0.2 : 0.36;
+          const ry = inner ? 0.07 : 0.14;
+          return {
+            transform: `translate(${Math.sin(r) * rx * w}px, ${Math.cos(r) * ry * h}px) scale(${inner ? lerp(0.45, 0.8, d) : lerp(0.65, 1.1, d)})`,
+            opacity: lerp(0.5, 1, d), depth: d,
+          };
+        },
+
+        // Like ellipse, but the front card is big and clear and the rest fade behind it
+        focus(rad, w, h) {
+          const d = depthOf(rad);
+          return {
+            transform: `translateX(${Math.sin(rad) * 0.36 * w}px) scale(${lerp(0.5, 1.4, d ** 3)})`,
+            opacity: lerp(0.15, 1, d ** 3), depth: d,
+          };
+        },
+      };
+
+      document.querySelectorAll("[data-orbit]").forEach((root) => {
+        const cards = [...root.querySelectorAll(".os__card")];
+        const n = cards.length;
+        if (!n) return;
+
+        const shape = VARIANTS[root.dataset.variant] || VARIANTS.ellipse;
+        const SPEED = Number(root.dataset.speed) || 18;   // degrees per second
+
+        let w = 0, h = 0, angle = 0, elapsed = 0;   // elapsed = seconds since start
+
+        const draw = () => {
+          cards.forEach((card, i) => {
+            const rad = ((angle + (i * 360) / n) * Math.PI) / 180;
+            const pos = shape(rad, w, h, i, n, angle, elapsed);
+            card.style.transform = `translate(-50%, -50%) ${pos.transform}`;
+            card.style.opacity = pos.opacity.toFixed(2);
+            card.style.zIndex = Math.round(pos.depth * 100);
+          });
+        };
+
+        const measure = () => {
+          w = root.clientWidth;
+          h = root.clientHeight;
+          if (root.dataset.variant === "ring") root.style.perspective = `${w * 2}px`;
+        };
+
+        new ResizeObserver(() => { measure(); draw(); }).observe(root);
+        measure();
+        draw();
+
+        // Respect "reduce motion": show a still arrangement instead of rotating
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+        // Animation (pauses when off screen)
+        let last = null, raf = 0, running = false;
+
+        const frame = (now) => {
+          if (!running) return;
+          if (last !== null) {
+            const dt = (now - last) / 1000;
+            angle = (angle + SPEED * dt) % 360;
+            elapsed += dt;
+          }
+          last = now;
+          draw();
+          raf = requestAnimationFrame(frame);
+        };
+        const start = () => { if (!running) { running = true; last = null; raf = requestAnimationFrame(frame); } };
+        const stop  = () => { running = false; cancelAnimationFrame(raf); };
+
+        new IntersectionObserver(([entry]) => (entry.isIntersecting ? start() : stop())).observe(root);
+      });
+    })();
+  </script>
+
 </body>
 </html>

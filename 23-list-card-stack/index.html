@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Services Scroll Component</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<!-- demo page styles (not part of the component) -->
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#f5f5f5;font-family:"Inter",system-ui,sans-serif}
+  .spacer{height:60vh}
+</style>
+
+<!-- ============ START COPY: CSS ============ -->
+<style>
+  .services{
+    --sv-bg:#f5f5f5;
+    --sv-ink:#111;
+    --sv-line:#cfcfcf;
+    --sv-body:#555;
+    --sv-font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    font-family:var(--sv-font);color:var(--sv-ink);background:var(--sv-bg);-webkit-font-smoothing:antialiased;
+  }
+  .services *,.services *::before,.services *::after{box-sizing:border-box;margin:0;padding:0}
+  .services button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
+  .services .container{width:min(1100px,100% - 48px);margin-inline:auto}
+
+  .services .eyebrow{font-size:12px;letter-spacing:.02em;font-weight:500;margin-bottom:14px}
+
+  /* tall track + sticky stage drives the scroll effect */
+  .services__track{height:400vh}
+  .services__sticky{position:sticky;top:0;min-height:100vh;display:flex;align-items:center;padding-block:60px}
+
+  .services__head{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start;margin-bottom:56px}
+  .services h2{font-size:clamp(34px,4.4vw,48px);font-weight:500;letter-spacing:-.03em;line-height:1}
+  .services__intro{font-size:14px;line-height:1.55;color:var(--sv-body);max-width:360px;margin-top:28px}
+
+  .services__body{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}
+
+  /* list */
+  .services__list{list-style:none;max-width:380px}
+  .services__list li{border-bottom:1px solid var(--sv-line)}
+  .service-item{
+    width:100%;padding:22px 0;
+    font-size:clamp(22px,2.4vw,28px);font-weight:500;letter-spacing:-.02em;
+    color:rgb(181,181,181);                 /* JS fades this to ink while scrolling */
+    will-change:color,transform;
+  }
+  .service-item:focus-visible{outline:2px solid var(--sv-ink);outline-offset:4px}
+
+  /* panels: stacked in a clipped window, moved by scroll */
+  .services__panels{position:relative;max-width:380px;height:420px;overflow:hidden}   /* JS sets the exact height */
+  .panel{position:absolute;top:0;left:0;width:100%;background:var(--sv-bg);padding-bottom:8px;will-change:transform,opacity}
+  .panel__img{aspect-ratio:19/10;width:100%;overflow:hidden;border-radius:2px;background:#e5e5e5}
+  .panel__img img{width:100%;height:100%;object-fit:cover;display:block}
+  .panel p{margin-top:14px;max-width:290px;font-size:13px;line-height:1.55;color:var(--sv-body)}
+
+  .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .tags span,.tags a{font-size:11px;padding:8px 12px;border-radius:999px;background:#fff;border:1px solid #ececec;color:var(--sv-ink);text-decoration:none}
+  .tags a{transition:background .2s,color .2s}
+  .tags a:hover{background:var(--sv-ink);color:#fff}
+
+  /* mobile: no sticky scroll effect, tap to switch */
+  @media(max-width:800px){
+    .services__track{height:auto}
+    .services__sticky{position:static;min-height:0;padding-block:64px}
+    .services__head,.services__body{grid-template-columns:1fr;gap:24px}
+    .services__intro{margin-top:0}
+    .services__list,.services__panels{max-width:none}
+  }
+</style>
+<!-- ============ END COPY: CSS ============ -->
+</head>
+<body>
+
+<div class="spacer" aria-hidden="true"></div>
+
+<!-- ============ START COPY: HTML ============ -->
+<!--
+  Images: set each <img src>. If a file is missing, a 300 x 300 placeholder shows instead.
+  Add or remove services: keep one .service-item button and one .panel per service,
+  with matching data-index values (0, 1, 2, ...).
+-->
+<section class="services" aria-labelledby="services-title">
+  <div class="services__track">
+    <div class="services__sticky">
+      <div class="container">
+
+        <header class="services__head">
+          <div>
+            <p class="eyebrow">[ LABEL ]</p>
+            <h2 id="services-title">Section Title</h2>
+          </div>
+          <p class="services__intro">
+            A short intro that explains what this section is about. Keep it to one or two lines.
+          </p>
+        </header>
+
+        <div class="services__body">
+
+          <ul class="services__list" role="tablist" aria-label="Services">
+            <li><button class="service-item" role="tab" aria-selected="true"  data-index="0">Item One</button></li>
+            <li><button class="service-item" role="tab" aria-selected="false" data-index="1">Item Two</button></li>
+            <li><button class="service-item" role="tab" aria-selected="false" data-index="2">Item Three</button></li>
+            <li><button class="service-item" role="tab" aria-selected="false" data-index="3">Item Four</button></li>
+          </ul>
+
+          <div class="services__panels">
+
+            <article class="panel" data-index="0" role="tabpanel">
+              <div class="panel__img"><img src="https://picsum.photos/seed/item-1/760/400" alt="Item One"></div>
+              <p>Short description for the first item. Say what it is and why it matters in one or two sentences.</p>
+              <div class="tags"><span>Tag</span><span>Tag</span><span>Tag</span><a href="#" aria-label="Learn more">↗</a></div>
+            </article>
+
+            <article class="panel" data-index="1" role="tabpanel">
+              <div class="panel__img"><img src="https://picsum.photos/seed/item-2/760/400" alt="Item Two"></div>
+              <p>Short description for the second item. Say what it is and why it matters in one or two sentences.</p>
+              <div class="tags"><span>Tag</span><span>Tag</span><span>Tag</span><a href="#" aria-label="Learn more">↗</a></div>
+            </article>
+
+            <article class="panel" data-index="2" role="tabpanel">
+              <div class="panel__img"><img src="https://picsum.photos/seed/item-3/760/400" alt="Item Three"></div>
+              <p>Short description for the third item. Say what it is and why it matters in one or two sentences.</p>
+              <div class="tags"><span>Tag</span><span>Tag</span><span>Tag</span><a href="#" aria-label="Learn more">↗</a></div>
+            </article>
+
+            <article class="panel" data-index="3" role="tabpanel">
+              <div class="panel__img"><img src="https://picsum.photos/seed/item-4/760/400" alt="Item Four"></div>
+              <p>Short description for the fourth item. Say what it is and why it matters in one or two sentences.</p>
+              <div class="tags"><span>Tag</span><span>Tag</span><span>Tag</span><a href="#" aria-label="Learn more">↗</a></div>
+            </article>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+<!-- ============ END COPY: HTML ============ -->
+
+<div class="spacer" aria-hidden="true"></div>
+
+<!-- ============ START COPY: JS ============ -->
+<script>
+(() => {
+  /* 300 x 300 placeholder, shown when an image file is missing */
+  const FALLBACK = "data:image/svg+xml," +
+    "%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300' viewBox='0 0 300 300'%3E" +
+    "%3Crect width='300' height='300' fill='%23e5e5e5'/%3E" +
+    "%3Ctext x='150' y='158' text-anchor='middle' font-family='Arial,sans-serif' font-size='22' fill='%23999'%3E300 x 300%3C/text%3E%3C/svg%3E";
+
+  function useFallback(img) {
+    if (img.dataset.fallback) return;            // only once, so it can never loop
+    img.dataset.fallback = '1';
+    img.src = FALLBACK;
+  }
+
+  document.querySelectorAll('.services').forEach(init);
+
+  function init(section) {
+    const track  = section.querySelector('.services__track');
+    const wrap   = section.querySelector('.services__panels');
+    const items  = [...section.querySelectorAll('.service-item')];
+    const panels = [...section.querySelectorAll('.panel')];
+    const mobile = matchMedia('(max-width: 800px)');
+    const count  = items.length;
+
+    const GAP    = 28;                // space between a finished card and the next one
+    const PEEK   = 40;                // how much of the next card shows at the bottom
+    const FROM   = [181, 181, 181];   // inactive text colour (rgb)
+    const TO     = [17, 17, 17];      // active text colour (rgb)
+    const SMOOTH = 0.12;              // 0..1, lower = smoother / laggier
+    let STEP = 380;                   // px each card travels per step (measured below)
+
+    const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+    const mix   = (a, b, t) => Math.round(a + (b - a) * t);
+
+    /* image fallback */
+    section.querySelectorAll('.panel__img img').forEach(img => {
+      if (img.complete && img.naturalWidth === 0) useFallback(img);
+      img.addEventListener('error', () => useFallback(img));
+      img.addEventListener('load', measure);
+    });
+
+    /* p = position in steps: -1 = nothing yet, 0 = card 1 in place ... count-1 = last card */
+    let target = -1, p = -1;
+
+    function measure() {
+      const tallest = Math.max(...panels.map(el => el.offsetHeight));
+      STEP = tallest + GAP;
+      wrap.style.height = (STEP + PEEK) + 'px';
+    }
+
+    function render(p) {
+      items.forEach((el, i) => {
+        const a = clamp(p - i + 1, 0, 1);
+        el.style.color = `rgb(${mix(FROM[0], TO[0], a)},${mix(FROM[1], TO[1], a)},${mix(FROM[2], TO[2], a)})`;
+        el.style.transform = `translateX(${(1 - a) * 6}px)`;
+        el.setAttribute('aria-selected', Math.round(p) === i);
+      });
+
+      panels.forEach((el, i) => {
+        const d  = i - p;                                   // >0 below, 0 in place, <0 passed
+        const y  = d >= 0 ? d * STEP : d * 40;
+        const op = d >= 0 ? 1 : clamp(1 + d * 1.1, 0, 1);
+        el.style.transform = `translateY(${y}px)`;
+        el.style.opacity = op;
+        el.style.zIndex = i;
+        el.style.visibility = d > 1.5 || d < -1.2 ? 'hidden' : 'visible';
+      });
+    }
+
+    function readScroll() {
+      if (mobile.matches) return;
+      const scrollable = track.offsetHeight - innerHeight;
+      const t = clamp(-track.getBoundingClientRect().top / scrollable, 0, 1);
+      target = -1 + t * count;
+    }
+
+    function loop() {
+      p += (target - p) * SMOOTH;
+      if (Math.abs(target - p) < 0.001) p = target;
+      render(p);
+      requestAnimationFrame(loop);
+    }
+
+    items.forEach((btn, i) => {
+      btn.addEventListener('click', () => {
+        if (mobile.matches) { target = i; return; }
+        const scrollable = track.offsetHeight - innerHeight;
+        const top = track.getBoundingClientRect().top + scrollY;
+        scrollTo({ top: top + scrollable * ((i + 1) / count) });
+      });
+    });
+
+    addEventListener('scroll', readScroll, { passive: true });
+    addEventListener('resize', () => { measure(); readScroll(); });
+    addEventListener('load', measure);
+    mobile.addEventListener('change', () => { target = mobile.matches ? 0 : -1; readScroll(); });
+
+    measure();
+    if (mobile.matches) target = 0; else readScroll();
+    p = target;
+    loop();
+  }
+})();
+</script>
+<!-- ============ END COPY: JS ============ -->
+
+</body>
+</html>

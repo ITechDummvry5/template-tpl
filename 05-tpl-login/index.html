@@ -1,28 +1,477 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Animated Login Page</title>
-  <link rel="shortcut icon" href="favicon.ico" type="image/x-icon">
-<link rel="stylesheet" href="css/style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Monochrome Login</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #080808;
+    }
+
+    mono-login {
+      display: block;
+      min-height: 100vh;
+    }
+  </style>
 </head>
+
 <body>
-  <div class="grid-background"></div>
 
-  <div class="login-box">
-    <h2>SIGN IN</h2>
-    <form>
-      <input type="text" placeholder="Username" required />
-      <input type="password" placeholder="Password" required />
-      <div class="options">
-        <a href="#">Forgot Password</a>
-        <a href="#" class="signup">Signup</a>
-      </div>
-      <button type="submit" class="login-btn">Login</button>
-    </form>
-  </div>
+  <!-- COMPONENT DEMO -->
+  <mono-login
+    heading="Welcome back"
+    description="Enter your credentials to access your account."
+    forgot-href="#forgot"
+    signup-href="#signup">
+  </mono-login>
 
-<script src="js/script.js"></script>
+  <!-- REUSABLE COMPONENT -->
+  <script>
+  (() => {
+    'use strict';
+
+    if (customElements.get('mono-login')) return;
+
+    class MonoLogin extends HTMLElement {
+
+      constructor() {
+        super();
+
+        this.attachShadow({ mode: 'open' });
+
+        this.timer = null;
+        this.handleSubmit = this.handleSubmit.bind(this);
+      }
+
+      connectedCallback() {
+        if (this.shadowRoot.childElementCount) return;
+
+        this.render();
+        this.startAnimation();
+
+        this.shadowRoot.querySelector('form')
+          .addEventListener('submit', this.handleSubmit);
+      }
+
+      disconnectedCallback() {
+        clearInterval(this.timer);
+      }
+
+      render() {
+        const heading = this.getAttribute('heading') || 'Welcome back';
+        const description = this.getAttribute('description') ||
+          'Enter your credentials to access your account.';
+
+        const forgot = this.getAttribute('forgot-href') || '#';
+        const signup = this.getAttribute('signup-href') || '#';
+
+        const action = this.getAttribute('action') || '';
+        const method = this.getAttribute('method') || 'post';
+
+        this.shadowRoot.innerHTML = `
+
+          <style>
+            :host {
+              --ml-bg: #080808;
+              --ml-card: #111111;
+              --ml-border: #292929;
+              --ml-text: #f5f5f5;
+              --ml-muted: #777;
+              --ml-font: 'Inter', sans-serif;
+
+              display: flex;
+              min-height: 100vh;
+              align-items: center;
+              justify-content: center;
+              position: relative;
+              overflow: hidden;
+              padding: 24px;
+              background: var(--ml-bg);
+              color: var(--ml-text);
+              font-family: var(--ml-font);
+              isolation: isolate;
+            }
+
+            * {
+              box-sizing: border-box;
+            }
+
+            /* BACKGROUND */
+
+            .background {
+              position: absolute;
+              inset: 0;
+              display: grid;
+              grid-template-columns: repeat(20, 1fr);
+              grid-template-rows: repeat(10, 1fr);
+              z-index: -2;
+            }
+
+            .tile {
+              border: 1px solid rgba(255,255,255,.035);
+              background: #0a0a0a;
+              transition: background .5s ease;
+            }
+
+            .tile.blink {
+              background: #555;
+              box-shadow: inset 0 0 25px rgba(255,255,255,.08);
+            }
+
+            .ambient {
+              position: absolute;
+              width: 500px;
+              height: 500px;
+              top: 50%;
+              left: 50%;
+              transform: translate(-50%, -50%);
+              background: radial-gradient(
+                circle,
+                rgba(255,255,255,.055),
+                transparent 70%
+              );
+              pointer-events: none;
+              z-index: -1;
+            }
+
+            /* LOGIN CARD */
+
+            .login-card {
+              width: 100%;
+              max-width: 410px;
+              padding: 44px;
+              background: rgba(15,15,15,.94);
+              border: 1px solid var(--ml-border);
+              border-radius: 14px;
+              box-shadow: 0 25px 100px rgba(0,0,0,.6);
+              position: relative;
+              animation: appear .8s cubic-bezier(.2,.7,.2,1) both;
+            }
+
+            @keyframes appear {
+              from {
+                opacity: 0;
+                transform: translateY(20px);
+              }
+              to {
+                opacity: 1;
+                transform: translateY(0);
+              }
+            }
+
+            .brand {
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              margin-bottom: 42px;
+            }
+
+            .brand-mark {
+              width: 30px;
+              height: 30px;
+              border: 1px solid #555;
+              border-radius: 8px;
+              display: grid;
+              place-items: center;
+              color: white;
+              font-size: 15px;
+              font-weight: 700;
+            }
+
+            .brand-name {
+              font-size: 13px;
+              font-weight: 600;
+              letter-spacing: 2px;
+            }
+
+            .heading {
+              font-size: clamp(26px, 5vw, 32px);
+              letter-spacing: -1.4px;
+              font-weight: 600;
+              margin: 0 0 10px;
+            }
+
+            .description {
+              color: var(--ml-muted);
+              font-size: 13px;
+              line-height: 1.7;
+              margin: 0 0 34px;
+            }
+
+            /* FORM */
+
+            .field {
+              margin-bottom: 20px;
+              text-align: left;
+            }
+
+            label {
+              display: block;
+              font-size: 12px;
+              font-weight: 500;
+              margin-bottom: 9px;
+              color: #ccc;
+            }
+
+            input {
+              width: 100%;
+              height: 48px;
+              padding: 0 15px;
+              background: #171717;
+              border: 1px solid #303030;
+              border-radius: 7px;
+              outline: none;
+              color: white;
+              font-family: inherit;
+              font-size: 13px;
+              transition: border-color .25s, background .25s;
+            }
+
+            input::placeholder {
+              color: #555;
+            }
+
+            input:focus {
+              border-color: #888;
+              background: #1b1b1b;
+            }
+
+            .options {
+              display: flex;
+              justify-content: flex-end;
+              margin: 2px 0 27px;
+            }
+
+            a {
+              color: #999;
+              font-size: 12px;
+              text-decoration: none;
+              transition: color .2s;
+            }
+
+            a:hover {
+              color: white;
+            }
+
+            /* BUTTON */
+
+            .login-btn {
+              width: 100%;
+              height: 48px;
+              border: 1px solid #eee;
+              border-radius: 7px;
+              background: #eee;
+              color: #111;
+              font-family: inherit;
+              font-size: 13px;
+              font-weight: 600;
+              cursor: pointer;
+              transition: background .25s, transform .25s;
+            }
+
+            .login-btn:hover {
+              background: white;
+              transform: translateY(-2px);
+            }
+
+            .login-btn:active {
+              transform: translateY(0);
+            }
+
+            .login-btn:focus-visible,
+            a:focus-visible {
+              outline: 2px solid white;
+              outline-offset: 4px;
+            }
+
+            .footer {
+              border-top: 1px solid #292929;
+              margin-top: 30px;
+              padding-top: 24px;
+              text-align: center;
+              color: #777;
+              font-size: 12px;
+            }
+
+            .footer a {
+              color: white;
+              margin-left: 4px;
+              font-weight: 600;
+            }
+
+            .status {
+              min-height: 18px;
+              margin-top: 12px;
+              color: #aaa;
+              font-size: 11px;
+              text-align: center;
+            }
+
+            @media(max-width: 480px) {
+              :host {
+                padding: 18px;
+              }
+
+              .login-card {
+                padding: 30px 24px;
+              }
+
+              .brand {
+                margin-bottom: 34px;
+              }
+            }
+
+            @media(prefers-reduced-motion: reduce) {
+              *, *::before, *::after {
+                animation-duration: .01ms !important;
+                transition-duration: .01ms !important;
+              }
+            }
+          </style>
+
+          <div class="background" aria-hidden="true"></div>
+          <div class="ambient" aria-hidden="true"></div>
+
+          <main class="login-card">
+
+            <div class="brand">
+              <div class="brand-mark">M</div>
+              <span class="brand-name">MONO STUDIO</span>
+            </div>
+
+            <h1 class="heading"></h1>
+            <p class="description"></p>
+
+            <form action="" method="post">
+
+              <div class="field">
+                <label for="username">Username</label>
+                <input
+                  id="username"
+                  name="username"
+                  type="text"
+                  placeholder="Enter your username"
+                  autocomplete="username"
+                  required>
+              </div>
+
+              <div class="field">
+                <label for="password">Password</label>
+                <input
+                  id="password"
+                  name="password"
+                  type="password"
+                  placeholder="Enter your password"
+                  autocomplete="current-password"
+                  required>
+              </div>
+
+              <div class="options">
+                <a class="forgot" href="#">Forgot password?</a>
+              </div>
+
+              <button class="login-btn" type="submit">
+                Sign in
+              </button>
+
+              <div class="status" role="status" aria-live="polite"></div>
+
+            </form>
+
+            <div class="footer">
+              Don't have an account?
+              <a class="signup" href="#">Create account</a>
+            </div>
+
+          </main>
+        `;
+
+        const root = this.shadowRoot;
+
+        root.querySelector('.heading').textContent = heading;
+        root.querySelector('.description').textContent = description;
+        root.querySelector('.forgot').href = forgot;
+        root.querySelector('.signup').href = signup;
+
+        const form = root.querySelector('form');
+
+        if (action) {
+          form.action = action;
+          form.method = method.toLowerCase() === 'get' ? 'get' : 'post';
+        } else {
+          form.removeAttribute('action');
+        }
+      }
+
+      startAnimation() {
+        const background = this.shadowRoot.querySelector('.background');
+
+        const fragment = document.createDocumentFragment();
+
+        for (let i = 0; i < 200; i++) {
+          const tile = document.createElement('div');
+          tile.className = 'tile';
+          fragment.appendChild(tile);
+        }
+
+        background.appendChild(fragment);
+
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          return;
+        }
+
+        const tiles = [...background.children];
+
+        this.timer = setInterval(() => {
+          const selected = new Set();
+
+          while (selected.size < 8) {
+            selected.add(Math.floor(Math.random() * tiles.length));
+          }
+
+          selected.forEach(index => {
+            const tile = tiles[index];
+
+            tile.classList.add('blink');
+
+            setTimeout(() => {
+              tile.classList.remove('blink');
+            }, 650);
+          });
+
+        }, 700);
+      }
+
+      handleSubmit(event) {
+        const form = event.currentTarget;
+
+        // Allow normal submission when a backend action is configured.
+        if (this.getAttribute('action')) return;
+
+        event.preventDefault();
+
+        this.shadowRoot.querySelector('.status').textContent =
+          'Demo only — connect a backend to enable authentication.';
+      }
+    }
+
+    customElements.define('mono-login', MonoLogin);
+
+  })();
+  </script>
+
 </body>
 </html>

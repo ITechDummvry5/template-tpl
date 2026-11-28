@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>01-tpl-image-compare</title>
+<link rel="shortcut icon" href="favicon.ico" type="image/x-icon">
+
+<!--
+  ================================================================
+  01-tpl-image-compare   ·   <image-compare> web component
+  One file. No dependencies. Copy the <script> block (COMPONENT)
+  into any page and use the <image-compare> tag anywhere.
+  ================================================================
+
+  ATTRIBUTES
+    before="url"            top image (revealed from the start side)
+    after="url"             bottom image (can be transparent PNG/WebP)
+    before-label="Before"   optional corner labels
+    after-label="After"
+    start="50"              start position 0–100
+    mode="hover|drag"       hover = follows mouse (default) · drag = click & drag
+                            (touch screens always drag)
+    orientation="horizontal|vertical"
+    bg="..."                what shows behind a transparent "after" image:
+                            "checker" · any colour · url(...) · any gradient
+    handle-icon="url"       custom handle image (default: built-in arrow)
+    smooth                  animate the divider when it jumps (click / keys)
+    intro                   play a short sweep animation on load
+    step="2"                keyboard step in % (Shift = x5)
+
+  CSS VARIABLES (set on the tag or any parent)
+    --ic-width: 100%        --ic-max-width: 900px      --ic-gap: 28px (space above/below)   --ic-radius: 0
+    --ic-line-color: #160127   --ic-line-width: 2px
+    --ic-handle-size: 40px  --ic-label-bg  --ic-label-color
+
+  JS
+    el.value = 70           get / set position
+    el.addEventListener('ic-change', e => e.detail.value)
+-->
+
+<style>
+  /* demo layout only (no background, no colours) – delete freely */
+  .demo-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),480px));
+    justify-content:center;
+    gap:0 56px;            /* column gap; row gap comes from the component's own margin */
+    padding:24px 16px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ DEMOS (delete freely) ============ -->
+<div class="demo-grid">
+
+  <!-- 1 · default – hover (your original) -->
+  <image-compare
+    before="img/JokerBackground.jpg"
+    after="img/JokerBackground-removebg-preview.png"
+    bg="url(img/Pixel.jpg)"></image-compare>
+
+  <!-- 2 · drag + labels + smooth -->
+  <image-compare
+    before="img/JokerBackground.jpg"
+    after="img/JokerBackground-removebg-preview.png"
+    mode="drag" before-label="Original" after-label="Removed"
+    bg="checker" smooth start="35"></image-compare>
+
+  <!-- 3 · vertical + custom colours + intro -->
+  <image-compare
+    before="img/JokerBackground.jpg"
+    after="img/JokerBackground-removebg-preview.png"
+    bg="url(img/Pixel.jpg)" orientation="vertical" mode="drag" intro start="60"
+    style="--ic-line-color:#ff3d81;--ic-line-width:3px;--ic-radius:16px;--ic-handle-size:44px"></image-compare>
+
+</div>
+
+
+<!-- ================================================================
+     COMPONENT  — copy from here
+     ================================================================ -->
+<script>
+(function () {
+  'use strict';
+
+  const ARROW = 'data:image/svg+xml,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">' +
+    '<circle cx="20" cy="20" r="19" fill="#160127" stroke="#fff" stroke-width="2"/>' +
+    '<path d="M16 12l-8 8 8 8M24 12l8 8-8 8" fill="none" stroke="#fff" stroke-width="3" ' +
+    'stroke-linecap="round" stroke-linejoin="round"/></svg>');
+
+  const CHECKER =
+    'conic-gradient(#d8d8d8 25%,#fff 0 50%,#d8d8d8 0 75%,#fff 0) 0 0/20px 20px';
+
+  const css = `
+    :host{display:block;width:var(--ic-width,100%);max-width:var(--ic-max-width,900px);margin:var(--ic-gap,28px) auto}
+    .wrap{position:relative;overflow:hidden;line-height:0;user-select:none;-webkit-user-select:none;
+          border-radius:var(--ic-radius,0);background-size:cover;background-position:center;
+          touch-action:pan-y;--pos:50%}
+    .wrap.v{touch-action:pan-x}
+    img{display:block;width:100%;height:auto;pointer-events:none;-webkit-user-drag:none}
+    .top{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--pos)) 0 0)}
+    .v .top{clip-path:inset(0 0 calc(100% - var(--pos)) 0)}
+    .smooth .top,.smooth .handle{transition:clip-path .25s ease,left .25s ease,top .25s ease}
+    .handle{position:absolute;top:0;left:var(--pos);height:100%;width:var(--ic-line-width,2px);
+            margin-left:calc(var(--ic-line-width,2px)/-2);background:var(--ic-line-color,#160127);
+            cursor:ew-resize;outline:none}
+    .v .handle{top:var(--pos);left:0;width:100%;height:var(--ic-line-width,2px);margin-left:0;
+               margin-top:calc(var(--ic-line-width,2px)/-2);cursor:ns-resize}
+    .icon{position:absolute;top:50%;left:50%;width:var(--ic-handle-size,40px);
+          height:var(--ic-handle-size,40px);transform:translate(-50%,-50%);object-fit:contain}
+    .v .icon{transform:translate(-50%,-50%) rotate(90deg)}
+    .handle:focus-visible .icon{filter:drop-shadow(0 0 4px #fff)}
+    .label{position:absolute;top:12px;padding:4px 10px;font:600 12px/1.4 system-ui,sans-serif;
+           border-radius:999px;background:var(--ic-label-bg,rgba(0,0,0,.55));
+           color:var(--ic-label-color,#fff);pointer-events:none}
+    .label.b{left:12px}.label.a{right:12px}
+    .label:empty{display:none}
+    .v .label.a{top:auto;bottom:12px;right:auto;left:12px}
+  `;
+
+  class ImageCompare extends HTMLElement {
+    static get observedAttributes() {
+      return ['before','after','before-label','after-label','start','orientation','bg','handle-icon','smooth'];
+    }
+
+    constructor() {
+      super();
+      const root = this.attachShadow({ mode: 'open' });
+      root.innerHTML = `
+        <style>${css}</style>
+        <div class="wrap" part="wrap">
+          <img class="after" alt="">
+          <div class="top"><img class="before" alt=""></div>
+          <span class="label b" part="label"></span>
+          <span class="label a" part="label"></span>
+          <div class="handle" part="handle" role="slider" tabindex="0"
+               aria-valuemin="0" aria-valuemax="100">
+            <img class="icon" alt="">
+          </div>
+        </div>`;
+      const $ = s => root.querySelector(s);
+      this._ = { wrap:$('.wrap'), after:$('.after'), before:$('.before'),
+                 lb:$('.label.b'), la:$('.label.a'), handle:$('.handle'), icon:$('.icon') };
+      this._pos = 50;
+      this._drag = false;
+    }
+
+    connectedCallback() {
+      if (this._ready) return;
+      this._ready = true;
+      const { wrap, handle } = this._;
+
+      wrap.addEventListener('pointermove', e => {
+        const mouse = e.pointerType === 'mouse';
+        if ((mouse && this.mode === 'hover') || this._drag) this._fromEvent(e);
+      });
+      wrap.addEventListener('pointerdown', e => {
+        this._drag = true;
+        wrap.setPointerCapture(e.pointerId);
+        this._fromEvent(e);
+      });
+      const stop = () => (this._drag = false);
+      wrap.addEventListener('pointerup', stop);
+      wrap.addEventListener('pointercancel', stop);
+
+      handle.addEventListener('keydown', e => {
+        const s = (parseFloat(this.getAttribute('step')) || 2) * (e.shiftKey ? 5 : 1);
+        const k = { ArrowLeft:-s, ArrowUp:-s, ArrowRight:s, ArrowDown:s };
+        if (e.key in k) { this.value = this._pos + k[e.key]; e.preventDefault(); }
+        if (e.key === 'Home') { this.value = 0;   e.preventDefault(); }
+        if (e.key === 'End')  { this.value = 100; e.preventDefault(); }
+      });
+
+      this._sync();
+      if (this.hasAttribute('intro')) this._intro();
+    }
+
+    attributeChangedCallback() { if (this._ready) this._sync(); }
+
+    get mode() { return this.getAttribute('mode') === 'drag' ? 'drag' : 'hover'; }
+    get vertical() { return this.getAttribute('orientation') === 'vertical'; }
+    get value() { return this._pos; }
+    set value(v) { this._set(v); }
+
+    _set(v, silent) {
+      v = Math.min(100, Math.max(0, +v || 0));
+      this._pos = v;
+      this._.wrap.style.setProperty('--pos', v + '%');
+      this._.handle.setAttribute('aria-valuenow', Math.round(v));
+      if (!silent) this.dispatchEvent(new CustomEvent('ic-change', { detail:{ value:v }, bubbles:true }));
+    }
+
+    _fromEvent(e) {
+      const r = this._.wrap.getBoundingClientRect();
+      this._set(this.vertical
+        ? ((e.clientY - r.top) / r.height) * 100
+        : ((e.clientX - r.left) / r.width) * 100);
+    }
+
+    _sync() {
+      const { wrap, after, before, lb, la, handle, icon } = this._;
+      const a = n => this.getAttribute(n);
+
+      before.src = a('before') || '';
+      after.src  = a('after')  || '';
+      before.alt = a('before-label') || 'Before';
+      after.alt  = a('after-label')  || 'After';
+      lb.textContent = a('before-label') || '';
+      la.textContent = a('after-label')  || '';
+      icon.src = a('handle-icon') || ARROW;
+
+      wrap.classList.toggle('v', this.vertical);
+      wrap.classList.toggle('smooth', this.hasAttribute('smooth'));
+      handle.setAttribute('aria-orientation', this.vertical ? 'vertical' : 'horizontal');
+      handle.setAttribute('aria-label', 'Image comparison');
+
+      const bg = a('bg');
+      wrap.style.background = '';
+      if (bg === 'checker') wrap.style.background = CHECKER;
+      else if (bg && /^(url|[a-z-]*gradient)\(/i.test(bg.trim())) {
+        wrap.style.backgroundImage = bg;
+        wrap.style.backgroundSize = 'cover';
+        wrap.style.backgroundPosition = 'center';
+      } else if (bg) wrap.style.backgroundColor = bg;
+
+      if (!this._started) {
+        this._started = true;
+        this._set(a('start') != null ? a('start') : 50, true);
+      }
+    }
+
+    _intro() {
+      const target = this._pos, t0 = performance.now(), dur = 1200;
+      const tick = t => {
+        const p = Math.min(1, (t - t0) / dur);
+        const wave = Math.sin(p * Math.PI);          // 0 → 1 → 0
+        this._set(target + (100 - target) * wave * (1 - p), true);
+        if (p < 1 && !this._drag) requestAnimationFrame(tick);
+        else this._set(target, true);
+      };
+      requestAnimationFrame(tick);
+    }
+  }
+
+  if (!customElements.get('image-compare')) customElements.define('image-compare', ImageCompare);
+})();
+</script>
+<!-- ================================================================
+     COMPONENT  — to here
+     ================================================================ -->
+
+
+</body>
+</html>
