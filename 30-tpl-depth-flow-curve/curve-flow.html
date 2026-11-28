@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Curve Flow Carousel Component</title>
+
+<!-- demo page styles (not part of the component) -->
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden}
+  body{background:#ececec;font-family:system-ui,sans-serif}
+</style>
+
+<!-- ============ START COPY: CSS ============ -->
+<style>
+  .curve{
+    --curve-h:100vh;                           /* component height: fills the screen by default, set e.g. 640px for a fixed block */
+    position:relative;width:100%;height:var(--curve-h);overflow:hidden;
+    background:#ececec;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:pan-y;
+  }
+  @supports (height:100dvh){.curve{--curve-h:100dvh}}   /* mobile: ignore the collapsing address bar */
+  .curve.is-dragging{cursor:grabbing}
+  .curve:focus-visible{outline:2px solid #111;outline-offset:-4px}
+
+  .curve__canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+  /* the real <img> / <video> elements live here, hidden, and are painted onto the canvas */
+  .curve__src{position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+  .curve__src img,.curve__src video{width:1px;height:1px}
+</style>
+<!-- ============ END COPY: CSS ============ -->
+</head>
+<body>
+
+<!-- ============ START COPY: HTML ============ -->
+<!--
+  Drag, swipe, scroll sideways, or use the left / right arrow keys to move the strip.
+  data-speed  = auto-flow speed in cards per second (0 turns it off, negative flows the other way).
+  data-curve  = how much taller the cards get toward the edges (0 = flat, 1.1 = default, 2 = very curved).
+  data-ratio  = card width / height (1.25 = 5:4 landscape, 0.8 = portrait).
+  Use 6 or more media items; fewer are repeated automatically so the strip never ends.
+  Each item can be an <img> or a <video muted loop playsinline autoplay>.
+  Images from another website must allow cross-origin use (crossorigin="anonymous" is set for you below).
+-->
+<div class="curve" data-speed="0.3" data-curve="1.1" data-ratio="1.25" tabindex="0" role="region" aria-label="Media carousel">
+  <canvas class="curve__canvas"></canvas>
+  <div class="curve__src" aria-hidden="true">
+    <img src="https://picsum.photos/seed/curve-1/900/720" alt="" crossorigin="anonymous">
+    <img src="https://picsum.photos/seed/curve-2/900/720" alt="" crossorigin="anonymous">
+    <img src="https://picsum.photos/seed/curve-3/900/720" alt="" crossorigin="anonymous">
+    <img src="https://picsum.photos/seed/curve-4/900/720" alt="" crossorigin="anonymous">
+    <img src="https://picsum.photos/seed/curve-5/900/720" alt="" crossorigin="anonymous">
+    <img src="https://picsum.photos/seed/curve-6/900/720" alt="" crossorigin="anonymous">
+    <img src="https://picsum.photos/seed/curve-7/900/720" alt="" crossorigin="anonymous">
+    <img src="https://picsum.photos/seed/curve-8/900/720" alt="" crossorigin="anonymous">
+  </div>
+</div>
+<!-- ============ END COPY: HTML ============ -->
+
+<!-- ============ START COPY: JS ============ -->
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  document.querySelectorAll('.curve').forEach(init);
+
+  function init(root) {
+    const canvas = root.querySelector('.curve__canvas');
+    const ctx = canvas.getContext('2d');
+    const items = [...root.querySelectorAll('.curve__src img, .curve__src video')];
+    const N = items.length;
+    if (!N || !ctx) return;
+
+    const SPEED = reduce.matches ? 0 : parseFloat(root.dataset.speed || '0');
+    const CURVE = parseFloat(root.dataset.curve || '1.1');
+    const RATIO = parseFloat(root.dataset.ratio || '1.25');
+    const IDLE  = 1500;                           // ms of no input before auto-flow resumes
+    const SLICE = 2;                              // px width of the vertical strips the image is drawn in (smaller = smoother, slower)
+    const POWER = 3;                              // how sharply the curve picks up toward the edges
+    const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+
+    items.forEach(el => { if (el.tagName === 'VIDEO') { el.muted = true; el.loop = true; el.playsInline = true; const p = el.play(); if (p && p.catch) p.catch(() => {}); } });
+
+    /* ---------- layout ---------- */
+    let W, H, DPR, cw, ch, gap, pitch, cy, D0;
+    function measure() {
+      W = root.clientWidth; H = root.clientHeight;
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+
+      cw  = W >= 1000 ? W * 0.25 : W >= 640 ? W * 0.36 : W * 0.64;   // card width: ~3.8 cards on desktop, 1 on phones
+      gap = Math.max(10, W * 0.013);
+      ch  = cw / RATIO;                                              // card height in the flat middle
+      pitch = cw + gap;
+      cy  = H * 0.526;                                               // vertical centre of the strip
+      D0  = clamp(cw / W + 0.1, 0.2, 0.8);                           // where the curve starts (0 = centre, 1 = screen edge)
+    }
+
+    /* height multiplier at screen x: 1 in the middle, growing toward both edges */
+    function lift(x) {
+      const d = Math.abs(x - W / 2) / (W / 2);
+      const s = Math.max(0, d - D0) / (1 - D0);
+      return 1 + CURVE * Math.pow(s, POWER);
+    }
+    /* faint fade toward the very edges */
+    function fade(x) {
+      const d = Math.abs(x - W / 2) / (W / 2);
+      return 1 - clamp((d - 0.8) / 0.2, 0, 1) * 0.6;
+    }
+
+    /* ---------- drawing ---------- */
+    function drawCard(el, left, right) {
+      const x0 = Math.max(0, Math.floor(left / SLICE) * SLICE);
+      const x1 = Math.min(W, right);
+
+      /* cover-crop of the source so it fills the card shape */
+      let ready = false, sx0 = 0, sy0 = 0, sw0 = 0, sh0 = 0;
+      const iw = el.naturalWidth || el.videoWidth, ih = el.naturalHeight || el.videoHeight;
+      if (iw && ih && (el.tagName === 'VIDEO' ? el.readyState >= 2 : el.complete)) {
+        ready = true;
+        if (iw / ih > RATIO) { sh0 = ih; sw0 = ih * RATIO; sx0 = (iw - sw0) / 2; sy0 = 0; }
+        else                 { sw0 = iw; sh0 = iw / RATIO; sx0 = 0; sy0 = (ih - sh0) / 2; }
+      }
+      if (!ready) ctx.fillStyle = '#dcdcdc';
+
+      for (let x = x0; x < x1; x += SLICE) {
+        const dl = Math.max(x, left), dr = Math.min(x + SLICE, right);
+        if (dr <= dl) continue;
+        const xc = (dl + dr) / 2;
+        const h  = ch * lift(xc);
+        ctx.globalAlpha = fade(xc);
+        const dw = dr - dl + (dr < right ? 0.5 : 0);                 // tiny overlap hides hairline seams
+        if (ready) {
+          const sx = sx0 + ((dl - left) / cw) * sw0;
+          const sw = ((dr - dl) / cw) * sw0;
+          ctx.drawImage(el, sx, sy0, sw, sh0, dl, cy - h / 2, dw, h);
+        } else {
+          ctx.fillRect(dl, cy - h / 2, dw, h);
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, W, H);
+      const base = Math.round(cur), frac = cur - base;
+      const span = Math.ceil(W / 2 / pitch) + 1;
+      for (let m = -span; m <= span; m++) {
+        const idx = (((base + m) % N) + N) % N;
+        const left = W / 2 - cw / 2 + (m - frac) * pitch;
+        if (left + cw < 0 || left > W) continue;
+        drawCard(items[idx], left, left + cw);
+      }
+    }
+
+    /* ---------- state: position measured in cards ---------- */
+    let cur = 0, target = 0, dragging = false, lastInput = 0, startX = 0, startT = 0, vel = 0, lastT = 0, lastTime = 0;
+
+    let last = performance.now();
+    function frame(now) {
+      const dt = Math.min((now - last) / 1000, 0.05); last = now;
+      if (SPEED && !dragging && now - lastInput > IDLE) target += SPEED * dt;
+      cur += (target - cur) * (1 - Math.exp(-dt * 6));
+      render();
+      requestAnimationFrame(frame);
+    }
+
+    /* ---------- drag / swipe ---------- */
+    root.addEventListener('pointerdown', e => {
+      dragging = true; startX = e.clientX; startT = target; lastInput = performance.now();
+      lastT = target; lastTime = performance.now(); vel = 0;
+      root.classList.add('is-dragging');
+      root.setPointerCapture(e.pointerId);
+    });
+    root.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      target = startT - (e.clientX - startX) / pitch;
+      const now = performance.now();
+      if (now - lastTime > 16) { vel = (target - lastT) / ((now - lastTime) / 1000); lastT = target; lastTime = now; }
+      lastInput = now;
+    });
+    const end = () => {
+      if (!dragging) return;
+      dragging = false; root.classList.remove('is-dragging');
+      target = Math.round(target + clamp(vel, -8, 8) * 0.2);       // a quick flick carries on a little, then snaps to a card
+      lastInput = performance.now();
+    };
+    root.addEventListener('pointerup', end);
+    root.addEventListener('pointercancel', end);
+
+    /* horizontal trackpad scroll (vertical scroll still moves the page) */
+    root.addEventListener('wheel', e => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      target += e.deltaX / (pitch * 0.9); lastInput = performance.now();
+    }, { passive: false });
+
+    /* keyboard */
+    root.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight') { target = Math.round(target) + 1; lastInput = performance.now(); e.preventDefault(); }
+      if (e.key === 'ArrowLeft')  { target = Math.round(target) - 1; lastInput = performance.now(); e.preventDefault(); }
+    });
+
+    addEventListener('resize', measure);
+    measure();
+    requestAnimationFrame(frame);
+  }
+})();
+</script>
+<!-- ============ END COPY: JS ============ -->
+
+</body>
+</html>

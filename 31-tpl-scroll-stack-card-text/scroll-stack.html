@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scroll Card Stack Component</title>
+
+<!-- fonts (optional: the component falls back to Georgia / system-ui without them) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+
+<!-- demo page styles (not part of the component) -->
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#0d110c}
+</style>
+
+<!-- ============ START COPY: CSS ============ -->
+<style>
+  .sstack{
+    --sstack-bg:#0d110c;
+    --sstack-ink:#f4f4f2;                         /* headline + card text colour */
+    --sstack-card-w:clamp(250px,28vw,390px);      /* card width (height follows the ratio) */
+    --sstack-ratio:3/4;
+    --sstack-radius:26px;
+    --sstack-serif:"Instrument Serif","Playfair Display",Georgia,"Times New Roman",serif;
+    --sstack-sans:"Figtree",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+    position:relative;width:100%;background:var(--sstack-bg);color:var(--sstack-ink);
+    /* the section is one screen taller per card: scrolling through it plays the animation.
+       JS sets the exact height; this is the no-JS fallback */
+    height:600vh;
+  }
+  .sstack__stage{
+    position:sticky;top:0;height:100vh;overflow:hidden;
+    display:grid;place-items:center;
+  }
+  @supports (height:100dvh){.sstack__stage{height:100dvh}}
+
+  .sstack__title{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:100%;padding-inline:4vw;text-align:center;
+    font:italic 400 clamp(76px,19.5vw,330px)/.95 var(--sstack-serif);letter-spacing:-.02em;
+    text-wrap:balance;pointer-events:none;
+  }
+  @media (min-width:900px){.sstack__title{white-space:nowrap}}
+
+  .sstack__card{
+    position:absolute;left:50%;top:50%;width:var(--sstack-card-w);aspect-ratio:var(--sstack-ratio);margin:0;
+    border-radius:var(--sstack-radius);overflow:hidden;background:#1b241a;
+    box-shadow:0 30px 70px rgba(0,0,0,.45);
+    will-change:transform;backface-visibility:hidden;
+  }
+  .sstack__card img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none}
+  .sstack__card::after{                          /* soft dark gradient so the text always reads */
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(to top,rgba(0,0,0,.82) 0%,rgba(0,0,0,.45) 32%,transparent 62%);
+  }
+  .sstack__dim{position:absolute;inset:0;z-index:2;background:#000;opacity:0;pointer-events:none}   /* darkens cards that are buried */
+
+  .sstack__text{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:clamp(20px,2.2vw,30px)}
+  .sstack__text h3{
+    font:italic 400 clamp(26px,2.6vw,36px)/1.05 var(--sstack-serif);letter-spacing:-.02em;margin-bottom:.45em;
+  }
+  .sstack__text p{
+    font:400 clamp(14px,1.42vw,20px)/1.4 var(--sstack-sans);max-width:22ch;
+  }
+</style>
+<!-- ============ END COPY: CSS ============ -->
+</head>
+<body>
+
+<!-- ============ START COPY: HTML ============ -->
+<!--
+  Scroll down through this block: the cards slide up one by one and stack on top of each other.
+  The headline stays put behind them.
+  Add or remove <figure class="sstack__card"> items freely - the scroll length adjusts itself.
+-->
+<section class="sstack" aria-label="What's included">
+  <div class="sstack__stage">
+    <h2 class="sstack__title">What’s Included</h2>
+
+    <figure class="sstack__card">
+      <img src="https://picsum.photos/seed/included-1/760/1000" alt="" draggable="false">
+      <span class="sstack__dim"></span>
+      <figcaption class="sstack__text"><h3>Personal guidance</h3><p>Learn pasta by hand, with thoughtful guidance at every step.</p></figcaption>
+    </figure>
+    <figure class="sstack__card">
+      <img src="https://picsum.photos/seed/included-2/760/1000" alt="" draggable="false">
+      <span class="sstack__dim"></span>
+      <figcaption class="sstack__text"><h3>Stay in Tuscany</h3><p>Rest in a peaceful country house, with space to slow down.</p></figcaption>
+    </figure>
+    <figure class="sstack__card">
+      <img src="https://picsum.photos/seed/included-3/760/1000" alt="" draggable="false">
+      <span class="sstack__dim"></span>
+      <figcaption class="sstack__text"><h3>Fresh local food</h3><p>Share freshly made pasta, seasonal ingredients and good company.</p></figcaption>
+    </figure>
+    <figure class="sstack__card">
+      <img src="https://picsum.photos/seed/included-4/760/1000" alt="" draggable="false">
+      <span class="sstack__dim"></span>
+      <figcaption class="sstack__text"><h3>Tools and materials</h3><p>Find your ingredients, apron and tools ready for each session.</p></figcaption>
+    </figure>
+  </div>
+</section>
+<!-- ============ END COPY: HTML ============ -->
+
+<!-- ============ START COPY: JS ============ -->
+<script>
+(() => {
+  /* placeholder shown when an image file is missing */
+  const FALLBACK = "data:image/svg+xml," +
+    "%3Csvg xmlns='http://www.w3.org/2000/svg' width='380' height='500' viewBox='0 0 380 500'%3E" +
+    "%3Crect width='380' height='500' fill='%231b241a'/%3E" +
+    "%3Ctext x='190' y='258' text-anchor='middle' font-family='Arial,sans-serif' font-size='22' fill='%23557'%3E380 x 500%3C/text%3E%3C/svg%3E";
+
+  /* how each card is tilted / nudged once other cards cover it (repeats if you add more cards) */
+  const ROT = [-4.5, 3.5, -3, 5, -2.5];     // degrees
+  const DX  = [-14, 12, -8, 14, -10];       // px sideways
+  const HOLD = 0.35;                        // screens of scrolling spent on the headline alone before the first card appears
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  document.querySelectorAll('.sstack').forEach(init);
+
+  function init(root) {
+    const stage = root.querySelector('.sstack__stage');
+    const cards = [...root.querySelectorAll('.sstack__card')];
+    const dims  = cards.map(c => c.querySelector('.sstack__dim'));
+    const N = cards.length;
+    if (!N) return;
+
+    const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+    const ease  = t => 1 - Math.pow(1 - t, 3);                 // easeOutCubic
+
+    root.querySelectorAll('img').forEach(img => {
+      const swap = () => { if (!img.dataset.fallback) { img.dataset.fallback = '1'; img.src = FALLBACK; } };
+      if (img.complete && img.naturalWidth === 0) swap();
+      img.addEventListener('error', swap);
+    });
+
+    let vh = innerHeight, cur = 0, goal = 0;
+
+    function measure() {
+      vh = stage.clientHeight || innerHeight;
+      root.style.height = ((N + 1) * vh) + 'px';               // one extra screen to scroll per card
+    }
+
+    /* progress through the section, measured in screens (0 .. N) */
+    function readScroll() {
+      const rect = root.getBoundingClientRect();
+      goal = clamp(-rect.top / vh, 0, N);
+    }
+
+    function render() {
+      const slot = (N - HOLD) / N;                              // screens of scrolling given to each card
+      /* e[i] = how far card i has slid in (0 = still below the screen, 1 = in place) */
+      const e = cards.map((_, i) => clamp((cur - HOLD - i * slot) / slot, 0, 1));
+
+      cards.forEach((card, i) => {
+        let k = 0;                                              // how many cards are stacked on top of this one
+        for (let j = i + 1; j < N; j++) k += ease(e[j]);
+
+        const enter = 1 - ease(e[i]);                           // 1 → 0 while it slides up
+        const buried = clamp(k, 0, 1);                          // 0 → 1 as the next card arrives
+        const depth  = Math.min(k, 3);
+
+        const rot = ROT[i % ROT.length] * buried + enter * (i % 2 ? 7 : -7);
+        const x   = DX[i % DX.length] * buried;
+        const y   = enter * (vh * 0.95) - depth * 16;
+        const s   = 1 - depth * 0.025;
+
+        card.style.transform =
+          `translate(-50%,-50%) translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotate(${rot.toFixed(2)}deg) scale(${s.toFixed(4)})`;
+        card.style.zIndex = i + 1;
+        card.style.visibility = enter >= 1 ? 'hidden' : 'visible';
+        dims[i].style.opacity = (clamp(k, 0, 3) * 0.14).toFixed(3);
+      });
+    }
+
+    let last = performance.now(), running = false;
+    function frame(now) {
+      const dt = Math.min((now - last) / 1000, 0.05); last = now;
+      cur += (goal - cur) * (reduce.matches ? 1 : 1 - Math.exp(-dt * 9));   // gentle easing so it feels smooth, not jumpy
+      render();
+      if (Math.abs(goal - cur) > 0.0005) requestAnimationFrame(frame); else { cur = goal; render(); running = false; }
+    }
+    function kick() { readScroll(); if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
+
+    addEventListener('scroll', kick, { passive: true });
+    addEventListener('resize', () => { measure(); kick(); });
+    measure(); readScroll(); cur = goal; render(); kick();
+  }
+})();
+</script>
+<!-- ============ END COPY: JS ============ -->
+
+</body>
+</html>

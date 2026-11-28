@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Depth Flow Carousel Component</title>
+
+<!-- demo page styles (not part of the component) -->
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden}
+  body{background:#f4f4f4;font-family:system-ui,sans-serif}
+</style>
+
+<!-- ============ START COPY: CSS ============ -->
+<style>
+  .flow{
+    --flow-bg:#f4f4f4;
+    --flow-h:100vh;                            /* component height: fills the screen by default, set e.g. 700px for a fixed block */
+    --flow-card-w:clamp(170px,21.6vw,340px);   /* width of the focus card (height follows the ratio) */
+    --flow-ratio:8/9;                          /* card shape */
+    --flow-radius:20px;
+    position:relative;width:100%;height:var(--flow-h);overflow:hidden;
+    background:var(--flow-bg);cursor:grab;user-select:none;-webkit-user-select:none;touch-action:pan-x;
+  }
+  @supports (height:100dvh){.flow{--flow-h:100dvh}}   /* mobile: ignore the collapsing address bar */
+  .flow.is-dragging{cursor:grabbing}
+  .flow:focus-visible{outline:2px solid #111;outline-offset:-4px}
+
+  .flow__card{
+    position:absolute;left:50%;top:50%;width:var(--flow-card-w);aspect-ratio:var(--flow-ratio);margin:0;
+    border-radius:var(--flow-radius);overflow:hidden;background:#d9d9d9;
+    will-change:transform,opacity;backface-visibility:hidden;
+  }
+  .flow__card img,.flow__card video{
+    width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none;
+  }
+</style>
+<!-- ============ END COPY: CSS ============ -->
+</head>
+<body>
+
+<!-- ============ START COPY: HTML ============ -->
+<!--
+  The stack flows downward toward you, then loops back to the top. It never runs out.
+  Drag / swipe up or down, scroll, or use the up / down arrow keys to move it yourself.
+  data-speed = auto-flow speed in cards per second (0 turns it off).
+  data-tilt  = how far each card leans back, in degrees.
+  data-wheel = "off" stops the mouse wheel from moving it (useful when embedded in a long page).
+  Use 18 or more cards so the stack never shows a gap.
+  Each card can hold an <img> or a <video muted loop playsinline autoplay>.
+-->
+<div class="flow" data-speed="0.25" data-tilt="31" tabindex="0" role="region" aria-label="Media carousel">
+  <figure class="flow__card"><img src="https://picsum.photos/seed/flow-1/700/800"  alt="" draggable="false"></figure>
+  <figure class="flow__card"><img src="https://picsum.photos/seed/flow-2/700/800"  alt="" draggable="false"></figure>
+  <figure class="flow__card"><img src="https://picsum.photos/seed/flow-3/700/800"  alt="" draggable="false"></figure>
+  <figure class="flow__card"><img src="https://picsum.photos/seed/flow-4/700/800"  alt="" draggable="false"></figure>
+  <figure class="flow__card"><img src="https://picsum.photos/seed/flow-5/700/800"  alt="" draggable="false"></figure>
+  <figure class="flow__card"><img src="https://picsum.photos/seed/flow-6/700/800"  alt="" draggable="false"></figure>
+  <figure class="flow__card"><img src="https://picsum.photos/seed/flow-7/700/800"  alt="" draggable="false"></figure>
+  <figure class="flow__card"><img src="https://picsum.photos/seed/flow-8/700/800"  alt="" draggable="false"></figure>
+  <figure class="flow__card"><img src="https://picsum.photos/seed/flow-9/700/800"  alt="" draggable="false"></figure>
+  <figure class="flow__card"><img src="https://picsum.photos/seed/flow-10/700/800" alt="" draggable="false"></figure>
+  <figure class="flow__card"><img src="https://picsum.photos/seed/flow-11/700/800" alt="" draggable="false"></figure>
+  <figure class="flow__card"><img src="https://picsum.photos/seed/flow-12/700/800" alt="" draggable="false"></figure>
+  <figure class="flow__card"><img src="https://picsum.photos/seed/flow-13/700/800" alt="" draggable="false"></figure>
+  <figure class="flow__card"><img src="https://picsum.photos/seed/flow-14/700/800" alt="" draggable="false"></figure>
+  <figure class="flow__card"><img src="https://picsum.photos/seed/flow-15/700/800" alt="" draggable="false"></figure>
+  <figure class="flow__card"><img src="https://picsum.photos/seed/flow-16/700/800" alt="" draggable="false"></figure>
+  <figure class="flow__card"><img src="https://picsum.photos/seed/flow-17/700/800" alt="" draggable="false"></figure>
+  <figure class="flow__card"><img src="https://picsum.photos/seed/flow-18/700/800" alt="" draggable="false"></figure>
+  <figure class="flow__card"><img src="https://picsum.photos/seed/flow-19/700/800" alt="" draggable="false"></figure>
+  <figure class="flow__card"><img src="https://picsum.photos/seed/flow-20/700/800" alt="" draggable="false"></figure>
+</div>
+<!-- ============ END COPY: HTML ============ -->
+
+<!-- ============ START COPY: JS ============ -->
+<script>
+(() => {
+  /* placeholder shown when an image file is missing */
+  const FALLBACK = "data:image/svg+xml," +
+    "%3Csvg xmlns='http://www.w3.org/2000/svg' width='350' height='400' viewBox='0 0 350 400'%3E" +
+    "%3Crect width='350' height='400' fill='%23e5e5e5'/%3E" +
+    "%3Ctext x='175' y='208' text-anchor='middle' font-family='Arial,sans-serif' font-size='22' fill='%23999'%3E350 x 400%3C/text%3E%3C/svg%3E";
+
+  /* ---------------------------------------------------------------------------
+     The layout curve. "rel" is a card's place in the flow:
+        0   = the focus card (fully visible, upper middle)
+        < 0 = cards further away: a tight stack of strips peeking out above it
+        > 0 = cards coming toward you: they grow, swing down and leave the screen
+     Behind the focus card the spacing shrinks smoothly (x0.9 each card) and each card
+     is 5.5% smaller. In front of it the positions come from a short table, smoothed
+     with a Catmull-Rom curve. y is the card centre as a fraction of the height,
+     s is the card size relative to the focus card.
+  --------------------------------------------------------------------------- */
+  const Y0 = 0.384, GAP = 0.057, GAP_DECAY = 0.9, SHRINK = 0.945;
+  const TABLE = [          // rel,   y,     s
+    [-1, Y0 - GAP * (1 - GAP_DECAY) / (1 - GAP_DECAY), SHRINK],
+    [ 0, Y0,    1   ],
+    [ 1, 1.044, 1.71],
+    [ 2, 1.256, 1.93],
+    [ 3, 1.46,  2.10],
+    [ 4, 1.66,  2.27],
+    [ 5, 1.85,  2.40],
+    [ 6, 2.05,  2.50]
+  ];
+  TABLE[0][1] = Y0 - GAP;
+
+  function curve(rel) {
+    if (rel <= 0) {
+      const a = -rel;
+      return [Y0 - GAP * (1 - Math.pow(GAP_DECAY, a)) / (1 - GAP_DECAY), Math.pow(SHRINK, a)];
+    }
+    let j = 1;
+    while (j < TABLE.length - 2 && rel >= TABLE[j + 1][0]) j++;
+    const p0 = TABLE[j - 1], p1 = TABLE[j], p2 = TABLE[j + 1], p3 = TABLE[Math.min(j + 2, TABLE.length - 1)];
+    const t = rel - p1[0], t2 = t * t, t3 = t2 * t;
+    const cr = k => 0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3);
+    return [cr(1), cr(2)];
+  }
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  document.querySelectorAll('.flow').forEach(init);
+
+  function init(root) {
+    const cards = [...root.querySelectorAll('.flow__card')];
+    const N = cards.length;
+    if (!N) return;
+
+    const SPEED = reduce.matches ? 0 : parseFloat(root.dataset.speed || '0');
+    const TILT  = parseFloat(root.dataset.tilt || '31');
+    const WHEEL = root.dataset.wheel !== 'off';
+    const IDLE  = 1500;                           // ms of no input before auto-flow resumes
+    const AHEAD = 3.2;                            // cards keep flowing this far past the focus card (fully off the bottom) before they wrap to the top
+    const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+
+    /* image fallback */
+    root.querySelectorAll('img').forEach(img => {
+      const swap = () => { if (!img.dataset.fallback) { img.dataset.fallback = '1'; img.src = FALLBACK; } };
+      if (img.complete && img.naturalWidth === 0) swap();
+      img.addEventListener('error', swap);
+    });
+
+    /* ---------- geometry ---------- */
+    let W, H, P0, SPACING;
+    function measure() {
+      W = root.clientWidth; H = root.clientHeight;
+      P0 = cards[0].offsetWidth * 2.8;            // camera distance for a size-1 card (bigger = gentler lean)
+      SPACING = H * 0.12;                         // drag distance that moves one card
+    }
+
+    /* ---------- state: position measured in cards ---------- */
+    let cur = 0, target = 0, dragging = false, lastInput = 0, startY = 0, startT = 0;
+
+    function render() {
+      cards.forEach((card, i) => {
+        const rel = (((i - cur - AHEAD) % N) + N) % N + AHEAD - N;     // wraps into [AHEAD - N, AHEAD)
+        const [yc, s] = curve(rel);
+
+        /* only the far end (strips tucked above the screen) eases in so nothing pops */
+        const op = clamp((rel - (AHEAD - N)) / 2, 0, 1);
+
+        card.style.transform =
+          `translate(-50%,-50%) translate(0,${(yc * H - H / 2).toFixed(1)}px) scale(${s.toFixed(4)}) ` +
+          `perspective(${(P0 / s).toFixed(0)}px) rotateX(${(-TILT).toFixed(1)}deg)`;
+        card.style.opacity    = op.toFixed(3);
+        card.style.zIndex     = Math.round(1000 + rel * 20);
+        card.style.visibility = op === 0 ? 'hidden' : 'visible';
+      });
+    }
+
+    let last = performance.now();
+    function frame(now) {
+      const dt = Math.min((now - last) / 1000, 0.05); last = now;
+      if (SPEED && !dragging && now - lastInput > IDLE) target -= SPEED * dt;   // flow toward the viewer (downward)
+      cur += (target - cur) * (1 - Math.exp(-dt * 6));
+      render();
+      requestAnimationFrame(frame);
+    }
+
+    /* ---------- drag / swipe ---------- */
+    root.addEventListener('pointerdown', e => {
+      dragging = true; startY = e.clientY; startT = target; lastInput = performance.now();
+      root.classList.add('is-dragging');
+      root.setPointerCapture(e.pointerId);
+    });
+    root.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      target = startT - (e.clientY - startY) / SPACING;      // dragging down pulls cards toward you
+      lastInput = performance.now();
+    });
+    const end = () => {
+      if (!dragging) return;
+      dragging = false; root.classList.remove('is-dragging');
+      target = Math.round(target);                           // snap to the nearest card
+      lastInput = performance.now();
+    };
+    root.addEventListener('pointerup', end);
+    root.addEventListener('pointercancel', end);
+
+    /* mouse wheel / trackpad */
+    if (WHEEL) root.addEventListener('wheel', e => {
+      e.preventDefault();
+      target -= e.deltaY / 260; lastInput = performance.now();
+    }, { passive: false });
+
+    /* keyboard */
+    root.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown') { target = Math.round(target) - 1; lastInput = performance.now(); e.preventDefault(); }
+      if (e.key === 'ArrowUp')   { target = Math.round(target) + 1; lastInput = performance.now(); e.preventDefault(); }
+    });
+
+    addEventListener('resize', measure);
+    measure();
+    requestAnimationFrame(frame);
+  }
+})();
+</script>
+<!-- ============ END COPY: JS ============ -->
+
+</body>
+</html>

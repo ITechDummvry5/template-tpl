@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Showcase Card</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --page:#1b1b1b; --card:#fff; --panel:#f1f1f1; --chip:#dcdcdc;
+  --ink:#1c1c1c; --muted:#6f6f6f; --line:#d4d4d4; --accent:#e00a1c; --accent-2:#c3000f;
+  --ease:cubic-bezier(.3,.8,.2,1);
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--page:#1b1b1b}}
+:root[data-theme="dark"]{--page:#1b1b1b}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--page);font-family:Sora,"Segoe UI",system-ui,sans-serif;color:var(--ink);
+  display:flex;flex-wrap:wrap;gap:32px;justify-content:center;align-items:flex-start;padding:48px 16px}
+
+/* ---------- Showcase Card component ---------- */
+.sc{width:min(390px,100%);background:var(--card);border-radius:36px;padding:10px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.sc-cover{position:relative;aspect-ratio:370/260;border-radius:28px;overflow:hidden;
+  background:center/cover no-repeat;box-shadow:0 10px 18px -6px rgba(0,0,0,.35);
+  transition:aspect-ratio .6s var(--ease)}
+.sc-cover.no-image{background-image:
+  radial-gradient(circle at 70% 25%,rgba(255,255,255,.35),transparent 38%),
+  radial-gradient(circle at 25% 75%,rgba(0,0,0,.35),transparent 45%),
+  linear-gradient(160deg,var(--accent),var(--accent-2))}
+.sc-cover.has-text::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.55),transparent 45%)}
+.sc-meta{position:absolute;left:24px;bottom:22px;right:150px;z-index:2;color:#fff}
+.sc-meta h2{margin:0;font-size:16px;font-weight:600;letter-spacing:-.01em}
+.sc-meta p{margin:2px 0 0;font-size:12px;font-weight:300;opacity:.75}
+.sc-action{position:absolute;right:16px;bottom:16px;z-index:2;border:0;cursor:pointer;
+  font:600 14px Sora,system-ui,sans-serif;color:#fff;padding:18px 30px;border-radius:18px;
+  background:rgba(255,255,255,.2);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  opacity:0;transform:translateY(8px);pointer-events:none;
+  transition:opacity .3s var(--ease),transform .4s var(--ease),background .2s}
+.sc-action:hover{background:rgba(255,255,255,.3)}
+.sc-details{display:grid;grid-template-rows:0fr;transition:grid-template-rows .6s var(--ease)}
+.sc-details>div{overflow:hidden;min-height:0}
+.sc-panel{margin-top:12px;background:var(--panel);border-radius:28px;padding:22px 24px 26px;
+  opacity:0;transform:translateY(-8px);transition:opacity .35s var(--ease),transform .5s var(--ease)}
+.sc-panel h3{margin:0 0 14px;font-size:15px;font-weight:400;line-height:1.4}
+.sc-chips{display:flex;flex-wrap:wrap;gap:10px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.sc-chips span{background:var(--chip);color:#555;font-size:12px;font-weight:300;padding:10px 14px;border-radius:12px}
+.sc-panel p{margin:16px 0 0;font-size:14px;font-weight:300;line-height:1.55;color:var(--muted)}
+.sc-panel>:first-child{margin-top:0}
+.sc-toggle{display:flex;justify-content:center;align-items:center;width:100%;height:44px;margin-top:4px;
+  border:0;background:none;cursor:pointer;color:var(--ink);border-radius:20px}
+.sc-toggle svg{width:22px;height:22px;transition:transform .5s var(--ease)}
+.sc-toggle:focus-visible,.sc-action:focus-visible{outline:2px solid #1c6bff;outline-offset:2px}
+.sc.open .sc-cover{aspect-ratio:370/300}
+.sc.open .sc-details{grid-template-rows:1fr}
+.sc.open .sc-panel{opacity:1;transform:none;transition-delay:.12s}
+.sc.open .sc-action{opacity:1;transform:none;pointer-events:auto;transition-delay:.15s}
+.sc.open .sc-toggle svg{transform:rotate(180deg)}
+.sc.static .sc-cover{aspect-ratio:370/260}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;transition-delay:0s!important}}
+</style>
+</head>
+<body>
+<div id="demo" style="display:contents"></div>
+
+<script>
+/*
+  ShowcaseCard.create(options) -> HTMLElement
+  Every option is optional:
+    image        cover image URL (falls back to a color gradient)
+    title        text on the cover        subtitle   smaller text under the title
+    heading      heading in the panel     tags       array of chips
+    description  paragraph in the panel
+    actionLabel  glass button label on the cover (shown when expanded)
+    onAction     function called when that button is clicked
+    accent       fallback gradient color, e.g. "#2563eb"
+    open         start expanded
+  No panel content (heading, tags, description) -> no chevron, the card is just a cover.
+*/
+var ShowcaseCard=(function(){
+  var uid=0;
+  function el(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n}
+  function shade(hex,amt){var n=parseInt(hex.slice(1),16),r=Math.max(0,(n>>16)+amt),g=Math.max(0,((n>>8)&255)+amt),b=Math.max(0,(n&255)+amt);
+    return '#'+((1<<24)|(Math.min(255,r)<<16)|(Math.min(255,g)<<8)|Math.min(255,b)).toString(16).slice(1)}
+
+  function create(o){
+    o=o||{};
+    var id='sc'+(++uid), tags=o.tags||[];
+    var hasDetails=!!(o.heading||tags.length||o.description);
+    var card=el('article','sc'+(hasDetails?'':' static'));
+    if(o.accent&&/^#[0-9a-f]{6}$/i.test(o.accent)){card.style.setProperty('--accent',o.accent);card.style.setProperty('--accent-2',shade(o.accent,-50))}
+
+    var cover=el('div','sc-cover');
+    if(o.image)cover.style.backgroundImage='url("'+String(o.image).replace(/"/g,'%22')+'")';else cover.classList.add('no-image');
+    if(o.title||o.subtitle){
+      cover.classList.add('has-text');
+      var meta=el('div','sc-meta');
+      if(o.title)meta.appendChild(el('h2',null,o.title));
+      if(o.subtitle)meta.appendChild(el('p',null,o.subtitle));
+      cover.appendChild(meta);
+    }
+    var action=null;
+    if(hasDetails&&o.actionLabel){
+      action=el('button','sc-action',o.actionLabel);action.type='button';action.tabIndex=-1;
+      if(typeof o.onAction==='function')action.addEventListener('click',o.onAction);
+      cover.appendChild(action);
+    }
+    card.appendChild(cover);
+    if(!hasDetails)return card;
+
+    var details=el('div','sc-details');details.id=id;details.setAttribute('aria-hidden','true');
+    var inner=el('div'),panel=el('section','sc-panel');
+    if(o.heading)panel.appendChild(el('h3',null,o.heading));
+    if(tags.length){var chips=el('div','sc-chips');tags.forEach(function(t){chips.appendChild(el('span',null,t))});panel.appendChild(chips)}
+    if(o.description)panel.appendChild(el('p',null,o.description));
+    inner.appendChild(panel);details.appendChild(inner);card.appendChild(details);
+
+    var toggle=el('button','sc-toggle');toggle.type='button';
+    toggle.setAttribute('aria-controls',id);toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Show details');
+    toggle.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg>';
+    card.appendChild(toggle);
+
+    function set(open){
+      card.classList.toggle('open',open);
+      toggle.setAttribute('aria-expanded',open);
+      toggle.setAttribute('aria-label',open?'Hide details':'Show details');
+      details.setAttribute('aria-hidden',!open);
+      if(action)action.tabIndex=open?0:-1;
+    }
+    toggle.addEventListener('click',function(){set(!card.classList.contains('open'))});
+    if(o.open)set(true);
+    return card;
+  }
+  return {create:create};
+})();
+
+/* demo: the same component with different amounts of content */
+var demo=document.getElementById('demo');
+demo.appendChild(ShowcaseCard.create({
+  title:'Project name',subtitle:'Category',
+  heading:'A short line about this item.',
+  tags:['Client','4 Weeks','Tool'],
+  description:'Write a few sentences here that explain what this is, why it matters and what you did. The panel grows to fit whatever text you give it.',
+  actionLabel:'Preview'
+}));
+demo.appendChild(ShowcaseCard.create({
+  accent:'#2563eb',
+  heading:'No title on the cover',
+  description:'Titles, tags and the button are all optional. This card only has a heading and a paragraph.'
+}));
+demo.appendChild(ShowcaseCard.create({accent:'#0f9d58'}));
+</script>
+</body>
+</html>

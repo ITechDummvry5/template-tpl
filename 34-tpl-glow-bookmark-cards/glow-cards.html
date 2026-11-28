@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Glow Cards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--page:#c8cbd0;box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--page:#c8cbd0}}
+:root[data-theme="dark"]{--page:#c8cbd0}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--page);font-family:Inter,system-ui,sans-serif;padding:64px 20px;
+  padding-top:max(64px,env(safe-area-inset-top));padding-bottom:max(64px,env(safe-area-inset-bottom))}
+
+/* ---------- Glow Cards component ---------- */
+.glow-row{display:flex;flex-wrap:wrap;justify-content:center;gap:24px}
+.gc{--glow:#1a56ff;--soft:#a8f3ff;--bright:#e8fbff;--dot:#0a74ff;
+  position:relative;width:min(340px,100%);aspect-ratio:340/450;cursor:pointer;
+  filter:drop-shadow(0 0 0 transparent);transition:filter .7s cubic-bezier(.2,.8,.2,1);outline:none}
+.gc:hover,.gc:focus-visible,.gc.active{filter:drop-shadow(0 26px 40px color-mix(in srgb,var(--glow) 38%,transparent))}
+
+/* the notched silhouette (see the clipPath built in JS) */
+.gc-shape{position:absolute;inset:0;background:#000;clip-path:url(#gc-notch);container-type:inline-size;overflow:hidden}
+.gc-in{--u:calc(100cqw / 340);position:absolute;inset:0}
+
+/* colored light that fills the card on hover */
+.gc-glow{position:absolute;inset:0;opacity:0;transition:opacity .7s cubic-bezier(.2,.8,.2,1);
+  background:
+    radial-gradient(90% 70% at 25% 105%,color-mix(in srgb,var(--glow) 95%,transparent),transparent 70%),
+    radial-gradient(70% 55% at 85% 80%,color-mix(in srgb,var(--glow) 55%,transparent),transparent 70%),
+    linear-gradient(to bottom,transparent 30%,color-mix(in srgb,var(--glow) 25%,transparent))}
+
+.gc-label{position:absolute;right:calc(21*var(--u));top:calc(13*var(--u));margin:0;color:#fff;
+  font-size:calc(14*var(--u));font-weight:700;letter-spacing:-.01em}
+
+.gc-media{position:absolute;left:calc(20*var(--u));top:calc(60*var(--u));width:calc(300*var(--u));height:calc(200*var(--u));
+  border-radius:calc(14*var(--u));overflow:hidden;
+  background:linear-gradient(150deg,color-mix(in srgb,var(--glow) 70%,#000),#000)}
+.gc-media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  transform:scale(1);transition:transform 1s cubic-bezier(.2,.8,.2,1),filter .8s;filter:saturate(.85) brightness(.9)}
+.gc-media.failed img{display:none}
+.gc-media::before{content:"";position:absolute;inset:0;z-index:1;background:var(--glow);mix-blend-mode:color;opacity:.7}
+.gc-media::after{content:"";position:absolute;inset:0;z-index:1;
+  background:linear-gradient(to top,rgba(0,0,0,.7),transparent 65%)}
+.gc-caption{position:absolute;z-index:2;left:calc(20*var(--u));bottom:calc(24*var(--u));margin:0;max-width:calc(250*var(--u));
+  color:#fff;font-size:calc(22*var(--u));line-height:1.12;font-weight:700;letter-spacing:-.02em;transition:color .6s}
+
+.gc-head{position:absolute;left:calc(30*var(--u));top:calc(316*var(--u));margin:0;
+  font-size:calc(68*var(--u));line-height:1.1;font-weight:300;letter-spacing:-.065em;white-space:nowrap;
+  color:transparent;background:linear-gradient(180deg,#a8a8a8,#5c5c5c);-webkit-background-clip:text;background-clip:text}
+.gc-head::after{content:attr(data-text);position:absolute;left:0;top:0;color:var(--bright);
+  -webkit-text-fill-color:var(--bright);opacity:0;transition:opacity .6s}
+
+.gc-dots{position:absolute;left:calc(30*var(--u));top:calc(411*var(--u));display:flex;gap:calc(6*var(--u))}
+.gc-dots i{width:calc(12*var(--u));height:calc(12*var(--u));border-radius:50%;background:#1b1b1b}
+.gc-dots i.on{background:var(--dot)}
+
+/* hover / keyboard focus / tap */
+.gc:hover .gc-glow,.gc:focus-visible .gc-glow,.gc.active .gc-glow{opacity:1}
+.gc:hover .gc-media img,.gc:focus-visible .gc-media img,.gc.active .gc-media img{transform:scale(1.45);filter:saturate(1) brightness(1)}
+.gc:hover .gc-caption,.gc:focus-visible .gc-caption,.gc.active .gc-caption{color:var(--soft)}
+.gc:hover .gc-head::after,.gc:focus-visible .gc-head::after,.gc.active .gc-head::after{opacity:1}
+.gc:focus-visible .gc-shape{box-shadow:inset 0 0 0 2px #fff}
+
+@media (prefers-reduced-motion:reduce){.gc,.gc *{transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="glow-row" id="mount"></div>
+
+<script>
+/*
+  GlowCards.create(container, items)
+  item: { label, caption, headline, image, glow, soft, bright, dot, alt }   (all optional)
+    label     small text in the top-right tab        caption   text over the image
+    headline  big light text at the bottom           image     image URL
+    glow      the hover glow color (hex)             soft      caption color on hover
+    bright    headline color on hover                dot       color of the filled dots
+  The dots at the bottom show the card's position: 1 of n, 2 of n, ...
+  Hover (or keyboard focus, or a tap on touch screens): the image zooms in and the card fills with its glow color.
+*/
+var GlowCards=(function(){
+  var W=340,H=450,made=false;
+  function el(t,c,x){var n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n}
+
+  /* card outline with a raised tab top-right and a dropped tab bottom-left, drawn in px then scaled to 0-1 */
+  function defs(){
+    if(made)return;made=true;
+    var d='M 0,64 Q 0,40 24,40 L 100,40 C 135,40 135,0 170,0 L 316,0 Q 340,0 340,24 L 340,386 Q 340,410 316,410 '+
+          'L 240,410 C 205,410 205,450 170,450 L 24,450 Q 0,450 0,426 Z';
+    d=d.replace(/(-?[\d.]+),(-?[\d.]+)/g,function(m,x,y){return (x/W).toFixed(5)+','+(y/H).toFixed(5)});
+    var ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+    svg.setAttribute('width','0');svg.setAttribute('height','0');svg.setAttribute('aria-hidden','true');
+    svg.style.position='absolute';
+    svg.innerHTML='<clipPath id="gc-notch" clipPathUnits="objectBoundingBox"><path d="'+d+'"/></clipPath>';
+    document.body.appendChild(svg);
+  }
+  function ok(c){return /^#[0-9a-f]{6}$/i.test(c||'')}
+
+  function create(root,items){
+    defs();
+    var touch=matchMedia('(hover: none)').matches;
+    items.forEach(function(it,i){
+      var card=el('article','gc');card.tabIndex=0;
+      if(ok(it.glow))card.style.setProperty('--glow',it.glow);
+      if(ok(it.soft))card.style.setProperty('--soft',it.soft);
+      if(ok(it.bright))card.style.setProperty('--bright',it.bright);
+      card.style.setProperty('--dot',ok(it.dot)?it.dot:(ok(it.glow)?it.glow:'#0a74ff'));
+
+      var shape=el('div','gc-shape'),inner=el('div','gc-in');
+      inner.appendChild(el('div','gc-glow'));
+      if(it.label)inner.appendChild(el('p','gc-label',it.label));
+
+      var media=el('div','gc-media');
+      if(it.image){var img=new Image();img.alt=it.alt||'';img.loading='lazy';img.src=it.image;
+        img.onerror=function(){media.classList.add('failed')};media.appendChild(img)}
+      if(it.caption)media.appendChild(el('p','gc-caption',it.caption));
+      inner.appendChild(media);
+
+      if(it.headline){var h=el('p','gc-head',it.headline);h.setAttribute('data-text',it.headline);inner.appendChild(h)}
+      var dots=el('div','gc-dots');
+      for(var d=0;d<items.length;d++)dots.appendChild(el('i',d<=i?'on':''));
+      inner.appendChild(dots);
+
+      shape.appendChild(inner);card.appendChild(shape);root.appendChild(card);
+      if(touch)card.addEventListener('click',function(){card.classList.toggle('active')});
+    });
+  }
+  return {create:create};
+})();
+
+/* demo: random photos from picsum, tinted by each card's glow color (replace with your own URLs) */
+var pic=function(s){return 'https://picsum.photos/seed/'+s+'/600/400'};
+GlowCards.create(document.getElementById('mount'),[
+  {label:'— Archive Studio®',caption:'It\u2019s high time to discuss the details.',headline:'Let\u2019s Talk.',image:pic('glow-1'),glow:'#1a56ff',soft:'#a8f3ff',bright:'#e4fbff',dot:'#0a74ff'},
+  {label:'— Level Up®',caption:'A new level of quality for your brand.',headline:'+190%',image:pic('glow-2'),glow:'#ff2a10',soft:'#ffc9b0',bright:'#fff0e8',dot:'#ff4a1c'},
+  {label:'— Spider\u2019s Lair®',caption:'The spiders are ready to work.',headline:'One Call.',image:pic('glow-3'),glow:'#9a1fff',soft:'#f2c8ff',bright:'#fbeaff',dot:'#bb3cf0'}
+]);
+</script>
+</body>
+</html>

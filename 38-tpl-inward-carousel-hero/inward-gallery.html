@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inward Gallery</title>
+<style>
+:root{--page:#fff;box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--page:#fff}}
+:root[data-theme="dark"]{--page:#fff}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--page)}
+.section{padding:48px 16px}
+
+/* ---------- Inward Gallery component ---------- */
+.ig-stage{position:relative;width:100%;max-width:1100px;margin:0 auto;overflow:hidden;
+  perspective:1500px;perspective-origin:50% 50%;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.ig-stage.dragging{cursor:grabbing}
+/* soft fade into the page at the left and right edges */
+.ig-stage.fade{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 12%,#000 88%,transparent 100%);
+  mask-image:linear-gradient(to right,transparent 0,#000 12%,#000 88%,transparent 100%)}
+.ig-card{position:absolute;left:50%;top:50%;overflow:hidden;border-radius:2px;
+  background:linear-gradient(160deg,var(--c,#9aa),#456);will-change:transform}
+.ig-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+</style>
+</head>
+<body>
+
+<section class="section"><div id="g1"></div></section>
+<section class="section"><div id="g2"></div></section>
+<section class="section"><div id="g3"></div></section>
+
+<script>
+/*
+  InwardGallery.create(container, items, options)
+  item:    { image, color, alt }   (all optional; color shows if an image fails to load)
+  options: { blur: 0, fade: true, speed: 0.5, bend: 30, edgeScale: 3.3, aspect: 0.58 }
+     blur       max blur in px on the big outer cards (0 = no blur)
+     fade       true = the left and right edges fade out softly, false = hard edges
+     speed      cards per second flowing past (0 = still)
+     bend       how far in degrees the outer cards turn inward
+     edgeScale  how much bigger the outermost cards are than the middle ones
+     aspect     width / height of each card
+  The cards are small in the middle and grow toward the sides, turned inward like the walls of a hall.
+  They flow sideways by themselves; drag to move them yourself.
+*/
+var InwardGallery=(function(){
+  function el(t,c){var n=document.createElement(t);if(c)n.className=c;return n}
+
+  function create(root,items,o){
+    o=o||{};
+    var N=items.length;if(!N)return;
+    var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var auto=reduce?0:(o.speed==null?.5:o.speed),blurMax=o.blur||0,aspect=o.aspect||.58,
+        bend=o.bend==null?30:o.bend,edge=o.edgeScale||3.3;
+    var stage=el('div','ig-stage'+(o.fade===false?'':' fade'));
+    stage.setAttribute('role','group');stage.setAttribute('aria-roledescription','carousel');
+    root.appendChild(stage);
+
+    var M=0,cards=[],smax=6.4,c=0,w0=50,h0=86,pos=0,vel=auto,dragging=false,visible=true,last=0,lastX=0,lastT=0;
+
+    function build(){
+      stage.textContent='';cards=[];
+      for(var i=0;i<M;i++){
+        var it=items[i%N],card=el('div','ig-card');
+        if(it.color)card.style.setProperty('--c',it.color);
+        if(it.image){var im=new Image();im.alt=it.alt||'';im.draggable=false;im.src=it.image;im.onerror=function(){this.style.display='none'};card.appendChild(im)}
+        stage.appendChild(card);cards.push(card);
+      }
+    }
+    function layout(){
+      var vw=stage.clientWidth;
+      smax=vw>=700?6.4:3.6;                                   /* how many cards fit on each side */
+      c=(edge-1)/(smax*smax);
+      var f=smax+c*smax*smax*smax/3;                          /* half-width in card units */
+      w0=(vw/2)/f;h0=w0/aspect;
+      var m=N*Math.ceil(2*(smax+2)/N);
+      if(m!==M){M=m;build()}
+      stage.style.height=Math.round(h0*edge*1.1+70)+'px';
+      cards.forEach(function(card){
+        card.style.width=w0+'px';card.style.height=h0+'px';
+        card.style.marginLeft=(-w0/2)+'px';card.style.marginTop=(-h0/2)+'px';
+      });
+    }
+
+    function render(){
+      var half=M/2;
+      for(var i=0;i<M;i++){
+        var card=cards[i],s=i-pos;
+        s=((s+half)%M+M)%M-half;                              /* wrap round the loop */
+        var a=Math.abs(s);
+        if(a>smax+1.2){card.style.visibility='hidden';continue}
+        card.style.visibility='';
+        var k=1+c*s*s,tx=w0*(s+c*s*s*s/3),u=Math.min(1,a/smax),
+            phi=-(s<0?-1:1)*bend*u,rad=phi*Math.PI/180,sx=k/Math.max(.72,Math.cos(rad));
+        card.style.transform='translate3d('+tx.toFixed(2)+'px,0,0) rotateY('+phi.toFixed(2)+'deg) scale('+sx.toFixed(4)+','+k.toFixed(4)+')';
+        card.style.zIndex=1000-Math.round(a*10);
+        if(blurMax){var b=blurMax*u*u;card.style.filter=b>.05?'blur('+b.toFixed(2)+'px)':''}
+      }
+    }
+    function frame(t){
+      if(!visible){last=0;return}
+      var dt=Math.min(.04,last?(t-last)/1000:.016);last=t;
+      if(!dragging){vel+=(auto-vel)*(1-Math.exp(-dt*1.5));pos+=vel*dt}
+      render();requestAnimationFrame(frame);
+    }
+
+    stage.addEventListener('pointerdown',function(e){
+      dragging=true;lastX=e.clientX;lastT=performance.now();stage.classList.add('dragging');
+      try{stage.setPointerCapture(e.pointerId)}catch(_){}
+    });
+    stage.addEventListener('pointermove',function(e){
+      if(!dragging)return;
+      var now=performance.now(),d=-(e.clientX-lastX)/(w0*1.7),dt=Math.max(.008,(now-lastT)/1000);
+      pos+=d;vel=Math.max(-14,Math.min(14,.6*vel+.4*(d/dt)));lastX=e.clientX;lastT=now;
+      if(!visible)render();
+    });
+    function up(){if(!dragging)return;dragging=false;stage.classList.remove('dragging');if(performance.now()-lastT>90)vel=0}
+    stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+
+    /* only animate while it is on screen */
+    if('IntersectionObserver' in window){
+      new IntersectionObserver(function(en){
+        var v=en[0].isIntersecting;if(v&&!visible){visible=true;requestAnimationFrame(frame)}else visible=v;
+      }).observe(stage);
+    }
+    addEventListener('resize',function(){layout();render()});
+    layout();render();requestAnimationFrame(frame);
+  }
+  return {create:create};
+})();
+
+/* demo: random portrait photos from picsum (replace with your own images) */
+var pic=function(s){return 'https://picsum.photos/seed/'+s+'/400/690'};
+var photos=[];for(var i=1;i<=14;i++)photos.push({image:pic('ig-'+i),color:['#7a8f94','#c9774a','#3f5a52','#a88a5f','#5a6f8c','#8c5a4a','#b9b2a0'][i%7],alt:'Photo '+i});
+
+InwardGallery.create(document.getElementById('g1'),photos,{blur:0,fade:true});   /* 1  Inward   */
+InwardGallery.create(document.getElementById('g2'),photos,{blur:10,fade:true});  /* 2  On Blur  */
+InwardGallery.create(document.getElementById('g3'),photos,{blur:0,fade:false});  /* 3  Off Fade */
+</script>
+</body>
+</html>

@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CineFlow Carousel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--page:#000;box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--page:#000}}
+:root[data-theme="dark"]{--page:#000}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--page)}
+
+/* ---------- CineFlow Carousel component ---------- */
+.cf-stage{--gap:4px;--cw:150px;--ch:100px;--ah:190px;--dur:1100ms;--ease:cubic-bezier(.87,0,.13,1);
+  position:relative;height:100vh;height:100svh;overflow:hidden;background:#111;color:#fff;
+  touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.cf-bg,.cf-layer,.cf-shade{position:absolute;inset:0}
+.cf-layer{overflow:hidden;background:linear-gradient(160deg,var(--c,#3a3f55),#000)}
+.cf-layer img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.cf-shade{background:rgba(0,0,0,.16);pointer-events:none}
+
+.cf-title{position:absolute;z-index:3;left:20px;top:calc(54% - 14px);transform:translateY(-100%);margin:0;
+  font:400 clamp(34px,4.1vw,56px)/1.04 "Pixelify Sans","Courier New",monospace}
+.cf-line{display:block;overflow:hidden;padding:.05em 0}
+.cf-in{display:block;will-change:transform}
+
+.cf-meta{position:absolute;z-index:3;left:20px;right:18px;top:calc(54% - 10px);transform:translateY(-100%);
+  display:flex;justify-content:flex-end;gap:72px;white-space:nowrap;
+  font:700 11px/1.2 "Space Mono",ui-monospace,monospace;text-transform:uppercase}
+.cf-meta>span,.cf-meta>div>span{display:block;overflow:hidden}
+.cf-meta>div{display:flex;gap:72px}
+.cf-by{margin-right:auto;margin-left:calc(36vw - 20px)}
+
+.cf-strip{position:absolute;z-index:2;left:50%;top:54%;width:0;height:0}
+.cf-card{--rel:0;position:absolute;top:0;left:calc(var(--cw) / -2);width:var(--cw);height:var(--ch);
+  margin:0;padding:0;border:0;border-radius:4px;overflow:hidden;cursor:pointer;color:#fff;
+  background:linear-gradient(160deg,var(--c,#3a3f55),#000);
+  transform:translateX(calc(var(--rel) * (var(--cw) + var(--gap))));
+  transition:transform var(--dur) var(--ease),height var(--dur) var(--ease),opacity .6s ease}
+.cf-card.active{height:var(--ah);z-index:2}
+.cf-card.jump{transition:none!important;opacity:0!important}
+.cf-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;
+  transform:scale(1.18);opacity:0;transition:transform calc(var(--dur) * 1.2) var(--ease),opacity .7s ease}
+.cf-card img.ok{opacity:1}
+.cf-card.active img{transform:scale(1)}
+.cf-num{position:absolute;z-index:1;left:7px;bottom:6px;font:700 11px/1 "Space Mono",ui-monospace,monospace;
+  text-shadow:0 1px 3px rgba(0,0,0,.45)}
+.cf-card:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.cf-init .cf-card,.cf-init .cf-card img{transition:none!important}
+
+@media (max-width:720px){
+  .cf-title{left:16px}
+  .cf-meta{left:16px;right:16px;flex-wrap:wrap;justify-content:flex-start;gap:6px 14px;font-size:10px}
+  .cf-meta>div{gap:14px}
+  .cf-by{margin:0 auto 0 0;width:100%}
+}
+@media (prefers-reduced-motion:reduce){.cf-stage{--dur:1ms}}
+</style>
+</head>
+<body>
+<div id="mount"></div>
+
+<script>
+/*
+  CineFlow.create(container, items, options)
+  item:    { title, by, date, time, place, image, thumb, color }   (all optional)
+             thumb = smaller image for the little cards (loads faster); falls back to image
+  options: { start: 0, speed: 1100, ease: 'expo', autoplay: 0, visible: 7, titleWrap: 9 }
+     speed     ms for the whole transition
+     ease      'expo' (default), 'power4', 'power3', 'power2' or your own 'cubic-bezier(a,b,c,d)'
+     autoplay  ms between automatic slides (0 = off)
+     visible   most cards shown in the strip (fewer on small screens)
+     titleWrap characters per title line
+  Click a card (or press the arrow keys, or swipe) and the strip flows sideways until that card sits in
+  the middle and grows tall, while its image opens out of the card to fill the screen and the text slides over.
+*/
+var CineFlow=(function(){
+  var EASES={expo:'cubic-bezier(.87,0,.13,1)',power4:'cubic-bezier(.77,0,.175,1)',power3:'cubic-bezier(.65,0,.35,1)',power2:'cubic-bezier(.45,0,.55,1)'};
+  var OUT='cubic-bezier(.7,0,.84,0)',IN='cubic-bezier(.16,1,.3,1)';
+  function el(t,c,x){var n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n}
+  /* an <img> that retries once if the first request fails, and gets class "ok" when it has loaded */
+  function photo(url){
+    var im=new Image();im.alt='';im.draggable=false;
+    im.onload=function(){im.classList.add('ok')};
+    im.onerror=function(){
+      if(!im.dataset.retry){im.dataset.retry='1';setTimeout(function(){im.src=url+(url.indexOf('?')>-1?'&':'?')+'retry=1'},700)}
+      else im.style.display='none';
+    };
+    im.src=url;return im;
+  }
+  function split(t,limit){
+    var w=String(t||'').split(/\s+/).filter(Boolean),L=[],cur='';
+    w.forEach(function(x){if(cur&&(cur+' '+x).length>limit){L.push(cur);cur=x}else cur=cur?cur+' '+x:x});
+    if(cur)L.push(cur);return L;
+  }
+
+  function create(root,items,o){
+    o=o||{};
+    var N=items.length;if(!N)return;
+    var active=Math.max(0,Math.min(N-1,o.start||0)),speed=o.speed||1100,
+        ease=EASES[o.ease]||o.ease||EASES.expo,wrapAt=o.titleWrap||9,maxVis=o.visible||7,
+        reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,
+        busy=false,pending=null,vis=7,cw=150,ah=190,rels=[];
+
+    var stage=el('section','cf-stage cf-init');
+    stage.setAttribute('aria-roledescription','carousel');
+    stage.style.setProperty('--dur',speed+'ms');stage.style.setProperty('--ease',ease);
+    var bg=el('div','cf-bg'),shade=el('div','cf-shade'),title=el('h2','cf-title');
+    var meta=el('div','cf-meta'),grp=el('div'),strip=el('div','cf-strip');
+    function slot(cls,p){var s=el('span',cls);s.appendChild(el('span','cf-in'));p.appendChild(s);return s}
+    var by=slot('cf-by',meta);meta.appendChild(grp);
+    var date=slot('cf-date',grp),time=slot('cf-time',grp),place=slot('cf-place',grp);
+    stage.appendChild(bg);stage.appendChild(shade);stage.appendChild(title);stage.appendChild(meta);stage.appendChild(strip);
+    root.appendChild(stage);
+
+    /* cards */
+    var cards=items.map(function(it,i){
+      var c=el('button','cf-card');c.type='button';c.setAttribute('aria-label','Show '+(it.title||('item '+(i+1))));
+      if(it.color)c.style.setProperty('--c',it.color);
+      if(it.thumb||it.image)c.appendChild(photo(it.thumb||it.image));
+      c.appendChild(el('span','cf-num',String(i+1).padStart(2,'0')));
+      c.addEventListener('click',function(){go(i)});
+      strip.appendChild(c);return c;
+    });
+
+    /* background layer for an item */
+    function layer(i){
+      var d=el('div','cf-layer'),it=items[i];
+      if(it.color)d.style.setProperty('--c',it.color);
+      if(it.image)d.appendChild(photo(it.image));
+      bg.appendChild(d);return d;
+    }
+
+    /* text that slides out and in through a mask */
+    function swap(node,text,delay){
+      var inn=node.firstChild;
+      if(reduce||!inn.textContent){inn.textContent=text||'';return}
+      var out=inn.animate([{transform:'translateY(0)'},{transform:'translateY(-115%)'}],{duration:420,delay:delay,easing:OUT,fill:'forwards'});
+      out.onfinish=function(){
+        inn.textContent=text||'';
+        inn.animate([{transform:'translateY(115%)'},{transform:'translateY(0)'}],{duration:750,easing:IN,fill:'both'});
+        out.cancel();
+      };
+    }
+    function setTitle(text,first){
+      var ins=[].slice.call(title.querySelectorAll('.cf-in'));
+      function build(){
+        title.textContent='';
+        split(text,wrapAt).forEach(function(l,k){
+          var line=el('span','cf-line'),inn=el('span','cf-in',l);line.appendChild(inn);title.appendChild(line);
+          if(!first&&!reduce)inn.animate([{transform:'translateY(115%)'},{transform:'translateY(0)'}],{duration:850,delay:k*80,easing:IN,fill:'both'});
+        });
+      }
+      if(first||reduce||!ins.length){build();return}
+      ins.forEach(function(inn,k){inn.animate([{transform:'translateY(0)'},{transform:'translateY(-115%)'}],{duration:420,delay:k*60,easing:OUT,fill:'forwards'})});
+      setTimeout(build,420+(ins.length-1)*60);
+    }
+    function setText(first){
+      var it=items[active];
+      setTitle(it.title,first);
+      if(first){[[by,it.by],[date,it.date],[time,it.time],[place,it.place]].forEach(function(p){p[0].firstChild.textContent=p[1]||''})}
+      else{swap(by,it.by,0);swap(date,it.date,40);swap(time,it.time,80);swap(place,it.place,120)}
+    }
+
+    /* strip layout */
+    function measure(){
+      var vw=stage.clientWidth;
+      vis=vw>=1000?Math.min(maxVis,7):5;
+      cw=Math.min(150,(vw-32-4*(vis-1))/vis);
+      ah=cw*190/150;
+      stage.style.setProperty('--cw',cw+'px');
+      stage.style.setProperty('--ch',(cw/1.5)+'px');
+      stage.style.setProperty('--ah',ah+'px');
+    }
+    function position(){
+      var half=Math.floor(Math.min(vis,N)/2);
+      cards.forEach(function(c,i){
+        var rel=(((i-active)%N)+N)%N;if(rel>N/2)rel-=N;
+        var old=rels[i],jump=old!=null&&Math.abs(rel-old)>N/2,show=Math.abs(rel)<=half;
+        if(jump)c.classList.add('jump');            /* a card wrapping round fades in at the far end */
+        c.style.setProperty('--rel',rel);
+        c.style.opacity=show?'1':'0';
+        c.style.pointerEvents=show?'':'none';
+        c.tabIndex=show?0:-1;
+        c.classList.toggle('active',i===active);
+        if(i===active)c.setAttribute('aria-current','true');else c.removeAttribute('aria-current');
+        if(jump){void c.offsetWidth;c.classList.remove('jump')}
+        rels[i]=rel;
+      });
+    }
+
+    /* the new image opens out of the middle card to fill the screen */
+    function reveal(){
+      var older=[].slice.call(bg.children),L=layer(active);
+      function clean(){older.forEach(function(n){if(n.parentNode===bg)bg.removeChild(n)})}
+      if(reduce){clean();return}
+      var sr=stage.getBoundingClientRect(),st=strip.getBoundingClientRect();
+      var T=st.top-sr.top,Lf=st.left-sr.left-cw/2,R=sr.width-(Lf+cw),B=sr.height-(T+ah);
+      var from='inset('+T+'px '+R+'px '+B+'px '+Lf+'px round 4px)',to='inset(0px 0px 0px 0px round 0px)';
+      L.style.clipPath=from;
+      var a=L.animate([{clipPath:from},{clipPath:to}],{duration:speed,easing:ease,fill:'both'});
+      a.onfinish=function(){L.style.clipPath='none';a.cancel();clean()};
+      var im=L.querySelector('img');
+      if(im)im.animate([{transform:'scale(1.3)'},{transform:'scale(1)'}],{duration:speed*1.3,easing:ease,fill:'both'});
+      older.forEach(function(n){n.animate([{filter:'brightness(1)'},{filter:'brightness(.6)'}],{duration:speed,easing:ease,fill:'both'})});
+    }
+
+    function go(t){
+      t=((t%N)+N)%N;
+      if(t===active||N<2)return;
+      if(busy){pending=t;return}
+      busy=true;active=t;
+      position();reveal();setText(false);
+      setTimeout(function(){busy=false;if(pending!=null){var p=pending;pending=null;go(p)}},speed+60);
+    }
+
+    /* controls: arrows, swipe, optional autoplay */
+    document.addEventListener('keydown',function(e){
+      if(e.key==='ArrowRight')go(active+1);else if(e.key==='ArrowLeft')go(active-1);
+    });
+    var sx=0,sy=0;
+    stage.addEventListener('pointerdown',function(e){sx=e.clientX;sy=e.clientY});
+    stage.addEventListener('pointerup',function(e){
+      var dx=e.clientX-sx,dy=e.clientY-sy;
+      if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy))go(active+(dx<0?1:-1));
+    });
+    if(o.autoplay){
+      var hover=false;
+      strip.addEventListener('pointerenter',function(){hover=true});
+      strip.addEventListener('pointerleave',function(){hover=false});
+      setInterval(function(){if(!hover&&!document.hidden)go(active+1)},o.autoplay);
+    }
+    addEventListener('resize',function(){measure();position()});
+
+    /* first paint: no animation */
+    measure();layer(active);setText(true);position();
+    requestAnimationFrame(function(){requestAnimationFrame(function(){stage.classList.remove('cf-init')})});
+  }
+  return {create:create};
+})();
+
+/* demo: random photos from picsum (replace with your own URLs) */
+var pic=function(s){return 'https://picsum.photos/seed/'+s+'/1600/1000'};
+var tn=function(s){return 'https://picsum.photos/seed/'+s+'/450/600'};
+CineFlow.create(document.getElementById('mount'),[
+  {title:'Quiet Engines',by:'By Room Tone',date:'Fri May 09',time:'10-2 AM',place:'Montr\u00e9al',image:pic('cf-1'),thumb:tn('cf-1'),color:'#4a2f45'},
+  {title:'Low Tide Signals',by:'By North Room',date:'Fri Apr 18',time:'10-2 AM',place:'Lisbon',image:pic('cf-2'),thumb:tn('cf-2'),color:'#7c80a8'},
+  {title:'Soft Static',by:'By Field Unit',date:'Thu Apr 24',time:'11-3 AM',place:'Seoul',image:pic('cf-3'),thumb:tn('cf-3'),color:'#c9b800'},
+  {title:'Paper Weather',by:'By Studio Ash',date:'Sat May 17',time:'12-4 PM',place:'Oslo',image:pic('cf-4'),thumb:tn('cf-4'),color:'#6e8fa6'},
+  {title:'Night Index',by:'By Late Shift',date:'Fri May 23',time:'9-1 AM',place:'Berlin',image:pic('cf-5'),thumb:tn('cf-5'),color:'#1d2a5c'},
+  {title:'Slow Orbit',by:'By Loop House',date:'Sun Jun 01',time:'2-6 PM',place:'Tokyo',image:pic('cf-6'),thumb:tn('cf-6'),color:'#a24a2a'},
+  {title:'Warm Frequency',by:'By Salt Room',date:'Thu Jun 05',time:'6-10 PM',place:'Mexico City',image:pic('cf-7'),thumb:tn('cf-7'),color:'#b8623a'}
+],{speed:1100,ease:'expo'});
+</script>
+</body>
+</html>

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arc Gallery Component</title>
+
+<!-- demo page styles (not part of the component) -->
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;display:grid;align-items:center;background:#fff;font-family:system-ui,sans-serif}
+</style>
+
+<!-- ============ START COPY: CSS ============ -->
+<style>
+  .arc{
+    --arc-bg:#fff;
+    --arc-card-w:clamp(150px,22vw,300px);   /* card width (height follows 3:4) */
+    --arc-edge-start:113;                   /* where the blur begins (% of the ellipse radius; lower = wider blur zone) */
+    --arc-edge-end:122;                     /* where the blur reaches full strength (the outer edge) */
+    --arc-ring-rx:50%;                      /* ellipse width */
+    --arc-ring-ry:300%;                     /* ellipse height (bigger = flatter curve) */
+    --arc-ring-cy:260%;                     /* ellipse centre sits BELOW the gallery, so the blur zone is
+                                               widest at the top of the cards and narrows toward the bottom */
+    --arc-edge-blur:64px;                   /* blur at the very outer edge (max) */
+    --arc-edge-sat:2.2;                     /* colour boost inside the blur */
+    --arc-edge-fade:0;                      /* 0 = no white wash, 1 = fades fully to bg */
+    position:relative;width:100%;height:clamp(420px,56vw,680px);overflow:hidden;
+    background:var(--arc-bg);cursor:grab;user-select:none;-webkit-user-select:none;touch-action:pan-y;
+  }
+  /* edge size presets: data-edge="sm" (default) or data-edge="lg" */
+  .arc[data-edge="sm"]{--arc-edge-start:113;--arc-edge-blur:40px}
+  .arc[data-edge="lg"]{--arc-edge-start:104;--arc-edge-blur:64px}
+  .arc.is-dragging{cursor:grabbing}
+  .arc:focus-visible{outline:2px solid #111;outline-offset:-4px}
+
+  .arc__card{
+    position:absolute;left:0;top:0;width:var(--arc-card-w);aspect-ratio:3/4;margin:0;
+    border-radius:6px;overflow:hidden;background:#e5e5e5;
+    box-shadow:0 10px 30px rgba(0,0,0,.12);
+    will-change:transform,filter,opacity;
+  }
+  .arc__card img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none}
+
+  /* progressive blur on the left and right edges.
+     JS adds several stacked layers per side; each layer blurs more than the
+     one before it and is masked to a narrower band closer to the edge, so the
+     blur ramps up smoothly from 0 to full strength. */
+  .arc__edge{position:absolute;inset:0;z-index:2000;pointer-events:none}
+  .arc__edge i{position:absolute;inset:0;display:block}
+  /* optional soft wash so the very edge melts into the background */
+  .arc__edge::after{
+    content:"";position:absolute;inset:0;opacity:var(--arc-edge-fade);
+    background:radial-gradient(ellipse var(--arc-ring-rx) var(--arc-ring-ry) at 50% var(--arc-ring-cy),transparent 90%,var(--arc-bg) 125%);
+  }
+</style>
+<!-- ============ END COPY: CSS ============ -->
+</head>
+<body>
+
+<!-- ============ START COPY: HTML ============ -->
+<!--
+  Drag, swipe, or use the left / right arrow keys to spin.
+  data-speed = auto-rotate speed in cards per second (0 turns it off).
+  Use 8 or more cards so the wheel never shows a gap.
+  Images: set each <img src>. If a file is missing, a 300 x 300 placeholder shows instead.
+-->
+<div class="arc" data-speed="0.25" data-edge="sm" tabindex="0" role="region" aria-label="Image gallery">
+  <figure class="arc__card"><img src="https://picsum.photos/seed/arc-1/600/800"  alt="" draggable="false"></figure>
+  <figure class="arc__card"><img src="https://picsum.photos/seed/arc-2/600/800"  alt="" draggable="false"></figure>
+  <figure class="arc__card"><img src="https://picsum.photos/seed/arc-3/600/800"  alt="" draggable="false"></figure>
+  <figure class="arc__card"><img src="https://picsum.photos/seed/arc-4/600/800"  alt="" draggable="false"></figure>
+  <figure class="arc__card"><img src="https://picsum.photos/seed/arc-5/600/800"  alt="" draggable="false"></figure>
+  <figure class="arc__card"><img src="https://picsum.photos/seed/arc-6/600/800"  alt="" draggable="false"></figure>
+  <figure class="arc__card"><img src="https://picsum.photos/seed/arc-7/600/800"  alt="" draggable="false"></figure>
+  <figure class="arc__card"><img src="https://picsum.photos/seed/arc-8/600/800"  alt="" draggable="false"></figure>
+  <figure class="arc__card"><img src="https://picsum.photos/seed/arc-9/600/800"  alt="" draggable="false"></figure>
+  <figure class="arc__card"><img src="https://picsum.photos/seed/arc-10/600/800" alt="" draggable="false"></figure>
+</div>
+<!-- ============ END COPY: HTML ============ -->
+
+<!-- ============ START COPY: JS ============ -->
+<script>
+(() => {
+  /* 300 x 300 placeholder, shown when an image file is missing */
+  const FALLBACK = "data:image/svg+xml," +
+    "%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300' viewBox='0 0 300 300'%3E" +
+    "%3Crect width='300' height='300' fill='%23e5e5e5'/%3E" +
+    "%3Ctext x='150' y='158' text-anchor='middle' font-family='Arial,sans-serif' font-size='22' fill='%23999'%3E300 x 300%3C/text%3E%3C/svg%3E";
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  document.querySelectorAll('.arc').forEach(init);
+
+  function init(arc) {
+    const cards = [...arc.querySelectorAll('.arc__card')];
+    const N = cards.length;
+    if (!N) return;
+
+    const SPEED = reduce.matches ? 0 : parseFloat(arc.dataset.speed || '0');
+    const IDLE  = 1500;                 // ms of no input before auto-rotate resumes
+    const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+
+    /* progressive edge blur: stacked backdrop-blur layers, each stronger and
+       masked to a narrower band closer to the outer edge */
+    const LAYERS = 6;
+    const maxBlur = parseFloat(getComputedStyle(arc).getPropertyValue('--arc-edge-blur')) || 48;
+    /* the blur zone is everything OUTSIDE an ellipse, so its inner boundary
+       curves like the wheel instead of being a straight vertical line */
+    function makeEdge() {
+      const cs = getComputedStyle(arc);
+      const v = (name, d) => (cs.getPropertyValue(name).trim() || d);
+      const start = parseFloat(v('--arc-edge-start', '80'));
+      const shape = `ellipse ${v('--arc-ring-rx', '50%')} ${v('--arc-ring-ry', '90%')} at 50% ${v('--arc-ring-cy', '48%')}`;
+      const end = parseFloat(v('--arc-edge-end', '122')); // radius (%) where blur reaches full strength
+      const s = (end - start) / (LAYERS + 1);
+      const wrap = document.createElement('div');
+      wrap.className = 'arc__edge';
+      wrap.setAttribute('aria-hidden', 'true');
+      for (let k = 0; k < LAYERS; k++) {
+        const blur = (maxBlur * Math.pow(2, k - (LAYERS - 1))).toFixed(2);   // ... 16, 32, 64
+        const p = n => (start + n * s).toFixed(2) + '%';
+        const mask = k === LAYERS - 1
+          ? `radial-gradient(${shape},transparent ${p(k)},#000 ${p(k + 1)})`
+          : `radial-gradient(${shape},transparent ${p(k)},#000 ${p(k + 1)},#000 ${p(k + 2)},transparent ${p(k + 3)})`;
+        const layer = document.createElement('i');
+        const f = `blur(${blur}px) saturate(var(--arc-edge-sat,1.5))`;
+        layer.style.cssText =
+          `-webkit-backdrop-filter:${f};backdrop-filter:${f};-webkit-mask-image:${mask};mask-image:${mask}`;
+        wrap.appendChild(layer);
+      }
+      arc.appendChild(wrap);
+    }
+    makeEdge();
+
+    /* image fallback */
+    arc.querySelectorAll('img').forEach(img => {
+      const swap = () => { if (!img.dataset.fallback) { img.dataset.fallback = '1'; img.src = FALLBACK; } };
+      if (img.complete && img.naturalWidth === 0) swap();
+      img.addEventListener('error', swap);
+    });
+
+    /* geometry */
+    let W, H, cw, ch, R, STEP, SPACING;
+    function measure() {
+      W = arc.clientWidth;  H = arc.clientHeight;
+      cw = cards[0].offsetWidth; ch = cards[0].offsetHeight;
+      R = W * 0.7;                               // radius of the wheel
+      SPACING = cw * 1.1;                        // distance between neighbouring cards
+      STEP = SPACING / R;                        // angle between neighbours (radians)
+    }
+
+    /* state: position measured in cards */
+    let cur = 0, target = 0, dragging = false, lastInput = 0, startX = 0, startT = 0;
+
+    function render() {
+      cards.forEach((card, i) => {
+        let rel = (((i - cur) % N) + N) % N;     // wrap into -N/2 .. N/2
+        if (rel > N / 2) rel -= N;
+        const a   = rel * STEP;
+        const deg = a * 180 / Math.PI;
+        const abs = Math.abs(deg);
+
+        const x = W / 2 + R * Math.sin(a) - cw / 2;
+        const y = H * 0.48 + R * (1 - Math.cos(a)) - ch / 2;
+        const op   = clamp(1 - (abs - 70) / 15, 0, 1);   // hide cards far around the back
+
+        card.style.transform  = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotate(${deg.toFixed(2)}deg)`;
+        card.style.opacity    = op.toFixed(3);
+        card.style.zIndex     = Math.round(1000 - abs);
+        card.style.visibility = op === 0 ? 'hidden' : 'visible';
+      });
+    }
+
+    let last = performance.now();
+    function frame(now) {
+      const dt = Math.min((now - last) / 1000, 0.05); last = now;
+      if (SPEED && !dragging && now - lastInput > IDLE) target += SPEED * dt;
+      cur += (target - cur) * (1 - Math.exp(-dt * 6));
+      render();
+      requestAnimationFrame(frame);
+    }
+
+    /* drag / swipe */
+    arc.addEventListener('pointerdown', e => {
+      dragging = true; startX = e.clientX; startT = target; lastInput = performance.now();
+      arc.classList.add('is-dragging');
+      arc.setPointerCapture(e.pointerId);
+    });
+    arc.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      target = startT - (e.clientX - startX) / SPACING;
+      lastInput = performance.now();
+    });
+    const end = () => {
+      if (!dragging) return;
+      dragging = false; arc.classList.remove('is-dragging');
+      target = Math.round(target);               // snap to the nearest card
+      lastInput = performance.now();
+    };
+    arc.addEventListener('pointerup', end);
+    arc.addEventListener('pointercancel', end);
+
+    /* horizontal trackpad scroll (vertical scroll still moves the page) */
+    arc.addEventListener('wheel', e => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      target += e.deltaX / 300; lastInput = performance.now();
+    }, { passive: false });
+
+    /* keyboard */
+    arc.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight') { target = Math.round(target) + 1; lastInput = performance.now(); e.preventDefault(); }
+      if (e.key === 'ArrowLeft')  { target = Math.round(target) - 1; lastInput = performance.now(); e.preventDefault(); }
+    });
+
+    addEventListener('resize', measure);
+    measure();
+    requestAnimationFrame(frame);
+  }
+})();
+</script>
+<!-- ============ END COPY: JS ============ -->
+
+</body>
+</html>

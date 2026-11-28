@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Depth Carousel Component</title>
+
+<!-- demo page styles (not part of the component) -->
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden}
+  body{background:#ececec;font-family:system-ui,sans-serif}
+</style>
+
+<!-- ============ START COPY: CSS ============ -->
+<style>
+  .depth{
+    --depth-bg:#ececec;
+    --depth-card-w:clamp(130px,17vw,250px);   /* card width (height follows 3:4) */
+    --depth-radius:8px;
+    --depth-h:100vh;                          /* component height: fills the screen by default, set e.g. 640px for a fixed block */
+    position:relative;width:100%;height:var(--depth-h);overflow:hidden;
+    background:radial-gradient(120% 120% at 70% 20%,#f6f6f6 0%,var(--depth-bg) 60%,#e4e4e4 100%);
+    cursor:grab;user-select:none;-webkit-user-select:none;touch-action:pan-y;
+  }
+  @supports (height:100dvh){.depth{--depth-h:100dvh}}   /* mobile: ignore the collapsing address bar */
+  .depth.is-dragging{cursor:grabbing}
+  .depth:focus-visible{outline:2px solid #111;outline-offset:-4px}
+
+  .depth__card{
+    position:absolute;left:50%;top:50%;width:var(--depth-card-w);aspect-ratio:3/4;margin:0;
+    border-radius:var(--depth-radius);overflow:hidden;background:#d9d9d9;
+    box-shadow:0 18px 40px rgba(0,0,0,.16);
+    will-change:transform,opacity;backface-visibility:hidden;
+  }
+  .depth__card img,.depth__card video{
+    width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none;
+  }
+
+  /* diagonal direction switch (top centre) */
+  .depth__toggle{
+    position:absolute;top:26px;left:50%;transform:translateX(-50%);z-index:5000;
+    display:flex;gap:4px;padding:4px;border-radius:999px;background:#fff;
+    box-shadow:0 4px 16px rgba(0,0,0,.12);cursor:default;
+  }
+  .depth__toggle button{
+    all:unset;box-sizing:border-box;width:36px;height:30px;border-radius:999px;cursor:pointer;
+    display:grid;place-items:center;color:#777;transition:background .25s,color .25s;
+  }
+  .depth__toggle button:focus-visible{outline:2px solid #111;outline-offset:1px}
+  .depth__toggle button[aria-pressed="true"]{background:#111;color:#fff}
+  .depth__toggle svg{width:14px;height:14px;display:block}
+
+  /* full-screen media viewer */
+  .depth-viewer{
+    position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;
+    background:rgba(10,10,10,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  }
+  .depth-viewer.is-open{display:flex}
+  .depth-viewer__media{max-width:min(92vw,900px);max-height:88vh;border-radius:10px;box-shadow:0 30px 80px rgba(0,0,0,.5);display:block}
+  .depth-viewer button{
+    all:unset;position:absolute;width:44px;height:44px;border-radius:50%;cursor:pointer;
+    display:grid;place-items:center;background:rgba(255,255,255,.14);color:#fff;font:400 22px/1 system-ui,sans-serif;
+  }
+  .depth-viewer button:hover{background:rgba(255,255,255,.26)}
+  .depth-viewer button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .depth-viewer__close{top:20px;right:20px}
+  .depth-viewer__prev{left:20px;top:50%;margin-top:-22px}
+  .depth-viewer__next{right:20px;top:50%;margin-top:-22px}
+</style>
+<!-- ============ END COPY: CSS ============ -->
+</head>
+<body>
+
+<!-- ============ START COPY: HTML ============ -->
+<!--
+  Drag, swipe, scroll sideways, or use the left / right arrow keys to move along the path.
+  Click a card to open it in the viewer (Esc closes, arrows go next / previous).
+  data-speed  = auto-flow speed in cards per second (0 turns it off).
+  data-tilt   = how far each card is turned toward the viewer, in degrees.
+  data-grow   = how much bigger each card is than the one behind it (1.22 default; higher = faster growth, fewer cards on screen).
+  data-dir    = "down" (cards travel to the bottom right) or "up" (to the top right).
+  Use 14 or more cards so the path never shows a gap.
+  Each card can hold an <img> or a <video muted loop playsinline autoplay>.
+-->
+<div class="depth" data-speed="0.3" data-tilt="20" data-dir="down" tabindex="0" role="region" aria-label="Media carousel">
+  <figure class="depth__card"><img src="https://picsum.photos/seed/depth-1/600/800"  alt="" draggable="false"></figure>
+  <figure class="depth__card"><img src="https://picsum.photos/seed/depth-2/600/800"  alt="" draggable="false"></figure>
+  <figure class="depth__card"><img src="https://picsum.photos/seed/depth-3/600/800"  alt="" draggable="false"></figure>
+  <figure class="depth__card"><img src="https://picsum.photos/seed/depth-4/600/800"  alt="" draggable="false"></figure>
+  <figure class="depth__card"><img src="https://picsum.photos/seed/depth-5/600/800"  alt="" draggable="false"></figure>
+  <figure class="depth__card"><img src="https://picsum.photos/seed/depth-6/600/800"  alt="" draggable="false"></figure>
+  <figure class="depth__card"><img src="https://picsum.photos/seed/depth-7/600/800"  alt="" draggable="false"></figure>
+  <figure class="depth__card"><img src="https://picsum.photos/seed/depth-8/600/800"  alt="" draggable="false"></figure>
+  <figure class="depth__card"><img src="https://picsum.photos/seed/depth-9/600/800"  alt="" draggable="false"></figure>
+  <figure class="depth__card"><img src="https://picsum.photos/seed/depth-10/600/800" alt="" draggable="false"></figure>
+  <figure class="depth__card"><img src="https://picsum.photos/seed/depth-11/600/800" alt="" draggable="false"></figure>
+  <figure class="depth__card"><img src="https://picsum.photos/seed/depth-12/600/800" alt="" draggable="false"></figure>
+  <figure class="depth__card"><img src="https://picsum.photos/seed/depth-13/600/800" alt="" draggable="false"></figure>
+  <figure class="depth__card"><img src="https://picsum.photos/seed/depth-14/600/800" alt="" draggable="false"></figure>
+  <figure class="depth__card"><img src="https://picsum.photos/seed/depth-15/600/800" alt="" draggable="false"></figure>
+  <figure class="depth__card"><img src="https://picsum.photos/seed/depth-16/600/800" alt="" draggable="false"></figure>
+  <figure class="depth__card"><img src="https://picsum.photos/seed/depth-17/600/800" alt="" draggable="false"></figure>
+  <figure class="depth__card"><img src="https://picsum.photos/seed/depth-18/600/800" alt="" draggable="false"></figure>
+</div>
+<!-- ============ END COPY: HTML ============ -->
+
+<!-- ============ START COPY: JS ============ -->
+<script>
+(() => {
+  /* placeholder shown when an image file is missing */
+  const FALLBACK = "data:image/svg+xml," +
+    "%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='400' viewBox='0 0 300 400'%3E" +
+    "%3Crect width='300' height='400' fill='%23e5e5e5'/%3E" +
+    "%3Ctext x='150' y='208' text-anchor='middle' font-family='Arial,sans-serif' font-size='22' fill='%23999'%3E300 x 400%3C/text%3E%3C/svg%3E";
+
+  const ICON_UP   = '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11L11 3M5 3h6v6"/></svg>';
+  const ICON_DOWN = '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l8 8M11 5v6H5"/></svg>';
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  document.querySelectorAll('.depth').forEach(init);
+
+  function init(root) {
+    const cards = [...root.querySelectorAll('.depth__card')];
+    const N = cards.length;
+    if (!N) return;
+
+    const SPEED = reduce.matches ? 0 : parseFloat(root.dataset.speed || '0');
+    const TILT  = parseFloat(root.dataset.tilt || '24');
+    const IDLE  = 1500;                           // ms of no input before auto-flow resumes
+    const AHEAD = 3.4;                           // cards keep flowing this far past the focus point (fully off the screen) before they wrap round
+    const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+
+    /* image fallback */
+    root.querySelectorAll('img').forEach(img => {
+      const swap = () => { if (!img.dataset.fallback) { img.dataset.fallback = '1'; img.src = FALLBACK; } };
+      if (img.complete && img.naturalWidth === 0) swap();
+      img.addEventListener('error', swap);
+    });
+
+    /* ---------- direction switch ---------- */
+    let orient = root.dataset.dir === 'up' ? -1 : 1;       // current (animated) value
+    let orientT = orient;                                    // where it is heading
+    const toggle = document.createElement('div');
+    toggle.className = 'depth__toggle';
+    toggle.innerHTML =
+      `<button type="button" aria-label="Cards travel to the top right">${ICON_UP}</button>` +
+      `<button type="button" aria-label="Cards travel to the bottom right">${ICON_DOWN}</button>`;
+    const [btnUp, btnDown] = toggle.querySelectorAll('button');
+    const syncToggle = () => {
+      btnUp.setAttribute('aria-pressed', orientT < 0);
+      btnDown.setAttribute('aria-pressed', orientT > 0);
+    };
+    btnUp.addEventListener('click',   () => { orientT = -1; syncToggle(); });
+    btnDown.addEventListener('click', () => { orientT =  1; syncToggle(); });
+    ['pointerdown','pointerup','click','keydown'].forEach(t => toggle.addEventListener(t, e => e.stopPropagation()));
+    syncToggle();
+    root.appendChild(toggle);
+
+    /* ---------- media viewer ---------- */
+    const viewer = document.createElement('div');
+    viewer.className = 'depth-viewer';
+    viewer.setAttribute('role', 'dialog');
+    viewer.setAttribute('aria-modal', 'true');
+    viewer.innerHTML =
+      '<button type="button" class="depth-viewer__close" aria-label="Close">&#x2715;</button>' +
+      '<button type="button" class="depth-viewer__prev" aria-label="Previous">&#x2039;</button>' +
+      '<button type="button" class="depth-viewer__next" aria-label="Next">&#x203A;</button>';
+    document.body.appendChild(viewer);
+    let openIndex = -1, shown = null;
+
+    function show(i) {
+      openIndex = ((i % N) + N) % N;
+      const src = cards[openIndex].querySelector('video, img');
+      if (shown) shown.remove();
+      if (src.tagName === 'VIDEO') {
+        shown = document.createElement('video');
+        shown.src = src.currentSrc || src.src;
+        shown.controls = true; shown.autoplay = true; shown.loop = true; shown.playsInline = true;
+      } else {
+        shown = document.createElement('img');
+        shown.src = src.currentSrc || src.src;
+        shown.alt = src.alt || '';
+      }
+      shown.className = 'depth-viewer__media';
+      viewer.appendChild(shown);
+      viewer.classList.add('is-open');
+    }
+    function hide() {
+      viewer.classList.remove('is-open');
+      if (shown) { shown.remove(); shown = null; }
+      openIndex = -1;
+      root.focus({ preventScroll: true });
+    }
+    viewer.querySelector('.depth-viewer__close').addEventListener('click', hide);
+    viewer.querySelector('.depth-viewer__prev').addEventListener('click', e => { e.stopPropagation(); show(openIndex - 1); });
+    viewer.querySelector('.depth-viewer__next').addEventListener('click', e => { e.stopPropagation(); show(openIndex + 1); });
+    viewer.addEventListener('click', e => { if (e.target === viewer) hide(); });
+    addEventListener('keydown', e => {
+      if (openIndex < 0) return;
+      if (e.key === 'Escape')     hide();
+      if (e.key === 'ArrowRight') show(openIndex + 1);
+      if (e.key === 'ArrowLeft')  show(openIndex - 1);
+    });
+
+    /* ---------- geometry ---------- */
+    /* The path is a straight line from a vanishing point V (top corner) toward the viewer.
+           distance from V   u = GROW ^ rel      (cards bunch up at the far end, spread out up close)
+           card size         s = u ^ SIZE        (shrinks slower than the spacing, like real depth)
+       Each card is also turned by TILT with a camera distance P0 / s, so near cards show
+       strong 3D perspective (one edge much taller) and far cards look almost flat. */
+    const GROW = parseFloat(root.dataset.grow || '1.22');
+    const SIZE = 0.5;
+    let W, H, VX, VY, DXv, DYv, SPACING, P0;
+    function measure() {
+      W = root.clientWidth; H = root.clientHeight;
+      P0 = cards[0].offsetWidth * 4.1;                           // camera distance for a size-1 card (bigger = gentler taper)
+      VX = W * 0.02;  VY = H * 0.05;                             // vanishing point (far end of the path)
+      DXv = W * 0.80; DYv = H * 0.64;                            // where a scale-1 card sits, measured from V
+      SPACING = W * 0.14;                                        // drag distance that moves one card
+    }
+
+    /* ---------- state: position measured in cards ---------- */
+    let cur = 0, target = 0, dragging = false, lastInput = 0, startX = 0, startT = 0, moved = 0, downCard = null;
+
+    function render() {
+      cards.forEach((card, i) => {
+        /* rel = how far along the path: 0 = focus point, + = toward the viewer, - = far away */
+        let rel = (((i - cur - AHEAD) % N) + N) % N + AHEAD - N;   // wraps into [AHEAD - N, AHEAD)
+
+        const u  = Math.pow(GROW, rel);                           // distance along the path, measured from the vanishing point
+        const s  = Math.pow(u, SIZE);                             // card size: shrinks more slowly than the spacing, like the reference
+        let px = VX + DXv * u;                                    // screen position of the card centre
+        const py = VY + DYv * u;
+        px = W / 2 + orient * (px - W / 2);                       // orient = +1: path runs to the bottom right, -1: mirrored
+
+        /* no blur and no fade up close: cards simply keep flowing off the edge of the screen.
+           Only the far end (specks at the vanishing point) eases in so nothing pops. */
+        const op = clamp((rel - (AHEAD - N)) / 2, 0, 1);
+
+        card.style.transform =
+          `translate(-50%,-50%) translate(${(px - W / 2).toFixed(1)}px,${(py - H / 2).toFixed(1)}px) scale(${s.toFixed(4)}) ` +
+          `perspective(${(P0 / s).toFixed(0)}px) rotateY(${(-TILT * orient).toFixed(1)}deg)`;
+        card.style.opacity    = op.toFixed(3);
+        card.style.zIndex     = Math.round(1000 + rel * 20);
+        card.style.visibility = op === 0 ? 'hidden' : 'visible';
+      });
+    }
+
+    let last = performance.now();
+    function frame(now) {
+      const dt = Math.min((now - last) / 1000, 0.05); last = now;
+      if (SPEED && !dragging && openIndex < 0 && now - lastInput > IDLE) target -= SPEED * dt * orientT;   // flow along the arrow's direction
+      cur    += (target - cur) * (1 - Math.exp(-dt * 6));
+      orient += (orientT - orient) * (1 - Math.exp(-dt * 7));
+      render();
+      requestAnimationFrame(frame);
+    }
+
+    /* ---------- drag / swipe / click ---------- */
+    root.addEventListener('pointerdown', e => {
+      dragging = true; moved = 0; startX = e.clientX; startT = target; lastInput = performance.now();
+      downCard = e.target.closest ? e.target.closest('.depth__card') : null;
+      root.classList.add('is-dragging');
+      root.setPointerCapture(e.pointerId);
+    });
+    root.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      moved = Math.max(moved, Math.abs(e.clientX - startX));
+      target = startT - orientT * (e.clientX - startX) / SPACING;
+      lastInput = performance.now();
+    });
+    const end = e => {
+      if (!dragging) return;
+      dragging = false; root.classList.remove('is-dragging');
+      if (e.type === 'pointerup' && moved < 6 && downCard) {
+        target = startT;
+        show(cards.indexOf(downCard));                           // a tap opens the viewer
+      } else {
+        target = Math.round(target);                             // snap to the nearest card
+      }
+      lastInput = performance.now();
+    };
+    root.addEventListener('pointerup', end);
+    root.addEventListener('pointercancel', end);
+
+    /* horizontal trackpad scroll (vertical scroll still moves the page) */
+    root.addEventListener('wheel', e => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      target -= orientT * e.deltaX / 300; lastInput = performance.now();
+    }, { passive: false });
+
+    /* keyboard */
+    root.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight') { target = Math.round(target) - orientT; lastInput = performance.now(); e.preventDefault(); }
+      if (e.key === 'ArrowLeft')  { target = Math.round(target) + orientT; lastInput = performance.now(); e.preventDefault(); }
+    });
+
+    addEventListener('resize', measure);
+    measure();
+    requestAnimationFrame(frame);
+  }
+})();
+</script>
+<!-- ============ END COPY: JS ============ -->
+
+</body>
+</html>
