@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>47-tpl-gallery-hall</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600&display=swap" rel="stylesheet">
+
+<!-- demo page styles (not part of the component) -->
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#222}
+</style>
+
+<!-- ============ START COPY: CSS ============ -->
+<style>
+  .gh{
+    position:relative;height:100vh;height:100svh;min-height:520px;overflow:hidden;
+    background:#222;color:#fff;font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+    cursor:default;user-select:none;-webkit-user-select:none;touch-action:none;
+  }
+  .gh:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+  .gh::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.45) 100%)}
+
+  /* 3D scene (JS builds the hallway) */
+  .gh__stage{position:absolute;inset:0;perspective:1000px}
+  .gh__world{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;will-change:transform}
+  .gh__p{position:absolute;left:50%;top:50%}
+  .gh__wall--l{background:linear-gradient(to right,#3f3f3f,#2c2c2c)}
+  .gh__wall--r{background:linear-gradient(to left,#3f3f3f,#2c2c2c)}
+  .gh__floor{background:linear-gradient(to bottom,#141414,#2a2a2a)}
+  .gh__ceil{background:linear-gradient(to bottom,#2e2e2e,#1d1d1d)}
+  .gh__end{background:#1c1c1c}
+  .gh__lamp{background:radial-gradient(ellipse,#fff 20%,rgba(255,255,255,0) 70%)}
+  .gh__pool{background:radial-gradient(ellipse at 35% 50%,rgba(255,247,228,.9),rgba(255,247,228,.4) 42%,transparent 72%)}
+
+  /* artworks */
+  .gh__art{
+    position:absolute;left:50%;top:50%;width:288px;height:368px;margin:-184px 0 0 -144px;padding:14px;
+    background:#000;box-shadow:0 0 50px rgba(0,0,0,.55);cursor:pointer;transition:filter .3s;
+  }
+  .gh__art:not(.gh__refl):hover{filter:brightness(1.12)}
+  .gh__art:focus-visible{outline:3px solid #fff;outline-offset:4px}
+  .gh__art img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none}
+  .gh__label{
+    position:absolute;left:-40px;right:-40px;top:calc(100% + 18px);text-align:center;
+    font-size:15px;font-weight:500;line-height:1.2;color:#eee;white-space:nowrap;
+    opacity:0;transition:opacity .4s;pointer-events:none;
+  }
+  .gh.labels-on .gh__label{opacity:1}
+  .gh__refl{
+    pointer-events:none;opacity:.26;box-shadow:none;
+    -webkit-mask-image:linear-gradient(to top,#000,transparent 75%);mask-image:linear-gradient(to top,#000,transparent 75%);
+  }
+
+  /* controls */
+  .gh__ui{position:absolute;top:16px;left:50%;transform:translateX(-50%);z-index:5}
+  .gh__toggle{display:flex;gap:2px;padding:4px;border-radius:999px;background:rgba(28,28,28,.92);border:1px solid rgba(255,255,255,.12)}
+  .gh__toggle button{
+    padding:9px 18px;border:0;border-radius:999px;background:none;color:#b9b9b9;cursor:pointer;
+    font:600 14px/1 "Inter",system-ui,sans-serif;white-space:nowrap;transition:background .2s,color .2s;
+  }
+  .gh__toggle button.is-on{background:#efefef;color:#111}
+  .gh__toggle button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .gh__hint{
+    position:absolute;bottom:22px;left:50%;transform:translateX(-50%);z-index:5;pointer-events:none;
+    padding:9px 16px;border-radius:999px;background:rgba(28,28,28,.92);
+    font:500 14px/1 "Inter",system-ui,sans-serif;color:#ddd;white-space:nowrap;
+  }
+</style>
+<!-- ============ END COPY: CSS ============ -->
+</head>
+<body>
+
+<!-- ============ START COPY: HTML ============ -->
+<!--
+  Just list your artworks. The hallway is built for you.
+  Artworks alternate between the left and right walls. data-wall="left|right" forces a side.
+  data-title is the label shown under each artwork.
+  Walk: scroll the wheel, drag up / down, or use the up / down arrow keys.
+  Click an artwork to step closer. Click anywhere else, press Esc, or use the left / right keys to move on.
+  If an image file is missing, a 300 x 300 placeholder shows instead.
+-->
+<section class="gh" data-labels="on" tabindex="0" aria-label="3D gallery">
+  <figure class="gh__art" data-title="Portrait No. 1"><img src="https://picsum.photos/seed/gh-1/520/680" alt="Portrait No. 1"></figure>
+  <figure class="gh__art" data-title="Portrait No. 2"><img src="https://picsum.photos/seed/gh-2/520/680" alt="Portrait No. 2"></figure>
+  <figure class="gh__art" data-title="Portrait No. 3"><img src="https://picsum.photos/seed/gh-3/520/680" alt="Portrait No. 3"></figure>
+  <figure class="gh__art" data-title="Portrait No. 4"><img src="https://picsum.photos/seed/gh-4/520/680" alt="Portrait No. 4"></figure>
+  <figure class="gh__art" data-title="Portrait No. 5"><img src="https://picsum.photos/seed/gh-5/520/680" alt="Portrait No. 5"></figure>
+  <figure class="gh__art" data-title="Portrait No. 6"><img src="https://picsum.photos/seed/gh-6/520/680" alt="Portrait No. 6"></figure>
+  <figure class="gh__art" data-title="Portrait No. 7"><img src="https://picsum.photos/seed/gh-7/520/680" alt="Portrait No. 7"></figure>
+  <figure class="gh__art" data-title="Portrait No. 8"><img src="https://picsum.photos/seed/gh-8/520/680" alt="Portrait No. 8"></figure>
+</section>
+<!-- ============ END COPY: HTML ============ -->
+
+<!-- ============ START COPY: JS ============ -->
+<script>
+(() => {
+  /* 300 x 300 placeholder, shown when an image file is missing */
+  const FALLBACK = "data:image/svg+xml," +
+    "%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300' viewBox='0 0 300 300'%3E" +
+    "%3Crect width='300' height='300' fill='%23e5e5e5'/%3E" +
+    "%3Ctext x='150' y='158' text-anchor='middle' font-family='Arial,sans-serif' font-size='22' fill='%23999'%3E300 x 300%3C/text%3E%3C/svg%3E";
+  const useFallback = img => {
+    if (img.dataset.fallback) return;              // only once, so it can never loop
+    img.dataset.fallback = '1';
+    img.src = FALLBACK;
+  };
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+
+  document.querySelectorAll('.gh').forEach(init);
+
+  function init(root) {
+    const figs = [...root.querySelectorAll('.gh__art')];
+    const N = figs.length;
+    if (!N) return;
+
+    /* ---- hallway size (px in 3D space) ---- */
+    const W = 900, H = 560;            // corridor width + height
+    const S = 900, Z0 = 700;           // distance between artworks, first artwork distance
+    const D = 640;                     // how close the camera stands when you click an artwork
+    const AY = -20;                    // artwork centre height
+    const ZSTART = 400;
+    const rows = Math.ceil(N / 2);
+    const ZEND = -(Z0 + rows * S + 300);
+    const LEN = ZSTART - ZEND, ZC = (ZSTART + ZEND) / 2;
+    const MINZ = ZEND + 900;
+
+    /* ---- build the scene ---- */
+    const el = (tag, cls) => { const e = document.createElement(tag); e.className = cls; return e; };
+    const stage = el('div', 'gh__stage'), world = el('div', 'gh__world');
+    stage.append(world);
+    root.prepend(stage);
+
+    const plane = (cls, w, h, tf) => {
+      const e = el('div', 'gh__p ' + cls);
+      e.style.cssText = `width:${w}px;height:${h}px;margin:${-h / 2}px 0 0 ${-w / 2}px;transform:${tf}`;
+      world.append(e); return e;
+    };
+    plane('gh__wall--l', LEN, H, `translate3d(${-W / 2}px,0,${ZC}px) rotateY(90deg)`);
+    plane('gh__wall--r', LEN, H, `translate3d(${W / 2}px,0,${ZC}px) rotateY(-90deg)`);
+    plane('gh__floor',   W, LEN, `translate3d(0,${H / 2}px,${ZC}px) rotateX(90deg)`);
+    plane('gh__ceil',    W, LEN, `translate3d(0,${-H / 2}px,${ZC}px) rotateX(-90deg)`);
+    plane('gh__end',     W, H,   `translate3d(0,0,${ZEND}px)`);
+    for (let k = 0; k <= rows * 2; k++)
+      plane('gh__lamp', 46, 18, `translate3d(${(k % 2 ? 1 : -1) * 220}px,${-H / 2 + 1}px,${-(Z0 + k * S / 2)}px) rotateX(-90deg)`);
+
+    /* ---- artworks ---- */
+    const count = { left: 0, right: 0 };
+    const arts = figs.map((fig, i) => {
+      const wall = fig.dataset.wall || (i % 2 === 0 ? 'left' : 'right');
+      const left = wall === 'left';
+      const z = -(Z0 + count[wall]++ * S + (left ? 0 : S / 2));
+      const x = left ? -(W / 2 - 3) : (W / 2 - 3);
+      const a = left ? 90 : -90;
+
+      fig.querySelectorAll('img').forEach(img => {
+        if (img.complete && img.naturalWidth === 0) useFallback(img);
+        img.addEventListener('error', () => useFallback(img));
+      });
+
+      /* reflection on the floor */
+      const refl = fig.cloneNode(true);
+      refl.classList.add('gh__refl'); refl.removeAttribute('tabindex'); refl.setAttribute('aria-hidden', 'true');
+      refl.style.transform = `translate3d(${x}px,${H - AY}px,${z}px) rotateY(${a}deg) scaleY(-1)`;
+      refl.querySelectorAll('img').forEach(img => img.addEventListener('error', () => useFallback(img)));
+      world.append(refl);
+
+      /* label, position, light pool */
+      const cap = el('figcaption', 'gh__label'); cap.textContent = fig.dataset.title || '';
+      fig.append(cap);
+      fig.style.transform = `translate3d(${x}px,${AY}px,${z}px) rotateY(${a}deg)`;
+      fig.tabIndex = 0; fig.setAttribute('role', 'button'); fig.setAttribute('aria-label', 'View ' + (fig.dataset.title || 'artwork'));
+      world.append(fig);
+      plane('gh__pool', 340, 300, `translate3d(${left ? -W / 2 + 170 : W / 2 - 170}px,${H / 2 - 1}px,${z}px) rotateX(90deg) rotateZ(${left ? 28 : -28}deg)`);
+
+      return { fig, x, z, left };
+    });
+
+    /* ---- controls ---- */
+    const ui = el('div', 'gh__ui');
+    ui.innerHTML = '<div class="gh__toggle"><button type="button" data-l="off">Labels: Hide</button><button type="button" data-l="on">Labels: Show</button></div>';
+    const hint = el('div', 'gh__hint');
+    root.append(ui, hint);
+    const setLabels = on => {
+      root.classList.toggle('labels-on', on);
+      ui.querySelectorAll('button').forEach(b => b.classList.toggle('is-on', (b.dataset.l === 'on') === on));
+    };
+    setLabels(root.dataset.labels !== 'off');
+    ui.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setLabels(b.dataset.l === 'on'); });
+
+    /* ---- camera ---- */
+    const cam = { x: 0, y: 0, z: 0, th: 0, off: 0, p: 0 };
+    const tgt = { x: 0, y: 0, z: 0, th: 0, off: 0, p: 0 };
+    let focus = -1;
+    const HINT_WALK = 'Click an artwork to step closer', HINT_FOCUS = 'Click anywhere to step back';
+    hint.textContent = HINT_WALK;
+
+    function focusOn(i) {
+      i = (i + N) % N; focus = i;
+      const a = arts[i];
+      tgt.x = a.left ? a.x + D : a.x - D; tgt.y = AY; tgt.z = a.z; tgt.th = a.left ? -90 : 90;
+      arts.forEach((o, j) => o.fig.classList.toggle('is-active', j === i));
+      hint.textContent = HINT_FOCUS;
+    }
+    function unfocus() {
+      if (focus < 0) return;
+      focus = -1; tgt.x = 0; tgt.y = 0; tgt.th = 0; tgt.z = clamp(tgt.z, MINZ, 0);
+      arts.forEach(o => o.fig.classList.remove('is-active'));
+      hint.textContent = HINT_WALK;
+    }
+    const walk = dz => { unfocus(); tgt.z = clamp(tgt.z + dz, MINZ, 0); };
+
+    /* ---- input ---- */
+    let dragging = false, ly = 0, moved = 0;
+    root.addEventListener('pointerdown', e => {
+      if (e.target.closest('.gh__ui')) return;
+      dragging = true; moved = 0; ly = e.clientY;
+    });
+    addEventListener('pointermove', e => {
+      if (dragging) {
+        const dy = e.clientY - ly; ly = e.clientY; moved += Math.abs(dy);
+        if (moved > 6) walk(dy * 3.2);                     // drag up = walk forward
+      }
+      if (!reduce.matches) {                                // look around a little
+        const r = root.getBoundingClientRect();
+        const nx = (e.clientX - r.left) / r.width - 0.5, ny = (e.clientY - r.top) / r.height - 0.5;
+        const k = focus >= 0 ? 0.3 : 1;
+        tgt.off = nx * 7 * k; tgt.p = -ny * 3 * k;
+      }
+    });
+    addEventListener('pointerup', () => { dragging = false; });
+    root.addEventListener('click', e => {
+      if (moved > 6) { moved = 0; return; }
+      if (e.target.closest('.gh__ui')) return;
+      const fig = e.target.closest('.gh__art:not(.gh__refl)');
+      if (fig) focusOn(figs.indexOf(fig)); else unfocus();
+    });
+    if (root.dataset.wheel !== 'off') root.addEventListener('wheel', e => {
+      e.preventDefault(); walk(-e.deltaY * 1.1);           // scroll down = walk forward
+    }, { passive: false });
+    root.addEventListener('keydown', e => {
+      if (e.target.closest('.gh__ui')) return;
+      if (e.key === 'ArrowUp' || e.key === 'w')   { e.preventDefault(); walk(-450); }
+      if (e.key === 'ArrowDown' || e.key === 's') { e.preventDefault(); walk(450); }
+      if (e.key === 'Escape') unfocus();
+      if (e.key === 'Enter' || e.key === ' ') { const f = e.target.closest('.gh__art'); if (f) { e.preventDefault(); focusOn(figs.indexOf(f)); } }
+      if (e.key === 'ArrowRight') { e.preventDefault(); focusOn(focus < 0 ? 0 : focus + 1); }
+      if (e.key === 'ArrowLeft')  { e.preventDefault(); focusOn(focus < 0 ? N - 1 : focus - 1); }
+    });
+
+    /* ---- loop ---- */
+    function measure() {
+      stage.style.perspective = clamp(Math.min(root.clientWidth * 0.9, root.clientHeight * 1.4), 520, 1100) + 'px';
+    }
+    let visible = true, last = performance.now();
+    function frame(now) {
+      requestAnimationFrame(frame);
+      const dt = Math.min((now - last) / 1000, 0.05); last = now;
+      if (!visible) return;
+      const f = reduce.matches ? 1 : 1 - Math.exp(-dt * 4.5);
+      for (const k in cam) cam[k] += (tgt[k] - cam[k]) * f;
+      world.style.transform =
+        `rotateX(${cam.p.toFixed(3)}deg) rotateY(${(cam.th + cam.off).toFixed(3)}deg) translate3d(${(-cam.x).toFixed(2)}px,${(-cam.y).toFixed(2)}px,${(-cam.z).toFixed(2)}px)`;
+    }
+    if ('IntersectionObserver' in window) new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(root);
+
+    addEventListener('resize', measure);
+    measure();
+    requestAnimationFrame(frame);
+  }
+})();
+</script>
+<!-- ============ END COPY: JS ============ -->
+
+</body>
+</html>

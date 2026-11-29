@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>44-tpl-lightbox-collage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+
+<!-- demo page styles (not part of the component) -->
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;padding:clamp(48px,9vw,120px) 20px;background:#f4f4f2;color:#111;font-family:"Inter",system-ui,sans-serif;text-align:center}
+  .demo-eyebrow{font-size:15px}
+  .demo-title{margin:18px 0 clamp(40px,8vw,90px);font-size:clamp(34px,6vw,60px);font-weight:400;font-style:italic;letter-spacing:-.05em;line-height:1}
+  .demo-text{max-width:30rem;margin:clamp(40px,7vw,80px) auto 0;font-size:clamp(16px,1.8vw,20px);line-height:1.8;letter-spacing:.02em}
+</style>
+
+<!-- ============ START COPY: CSS ============ -->
+<style>
+  /* collage (scales with its own width) */
+  .lbx{
+    --lbx-gap:.7cqw;
+    container-type:inline-size;
+    width:min(100%,900px);margin-inline:auto;
+    display:flex;align-items:flex-start;gap:var(--lbx-gap);
+  }
+  .lbx__col{display:flex;flex-direction:column;gap:var(--lbx-gap);width:var(--w);margin-top:var(--mt,0)}
+  .lbx__item{
+    position:relative;display:block;width:100%;aspect-ratio:var(--ar,1);padding:0;border:0;overflow:hidden;
+    background:#dcdcd8;cursor:zoom-in;transition:opacity .3s;
+  }
+  .lbx__item img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+  .lbx__item:hover img,.lbx__item:focus-visible img{transform:scale(1.04)}
+  .lbx:hover .lbx__item:not(:hover){opacity:.75}
+  .lbx__item:focus-visible{outline:2px solid #111;outline-offset:2px}
+
+  /* play badge on video items */
+  .lbx__item[data-video]::after,.lbx__item[data-embed]::after{
+    content:"";position:absolute;inset:0;margin:auto;width:clamp(26px,6cqw,44px);aspect-ratio:1;border-radius:50%;
+    background:rgba(0,0,0,.5) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z'/%3E%3C/svg%3E") 56% 50%/38% no-repeat;
+    pointer-events:none;
+  }
+
+  /* lightbox */
+  .lbx-lb{
+    --lbx-lb-bg:rgba(10,10,10,.95);
+    position:fixed;inset:0;z-index:5000;display:grid;place-items:center;
+    background:var(--lbx-lb-bg);color:#fff;font-family:"Inter",system-ui,sans-serif;
+    opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s;
+  }
+  .lbx-lb.is-open{opacity:1;visibility:visible;transition-delay:0s}
+  .lbx-lb__stage{display:grid;place-items:center;width:100%;height:100%;padding:56px 72px;touch-action:pan-y}
+  .lbx-lb__stage > *{max-width:100%;max-height:100%;display:block;animation:lbx-in .35s ease}
+  .lbx-lb__stage img,.lbx-lb__stage video{object-fit:contain;width:auto;height:auto;max-width:min(100%,1400px);max-height:100%}
+  .lbx-lb__stage iframe{width:min(100%,1100px);aspect-ratio:16/9;border:0}
+  @keyframes lbx-in{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:none}}
+
+  .lbx-lb button{
+    position:absolute;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;
+    background:rgba(255,255,255,.1);color:#fff;cursor:pointer;transition:background .2s;
+  }
+  .lbx-lb button:hover{background:rgba(255,255,255,.22)}
+  .lbx-lb button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+  .lbx-lb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .lbx-lb__close{top:16px;right:16px}
+  .lbx-lb__prev{left:16px;top:50%;transform:translateY(-50%)}
+  .lbx-lb__next{right:16px;top:50%;transform:translateY(-50%)}
+  .lbx-lb__count{position:absolute;bottom:18px;left:0;right:0;text-align:center;font-size:13px;letter-spacing:.06em;opacity:.7}
+
+  @media (max-width:640px){
+    .lbx-lb__stage{padding:64px 12px}
+    .lbx-lb__prev,.lbx-lb__next{top:auto;bottom:10px;transform:none}
+    .lbx-lb__prev{left:16px}.lbx-lb__next{right:16px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .lbx__item img,.lbx-lb{transition:none}
+    .lbx-lb__stage > *{animation:none}
+  }
+</style>
+<!-- ============ END COPY: CSS ============ -->
+</head>
+<body>
+
+<p class="demo-eyebrow">Click any image</p>
+<h1 class="demo-title">Dynamic Lightbox Galleries</h1>
+
+<!-- ============ START COPY: HTML ============ -->
+<!--
+  Each .lbx__col is a column: --w = width (%), --mt = vertical offset. Each .lbx__item is one tile: --ar = aspect ratio.
+  Tile options (all optional):
+    data-full="big.jpg"                       larger image shown in the lightbox
+    data-video="clip.mp4"                     opens a video instead
+    data-embed="https://www.youtube.com/embed/ID"   opens a YouTube/Vimeo embed
+  If an image file is missing, a 300 x 300 placeholder shows instead.
+-->
+<div class="lbx" aria-label="Gallery">
+
+  <div class="lbx__col" style="--w:14.6%;--mt:29.4cqw">
+    <button class="lbx__item" style="--ar:.867" data-full="https://picsum.photos/seed/lbx-1/1400/1700"><img src="https://picsum.photos/seed/lbx-1/500/600" alt="Photo 1"></button>
+  </div>
+
+  <div class="lbx__col" style="--w:21.8%;--mt:7.6cqw">
+    <button class="lbx__item" style="--ar:.858" data-full="https://picsum.photos/seed/lbx-2/1400/1700"><img src="https://picsum.photos/seed/lbx-2/600/700" alt="Photo 2"></button>
+    <button class="lbx__item" style="--ar:.985" data-video="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"><img src="https://picsum.photos/seed/lbx-3/600/610" alt="Video 1"></button>
+  </div>
+
+  <div class="lbx__col" style="--w:25.3%">
+    <button class="lbx__item" style="--ar:.815" data-full="https://picsum.photos/seed/lbx-4/1400/1700"><img src="https://picsum.photos/seed/lbx-4/700/860" alt="Photo 4"></button>
+    <button class="lbx__item" style="--ar:.98" data-full="https://picsum.photos/seed/lbx-5/1400/1700"><img src="https://picsum.photos/seed/lbx-5/700/720" alt="Photo 5"></button>
+  </div>
+
+  <div class="lbx__col" style="--w:20.8%;--mt:8.5cqw">
+    <button class="lbx__item" style="--ar:.89" data-full="https://picsum.photos/seed/lbx-6/1400/1700"><img src="https://picsum.photos/seed/lbx-6/600/680" alt="Photo 6"></button>
+    <button class="lbx__item" style="--ar:1" data-full="https://picsum.photos/seed/lbx-7/1400/1700"><img src="https://picsum.photos/seed/lbx-7/600/600" alt="Photo 7"></button>
+  </div>
+
+  <div class="lbx__col" style="--w:15%;--mt:17cqw">
+    <button class="lbx__item" style="--ar:.744" data-full="https://picsum.photos/seed/lbx-8/1400/1700"><img src="https://picsum.photos/seed/lbx-8/420/560" alt="Photo 8"></button>
+  </div>
+
+</div>
+<!-- ============ END COPY: HTML ============ -->
+
+<p class="demo-text">Image and video lightboxes. Click a tile, then use the arrows, the arrow keys or swipe.</p>
+
+<!-- ============ START COPY: JS ============ -->
+<script>
+(() => {
+  /* 300 x 300 placeholder, shown when an image file is missing */
+  const FALLBACK = "data:image/svg+xml," +
+    "%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300' viewBox='0 0 300 300'%3E" +
+    "%3Crect width='300' height='300' fill='%23e5e5e5'/%3E" +
+    "%3Ctext x='150' y='158' text-anchor='middle' font-family='Arial,sans-serif' font-size='22' fill='%23999'%3E300 x 300%3C/text%3E%3C/svg%3E";
+  const useFallback = img => {
+    if (img.dataset.fallback) return;              // only once, so it can never loop
+    img.dataset.fallback = '1';
+    img.src = FALLBACK;
+  };
+
+  document.querySelectorAll('.lbx').forEach(init);
+
+  function init(root) {
+    const items = [...root.querySelectorAll('.lbx__item')];
+    const N = items.length;
+    if (!N) return;
+
+    items.forEach(it => {
+      const img = it.querySelector('img');
+      if (!img) return;
+      if (img.complete && img.naturalWidth === 0) useFallback(img);
+      img.addEventListener('error', () => useFallback(img));
+    });
+
+    /* ---- lightbox shell ---- */
+    const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+    const lb = document.createElement('div');
+    lb.className = 'lbx-lb';
+    lb.setAttribute('role', 'dialog');
+    lb.setAttribute('aria-modal', 'true');
+    lb.setAttribute('aria-label', 'Gallery viewer');
+    lb.innerHTML = `
+      <button class="lbx-lb__close" type="button" aria-label="Close">${icon('M6 6l12 12M18 6L6 18')}</button>
+      <button class="lbx-lb__prev"  type="button" aria-label="Previous">${icon('M15 5l-7 7 7 7')}</button>
+      <div class="lbx-lb__stage"></div>
+      <button class="lbx-lb__next"  type="button" aria-label="Next">${icon('M9 5l7 7-7 7')}</button>
+      <div class="lbx-lb__count" aria-live="polite"></div>`;
+    document.body.append(lb);
+
+    const stage = lb.querySelector('.lbx-lb__stage');
+    const count = lb.querySelector('.lbx-lb__count');
+    let index = 0, opener = null;
+
+    function show(i) {
+      index = (i + N) % N;
+      const it = items[index];
+      stage.innerHTML = '';
+      let el;
+      if (it.dataset.video) {
+        el = document.createElement('video');
+        el.src = it.dataset.video; el.controls = true; el.autoplay = true; el.playsInline = true;
+        const img = it.querySelector('img'); if (img) el.poster = img.currentSrc || img.src;
+      } else if (it.dataset.embed) {
+        el = document.createElement('iframe');
+        const u = it.dataset.embed;
+        el.src = u + (u.includes('?') ? '&' : '?') + 'autoplay=1';
+        el.allow = 'autoplay; fullscreen; picture-in-picture'; el.allowFullscreen = true;
+      } else {
+        const thumb = it.querySelector('img');
+        el = new Image();
+        el.alt = thumb ? thumb.alt : '';
+        el.addEventListener('error', () => useFallback(el));
+        el.src = it.dataset.full || (thumb && (thumb.currentSrc || thumb.src)) || FALLBACK;
+      }
+      stage.append(el);
+      count.textContent = `${index + 1} / ${N}`;
+    }
+
+    function open(i) {
+      opener = document.activeElement;
+      show(i);
+      lb.classList.add('is-open');
+      document.documentElement.style.overflow = 'hidden';
+      lb.querySelector('.lbx-lb__close').focus();
+    }
+    function close() {
+      lb.classList.remove('is-open');
+      stage.innerHTML = '';                         // stops any playing video
+      document.documentElement.style.overflow = '';
+      if (opener) opener.focus();
+    }
+
+    items.forEach((it, i) => it.addEventListener('click', () => open(i)));
+    lb.querySelector('.lbx-lb__close').addEventListener('click', close);
+    lb.querySelector('.lbx-lb__prev').addEventListener('click', () => show(index - 1));
+    lb.querySelector('.lbx-lb__next').addEventListener('click', () => show(index + 1));
+    lb.addEventListener('click', e => { if (e.target === lb || e.target === stage) close(); });
+
+    addEventListener('keydown', e => {
+      if (!lb.classList.contains('is-open')) return;
+      if (e.key === 'Escape')     close();
+      if (e.key === 'ArrowLeft')  show(index - 1);
+      if (e.key === 'ArrowRight') show(index + 1);
+    });
+
+    /* swipe */
+    let sx = null;
+    stage.addEventListener('pointerdown', e => { sx = e.clientX; });
+    stage.addEventListener('pointerup', e => {
+      if (sx === null) return;
+      const dx = e.clientX - sx; sx = null;
+      if (Math.abs(dx) > 60) show(index + (dx < 0 ? 1 : -1));
+    });
+  }
+})();
+</script>
+<!-- ============ END COPY: JS ============ -->
+
+</body>
+</html>

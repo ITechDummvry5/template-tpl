@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>46-tpl-isometric-gallery</title>
+
+<!-- demo page styles (not part of the component) -->
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;display:grid;align-items:center;background:#fff}
+</style>
+
+<!-- ============ START COPY: CSS ============ -->
+<style>
+  .iso{
+    --iso-w:clamp(140px,22vw,290px);     /* card width (height follows --iso-ratio) */
+    --iso-ratio:4/3;
+    --iso-x:58deg;                       /* tilt back */
+    --iso-z:-32deg;                      /* turn */
+    --iso-bg:#fff;
+    position:relative;width:100%;height:clamp(440px,62vw,800px);overflow:hidden;
+    background:var(--iso-bg);perspective:3500px;
+    cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;
+  }
+  .iso.is-dragging{cursor:grabbing}
+  .iso:focus-visible{outline:2px solid #111;outline-offset:-4px}
+
+  /* the tilted plane (its origin is the centre of the component) */
+  .iso__plane{
+    position:absolute;left:50%;top:50%;width:0;height:0;
+    transform-style:preserve-3d;
+    transform:rotateX(var(--iso-x)) rotateZ(var(--iso-z));
+  }
+
+  /* one grid cell (JS positions it) and the card inside it */
+  .iso__cell{position:absolute;left:0;top:0;width:var(--iso-w);aspect-ratio:var(--iso-ratio);transform-style:preserve-3d;will-change:transform}
+  .iso__card{
+    position:relative;display:block;width:100%;height:100%;
+    border-radius:14px;overflow:hidden;background:#e6e6e6;
+    box-shadow:6px 18px 30px -6px rgba(0,0,0,.3);
+    transition:transform .5s cubic-bezier(.2,.7,.2,1),box-shadow .5s cubic-bezier(.2,.7,.2,1);
+    animation:iso-in .8s cubic-bezier(.2,.7,.2,1) backwards;animation-delay:var(--d,0ms);
+  }
+  .iso__card img,.iso__card video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none}
+  .iso:not(.is-dragging) .iso__card:hover,.iso__card:focus-visible{
+    transform:translateZ(46px);
+    box-shadow:14px 44px 56px -8px rgba(0,0,0,.34);
+  }
+  .iso__card:focus-visible{outline:2px solid #111;outline-offset:3px}
+  @keyframes iso-in{from{opacity:0;transform:translateZ(-160px)}to{opacity:1;transform:none}}
+
+  /* soft fade toward the edges */
+  .iso::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse at center,transparent 40%,var(--iso-bg) 100%)}
+
+  @media (prefers-reduced-motion:reduce){
+    .iso__card{transition:none;animation:none}
+  }
+</style>
+<!-- ============ END COPY: CSS ============ -->
+</head>
+<body>
+
+<!-- ============ START COPY: HTML ============ -->
+<!--
+  Drag, scroll the wheel / trackpad, or use the arrow keys to move across the endless grid.
+  The cards below are ONE tile. At first only this tile shows; when you start moving, it repeats forever in every direction.
+  data-live="on" = show the endless grid from the start.
+  data-cols / data-rows = size of the tile in cells.
+  data-x / data-y on a card = its cell inside the tile (0 is the first). Leave a cell empty for a gap.
+  data-gap = space between cards as a fraction of the card width (default 0.1).
+  data-wheel="off" = let the mouse wheel scroll the page instead.
+  Options (CSS variables on .iso): --iso-w, --iso-ratio, --iso-x, --iso-z, --iso-bg.
+  Cards can hold an <img> or a muted looping <video>. If an image file is missing, a 300 x 300 placeholder shows.
+-->
+<div class="iso" data-cols="2" data-rows="3" data-gap="0.1" tabindex="0" role="region" aria-label="Gallery">
+  <div class="iso__plane">
+    <a class="iso__card" data-x="0" data-y="0" href="#"><img src="https://picsum.photos/seed/iso-1/800/600" alt="Image 1"></a>
+    <a class="iso__card" data-x="1" data-y="0" href="#"><img src="https://picsum.photos/seed/iso-2/800/600" alt="Image 2"></a>
+    <a class="iso__card" data-x="0" data-y="1" href="#"><img src="https://picsum.photos/seed/iso-3/800/600" alt="Image 3"></a>
+    <a class="iso__card" data-x="1" data-y="1" href="#"><img src="https://picsum.photos/seed/iso-4/800/600" alt="Image 4"></a>
+    <a class="iso__card" data-x="0" data-y="2" href="#"><img src="https://picsum.photos/seed/iso-5/800/600" alt="Image 5"></a>
+  </div>
+</div>
+<!-- ============ END COPY: HTML ============ -->
+
+<!-- ============ START COPY: JS ============ -->
+<script>
+(() => {
+  /* 300 x 300 placeholder, shown when an image file is missing */
+  const FALLBACK = "data:image/svg+xml," +
+    "%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300' viewBox='0 0 300 300'%3E" +
+    "%3Crect width='300' height='300' fill='%23e5e5e5'/%3E" +
+    "%3Ctext x='150' y='158' text-anchor='middle' font-family='Arial,sans-serif' font-size='22' fill='%23999'%3E300 x 300%3C/text%3E%3C/svg%3E";
+  const useFallback = img => {
+    if (img.dataset.fallback) return;              // only once, so it can never loop
+    img.dataset.fallback = '1';
+    img.src = FALLBACK;
+  };
+  const mod = (n, m) => ((n % m) + m) % m;
+
+  document.querySelectorAll('.iso').forEach(init);
+
+  function init(root) {
+    const plane = root.querySelector('.iso__plane');
+    const COLS = parseInt(root.dataset.cols || '2', 10);
+    const ROWS = parseInt(root.dataset.rows || '3', 10);
+    const GAPF = parseFloat(root.dataset.gap || '0.1');
+    const WHEEL = root.dataset.wheel !== 'off';
+
+    /* the tile: grid[row][col] = card template */
+    const grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+    [...plane.querySelectorAll('.iso__card')].forEach((card, i) => {
+      const x = card.dataset.x !== undefined ? +card.dataset.x : i % COLS;
+      const y = card.dataset.y !== undefined ? +card.dataset.y : Math.floor(i / COLS) % ROWS;
+      card.remove();
+      if (grid[y] && x >= 0 && x < COLS) grid[y][x] = card;
+    });
+
+    /* geometry */
+    let W, H, w, h, Cw, Ch, th, ph;
+    let ou = 0, ov = 0, vu = 0, vv = 0;              // position + speed, in cells
+    let inited = false, stagger = true;
+    let live = root.dataset.live === 'on';             // false = only the first tile shows until you move
+    const cells = new Map();
+
+    function measure() {
+      const probe = document.createElement('div');
+      probe.className = 'iso__cell'; probe.style.visibility = 'hidden';
+      plane.append(probe); w = probe.offsetWidth; h = probe.offsetHeight; probe.remove();
+      const oldCw = Cw, oldCh = Ch;
+      Cw = w * (1 + GAPF); Ch = h * (1 + GAPF);
+      const cs = getComputedStyle(root);
+      th = parseFloat(cs.getPropertyValue('--iso-z')) * Math.PI / 180;
+      ph = parseFloat(cs.getPropertyValue('--iso-x')) * Math.PI / 180;
+      W = root.clientWidth; H = root.clientHeight;
+      if (!inited) { ou = -(COLS - 1) / 2; ov = -(ROWS - 1) / 2; inited = true; }   // centre the first tile
+      cells.forEach(el => el.remove()); cells.clear();
+    }
+
+    /* screen vector -> plane vector (undo the turn and the tilt) */
+    function toPlane(sx, sy) {
+      const y = sy / Math.cos(ph);
+      return [sx * Math.cos(th) + y * Math.sin(th), -sx * Math.sin(th) + y * Math.cos(th)];
+    }
+
+    function makeCell(c, r) {
+      const tpl = grid[mod(r, ROWS)][mod(c, COLS)];
+      const cell = document.createElement('div');
+      cell.className = 'iso__cell';
+      const card = tpl.cloneNode(true);
+      card.querySelectorAll('img').forEach(img => img.addEventListener('error', () => useFallback(img)));
+      if (stagger) cell.style.setProperty('--d', Math.min(Math.hypot(c - (COLS - 1) / 2, r - (ROWS - 1) / 2) * 90, 900) + 'ms');
+      cell.append(card);
+      return cell;
+    }
+
+    function render() {
+      /* which cells are on screen? project the screen corners onto the plane */
+      const k = 1.2, hw = W / 2 * k, hh = H / 2 * k;
+      const pts = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(p => toPlane(p[0], p[1]));
+      const minA = Math.min(...pts.map(p => p[0])), maxA = Math.max(...pts.map(p => p[0]));
+      const minB = Math.min(...pts.map(p => p[1])), maxB = Math.max(...pts.map(p => p[1]));
+      const c0 = Math.floor(minA / Cw - ou) - 1, c1 = Math.ceil(maxA / Cw - ou) + 1;
+      const r0 = Math.floor(minB / Ch - ov) - 1, r1 = Math.ceil(maxB / Ch - ov) + 1;
+      if ((c1 - c0 + 1) * (r1 - r0 + 1) > 500) return;      // safety
+
+      const seen = new Set();
+      for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+        if (!grid[mod(r, ROWS)][mod(c, COLS)]) continue;       // empty cell = gap
+        const home = c >= 0 && c < COLS && r >= 0 && r < ROWS;
+        if (!home && !live) continue;                          // before moving: only the first tile
+        const key = c + ',' + r;
+        seen.add(key);
+        let el = cells.get(key);
+        if (!el) { el = makeCell(c, r); cells.set(key, el); plane.append(el); }
+        el.style.transform = `translate3d(${((c + ou) * Cw - w / 2).toFixed(1)}px,${((r + ov) * Ch - h / 2).toFixed(1)}px,0)`;
+      }
+      cells.forEach((el, key) => { if (!seen.has(key)) { el.remove(); cells.delete(key); } });
+      if (cells.size) stagger = false;
+    }
+
+    /* loop: runs only while something is moving */
+    let running = false, last = 0;
+    function tick(now) {
+      const dt = Math.min((now - last) / 1000, 0.05); last = now;
+      if (!dragging) {
+        ou += vu * dt; ov += vv * dt;
+        const f = Math.exp(-dt * 3); vu *= f; vv *= f;        // glide to a stop
+      }
+      render();
+      if (dragging || Math.hypot(vu, vv) > 0.002) requestAnimationFrame(tick);
+      else running = false;
+    }
+    function kick() { if (!running) { running = true; last = performance.now(); requestAnimationFrame(tick); } }
+
+    /* first move: the endless grid grows out from the first tile */
+    function goLive() { if (live) return; live = true; stagger = true; kick(); }
+
+    /* drag */
+    let dragging = false, lx = 0, ly = 0, lt = 0, moved = 0;
+    root.addEventListener('pointerdown', e => {
+      dragging = true; moved = 0; vu = vv = 0; lx = e.clientX; ly = e.clientY; lt = e.timeStamp;
+      root.classList.add('is-dragging'); root.setPointerCapture(e.pointerId); kick();
+    });
+    root.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const dt = Math.max(e.timeStamp - lt, 1) / 1000;
+      const [a, b] = toPlane(e.clientX - lx, e.clientY - ly);
+      ou += a / Cw; ov += b / Ch;
+      vu = vu * 0.6 + (a / Cw / dt) * 0.4; vv = vv * 0.6 + (b / Ch / dt) * 0.4;
+      moved += Math.abs(e.clientX - lx) + Math.abs(e.clientY - ly);
+      if (moved > 4) goLive();
+      lx = e.clientX; ly = e.clientY; lt = e.timeStamp;
+    });
+    const end = () => { dragging = false; root.classList.remove('is-dragging'); kick(); };
+    root.addEventListener('pointerup', end);
+    root.addEventListener('pointercancel', end);
+    root.addEventListener('click', e => { if (moved > 6) e.preventDefault(); }, true);   // a drag is not a click
+
+    /* wheel / trackpad */
+    if (WHEEL) root.addEventListener('wheel', e => {
+      e.preventDefault(); goLive();
+      const m = e.deltaMode === 1 ? 16 : 1;
+      const [a, b] = toPlane(-e.deltaX * m * 0.9, -e.deltaY * m * 0.9);
+      ou += a / Cw; ov += b / Ch; kick();
+    }, { passive: false });
+
+    /* keyboard */
+    root.addEventListener('keydown', e => {
+      const dirs = { ArrowLeft: [600, 0], ArrowRight: [-600, 0], ArrowUp: [0, 600], ArrowDown: [0, -600] };
+      if (!dirs[e.key]) return;
+      e.preventDefault(); goLive();
+      const [a, b] = toPlane(...dirs[e.key]);
+      vu += a / Cw; vv += b / Ch; kick();
+    });
+
+    addEventListener('resize', () => { measure(); render(); });
+    measure(); render();
+  }
+})();
+</script>
+<!-- ============ END COPY: JS ============ -->
+
+</body>
+</html>

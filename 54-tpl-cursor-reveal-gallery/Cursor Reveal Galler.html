@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cursor Reveal Gallery</title>
+<style>
+  :root { --bg:#000; --label-bg:#000; --label-fg:#fff; --ui:#fff; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#000; } }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: var(--bg); overflow: hidden; font-family: Inter, system-ui, sans-serif; }
+  #stage { position: fixed; inset: 0; cursor: none; overflow: hidden; touch-action: manipulation; }
+  .layer { position: absolute; inset: 0; background-size: cover; background-position: center; }
+  #reveal { clip-path: inset(var(--t) var(--r) var(--b) var(--l));
+            transition: clip-path .95s cubic-bezier(.76,0,.24,1); will-change: clip-path; z-index: 2; }
+  #preview { position: absolute; left: 0; top: 0; width: 200px; height: 160px; z-index: 3; pointer-events: none;
+             opacity: 0; transition: opacity .3s, width .3s, height .3s; will-change: transform; }
+  #preview.on { opacity: 1; }
+  #preview.hide { opacity: 0; transition: opacity .2s; }
+  #preview .img { position: absolute; inset: 0; background-size: cover; background-position: center; }
+  #preview .tag { position: absolute; right: 100%; top: 0; margin-right: 0; background: var(--label-bg); color: var(--label-fg);
+                  font: 700 12px/1 Inter, system-ui, sans-serif; letter-spacing: .02em; padding: 4px 6px; }
+  #stage:hover #preview.on { width: 220px; height: 176px; }
+  .ui { position: fixed; z-index: 4; color: var(--ui); mix-blend-mode: difference; font: 500 13px/1 Inter, system-ui, sans-serif;
+        letter-spacing: .08em; pointer-events: none; }
+  #count { left: 20px; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
+  #hint  { right: 20px; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); opacity: .7; }
+</style>
+</head>
+<body>
+<div id="stage" tabindex="0" aria-label="Image gallery. Click or press Enter for the next image.">
+  <div class="layer" id="current"></div>
+  <div class="layer" id="reveal" hidden></div>
+  <div id="preview"><div class="tag">NEXT</div><div class="img"></div></div>
+</div>
+<div class="ui" id="count"></div>
+<div class="ui" id="hint">CLICK TO REVEAL</div>
+
+<script>
+/* Free sample photos from Picsum. Change a seed word for a different photo,
+   or replace with your own: seed => "images/photo1.jpg" */
+const SEEDS = ["aurora", "harbor", "meadow", "canyon", "lantern", "glacier", "market", "dunes"];
+const W = 1920, H = 1080;
+const IMAGES = SEEDS.map(seed => {
+  const url = `https://picsum.photos/seed/${seed}/${W}/${H}`;
+  return { url, src: `url("${url}")` };
+});
+IMAGES.forEach(i => { const im = new Image(); im.src = i.url; });   // preload
+
+const $ = s => document.querySelector(s);
+const stage = $("#stage"), cur = $("#current"), rev = $("#reveal"), prev = $("#preview"), pimg = prev.querySelector(".img");
+let index = 0, busy = false;
+const mouse = { x: innerWidth / 2, y: innerHeight / 2 }, pos = { x: mouse.x, y: mouse.y };
+const next = i => (i + 1) % IMAGES.length;
+const pad = n => String(n + 1).padStart(2, "0");
+
+function render() {
+  cur.style.backgroundImage = IMAGES[index].src;
+  pimg.style.backgroundImage = IMAGES[next(index)].src;
+  $("#count").textContent = pad(index) + " / " + pad(IMAGES.length - 1);
+}
+
+// Preview follows the cursor with easing
+function loop() {
+  pos.x += (mouse.x - pos.x) * 0.16;
+  pos.y += (mouse.y - pos.y) * 0.16;
+  prev.style.transform = `translate(${pos.x + 10}px, ${pos.y + 10}px)`;
+  requestAnimationFrame(loop);
+}
+
+function move(e) {
+  mouse.x = e.clientX; mouse.y = e.clientY;
+  if (!prev.classList.contains("on") && !busy) {
+    pos.x = mouse.x; pos.y = mouse.y;
+    prev.classList.add("on");
+    $("#hint").style.opacity = 0;
+  }
+}
+
+function advance() {
+  if (busy) return;
+  busy = true;
+  const r = prev.getBoundingClientRect();
+  const vw = innerWidth, vh = innerHeight;
+  rev.style.backgroundImage = IMAGES[next(index)].src;
+  rev.style.transition = "none";
+  rev.style.setProperty("--t", r.top + "px");
+  rev.style.setProperty("--r", Math.max(0, vw - r.right) + "px");
+  rev.style.setProperty("--b", Math.max(0, vh - r.bottom) + "px");
+  rev.style.setProperty("--l", r.left + "px");
+  rev.hidden = false;
+  prev.classList.add("hide");
+  void rev.offsetWidth;                       // force reflow
+  rev.style.transition = "";
+  ["--t", "--r", "--b", "--l"].forEach(v => rev.style.setProperty(v, "0px"));
+
+  const done = () => {
+    rev.removeEventListener("transitionend", done);
+    index = next(index);
+    render();
+    rev.hidden = true;
+    prev.classList.remove("hide");
+    busy = false;
+  };
+  rev.addEventListener("transitionend", done);
+}
+
+stage.addEventListener("pointermove", move);
+stage.addEventListener("pointerdown", e => { move(e); });
+stage.addEventListener("click", advance);
+addEventListener("keydown", e => {
+  if (["Enter", " ", "ArrowRight"].includes(e.key)) { e.preventDefault(); prev.classList.add("on"); advance(); }
+});
+stage.addEventListener("pointerleave", () => { if (!busy) prev.classList.remove("on"); });
+
+render();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

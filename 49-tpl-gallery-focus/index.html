@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>43-tpl-focus-gallery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+<!-- demo page styles (not part of the component) -->
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#fff}
+  .demo-gap{height:40vh}
+</style>
+
+<!-- ============ START COPY: CSS ============ -->
+<style>
+  .fg{
+    --fg-bg:#fff;
+    --fg-ink:#111;
+    --fg-mute:#a8a8a8;
+    --fg-font:"Space Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    position:relative;background:var(--fg-bg);color:var(--fg-ink);font-family:var(--fg-font);
+  }
+  .fg *,.fg *::before,.fg *::after{box-sizing:border-box;margin:0;padding:0}
+
+  /* pinned stage (JS sets the section height) */
+  .fg__stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+
+  /* list on the left */
+  .fg__list{position:absolute;left:28px;top:50%;transform:translateY(-50%);z-index:3;list-style:none;max-width:300px}
+  .fg__btn{
+    display:block;background:none;border:0;cursor:pointer;text-align:left;padding:3px 0;
+    font:400 18px/1.3 var(--fg-font);text-transform:uppercase;letter-spacing:.01em;
+    color:var(--fg-mute);transition:color .3s,font-size .3s;
+  }
+  .fg__btn:hover{color:var(--fg-ink)}
+  .fg__btn.is-active{font-size:28px;font-weight:700;color:var(--fg-ink)}
+  .fg__btn:focus-visible{outline:2px solid var(--fg-ink);outline-offset:3px}
+
+  /* items (JS sets size + position) */
+  .fg__item{position:absolute;left:0;top:0;margin:0;background:#e8e8e8;will-change:transform,width,height}
+  .fg__item img,.fg__item video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+  .fg__num{
+    position:absolute;bottom:0;left:calc(100% + 14px);
+    font:400 14px/1 var(--fg-font);color:#444;white-space:nowrap;
+  }
+  .fg__item.is-active .fg__num{left:auto;right:calc(100% + 14px)}
+  .fg__title{display:none;position:absolute;left:10px;bottom:8px;color:#fff;font:700 12px/1 var(--fg-font);text-transform:uppercase;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+
+  /* "VIEW" pill that follows the pointer over the active item */
+  .fg__pill{
+    position:absolute;left:0;top:0;z-index:4;pointer-events:none;opacity:0;
+    padding:7px 12px;border-radius:999px;background:#000;color:#fff;
+    font:700 11px/1 var(--fg-font);letter-spacing:.04em;transform:translate(-50%,-50%);transition:opacity .2s;
+  }
+  .fg__pill.on{opacity:1}
+
+  /* fullscreen viewer */
+  .fg__lb{position:fixed;inset:0;z-index:5000;display:none;place-items:center;background:rgba(0,0,0,.92);cursor:zoom-out}
+  .fg__lb.open{display:grid}
+  .fg__lb img,.fg__lb video{max-width:92vw;max-height:88vh;display:block}
+
+  @media (max-width:800px){
+    .fg__list,.fg__num{display:none}
+    .fg__title{display:block}
+  }
+</style>
+<!-- ============ END COPY: CSS ============ -->
+</head>
+<body>
+
+<div class="demo-gap" aria-hidden="true"></div>
+
+<!-- ============ START COPY: HTML ============ -->
+<!--
+  Each <figure class="fg__item"> is one entry. data-title becomes its name in the list.
+  Use an <img> or a <video> inside (video: add muted loop playsinline, optional poster).
+  If an image file is missing, a 300 x 300 placeholder shows instead.
+-->
+<section class="fg" aria-label="Gallery">
+  <div class="fg__stage">
+
+    <figure class="fg__item" data-title="Low Cloud">
+      <img src="https://picsum.photos/seed/fg-1/1200/700" alt="">
+    </figure>
+
+    <figure class="fg__item" data-title="Open Field">
+      <video src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4" poster="https://picsum.photos/seed/fg-2/1200/700" muted loop playsinline preload="metadata"></video>
+    </figure>
+
+    <figure class="fg__item" data-title="Under Canopy">
+      <img src="https://picsum.photos/seed/fg-3/1200/700" alt="">
+    </figure>
+
+    <figure class="fg__item" data-title="Long Grass">
+      <img src="https://picsum.photos/seed/fg-4/1200/700" alt="">
+    </figure>
+
+    <figure class="fg__item" data-title="Half Light">
+      <img src="https://picsum.photos/seed/fg-5/1200/700" alt="">
+    </figure>
+
+    <figure class="fg__item" data-title="High Pass">
+      <img src="https://picsum.photos/seed/fg-6/1200/700" alt="">
+    </figure>
+
+    <figure class="fg__item" data-title="Summit Line">
+      <img src="https://picsum.photos/seed/fg-7/1200/700" alt="">
+    </figure>
+
+  </div>
+</section>
+<!-- ============ END COPY: HTML ============ -->
+
+<div class="demo-gap" aria-hidden="true"></div>
+
+<!-- ============ START COPY: JS ============ -->
+<script>
+(() => {
+  /* 300 x 300 placeholder, shown when an image file is missing */
+  const FALLBACK = "data:image/svg+xml," +
+    "%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300' viewBox='0 0 300 300'%3E" +
+    "%3Crect width='300' height='300' fill='%23e5e5e5'/%3E" +
+    "%3Ctext x='150' y='158' text-anchor='middle' font-family='Arial,sans-serif' font-size='22' fill='%23999'%3E300 x 300%3C/text%3E%3C/svg%3E";
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  document.querySelectorAll('.fg').forEach(init);
+
+  function init(root) {
+    const stage = root.querySelector('.fg__stage');
+    const items = [...root.querySelectorAll('.fg__item')];
+    const N = items.length;
+    if (!N) return;
+
+    const GAP = 11, STEP_VH = 0.6;
+    const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+    const lerp  = (a, b, t) => a + (b - a) * t;
+    const ease  = t => t * t * (3 - 2 * t);
+
+    /* ---- build the list, numbers, mobile titles, image fallback ---- */
+    const ul = document.createElement('ul');
+    ul.className = 'fg__list';
+    const btns = items.map((it, i) => {
+      const num = document.createElement('span');
+      num.className = 'fg__num'; num.textContent = `(${i + 1})`;
+      const cap = document.createElement('figcaption');
+      cap.className = 'fg__title'; cap.textContent = it.dataset.title || '';
+      it.append(num, cap);
+
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.className = 'fg__btn'; b.type = 'button'; b.textContent = it.dataset.title || `Item ${i + 1}`;
+      b.addEventListener('click', () => {
+        const top = root.getBoundingClientRect().top + scrollY;
+        scrollTo({ top: top + i * STEP, behavior: reduce.matches ? 'auto' : 'smooth' });
+      });
+      li.append(b); ul.append(li);
+      return b;
+    });
+    stage.prepend(ul);
+
+    const pill = document.createElement('div');
+    pill.className = 'fg__pill'; pill.textContent = 'VIEW'; pill.setAttribute('aria-hidden', 'true');
+    stage.append(pill);
+
+    items.forEach(it => {
+      const img = it.querySelector('img');
+      if (!img) return;
+      const swap = () => { if (!img.dataset.fallback) { img.dataset.fallback = '1'; img.src = FALLBACK; } };
+      if (img.complete && img.naturalWidth === 0) swap();
+      img.addEventListener('error', swap);
+    });
+
+    /* ---- geometry ---- */
+    let W, vh, cx, wideW, narrowW, wideH, narrowH, STEP;
+    function measure() {
+      W = stage.clientWidth; vh = stage.clientHeight;
+      const mobile = W <= 800;
+      const listW  = mobile ? 0 : clamp(W * 0.27, 180, 360);
+      const avail  = W - listW - (mobile ? 32 : 40);
+      wideW   = mobile ? avail : avail * 0.86;
+      narrowW = mobile ? avail * 0.78 : avail * 0.54;
+      wideH   = Math.min(wideW / (mobile ? 1.35 : 2.07), vh * 0.56);
+      narrowH = wideH * 0.4;
+      cx   = listW + (W - listW) / 2;
+      STEP = vh * STEP_VH;
+      root.style.height = ((N - 1) * STEP + vh) + 'px';
+    }
+
+    const progress = () =>
+      clamp(-root.getBoundingClientRect().top / ((N - 1) * STEP), 0, 1) * (N - 1);
+
+    /* ---- draw: sizes follow the scroll position p (0 .. N-1) ---- */
+    let active = -1;
+    function draw(p) {
+      const h = [], top = [], c = [];
+      let y = 0;
+      items.forEach((_, i) => {
+        const t = ease(1 - clamp(Math.abs(i - p), 0, 1));
+        h[i] = lerp(narrowH, wideH, t);
+        top[i] = y; c[i] = y + h[i] / 2;
+        y += h[i] + GAP;
+      });
+      const f = Math.min(Math.floor(p), N - 1), fr = p - f;
+      const focus = f < N - 1 ? lerp(c[f], c[f + 1], fr) : c[f];
+      const off = vh / 2 - focus;
+
+      items.forEach((it, i) => {
+        const t = ease(1 - clamp(Math.abs(i - p), 0, 1));
+        const w = lerp(narrowW, wideW, t);
+        it.style.width = w.toFixed(1) + 'px';
+        it.style.height = h[i].toFixed(1) + 'px';
+        it.style.transform = `translate3d(${(cx - w / 2).toFixed(1)}px,${(top[i] + off).toFixed(1)}px,0)`;
+      });
+
+      const a = Math.round(p);
+      if (a !== active) {
+        active = a;
+        items.forEach((it, i) => {
+          it.classList.toggle('is-active', i === a);
+          const v = it.querySelector('video');
+          if (v) { if (i === a && !reduce.matches) v.play().catch(() => {}); else v.pause(); }
+        });
+        btns.forEach((b, i) => b.classList.toggle('is-active', i === a));
+      }
+    }
+
+    /* ---- loop (smooths the scroll) ---- */
+    let sm = 0, shown = -1, last = performance.now();
+    function frame(now) {
+      requestAnimationFrame(frame);
+      const r = root.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > innerHeight) { last = now; return; }
+      const dt = Math.min((now - last) / 1000, 0.05); last = now;
+      const target = progress();
+      sm = reduce.matches ? target : sm + (target - sm) * (1 - Math.exp(-dt * 8));
+      if (Math.abs(sm - shown) > 0.0005) { draw(sm); shown = sm; }
+    }
+
+    /* ---- VIEW pill + fullscreen viewer ---- */
+    stage.addEventListener('pointermove', e => {
+      const it = e.target.closest('.fg__item');
+      const on = it && it.classList.contains('is-active');
+      pill.classList.toggle('on', !!on);
+      if (on) {
+        const r = stage.getBoundingClientRect();
+        pill.style.left = (e.clientX - r.left) + 'px';
+        pill.style.top  = (e.clientY - r.top) + 'px';
+      }
+    });
+    stage.addEventListener('pointerleave', () => pill.classList.remove('on'));
+
+    const lb = document.createElement('div');
+    lb.className = 'fg__lb'; lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-label', 'Viewer');
+    document.body.append(lb);
+    const closeLb = () => { lb.classList.remove('open'); lb.innerHTML = ''; };
+    lb.addEventListener('click', e => { if (e.target.tagName !== 'VIDEO') closeLb(); });
+    addEventListener('keydown', e => { if (e.key === 'Escape') closeLb(); });
+
+    stage.addEventListener('click', e => {
+      const it = e.target.closest('.fg__item');
+      if (!it || !it.classList.contains('is-active')) return;
+      const v = it.querySelector('video'), img = it.querySelector('img');
+      let el;
+      if (v) {
+        v.pause();
+        el = document.createElement('video');
+        el.src = v.currentSrc || v.src; el.controls = true; el.autoplay = true; el.playsInline = true;
+      } else if (img) {
+        el = new Image(); el.src = img.currentSrc || img.src; el.alt = '';
+      }
+      if (el) { lb.append(el); lb.classList.add('open'); }
+    });
+
+    addEventListener('resize', () => { measure(); shown = -1; });
+    addEventListener('load', () => { measure(); shown = -1; });
+    measure();
+    sm = progress();
+    requestAnimationFrame(frame);
+  }
+})();
+</script>
+<!-- ============ END COPY: JS ============ -->
+
+</body>
+</html>
