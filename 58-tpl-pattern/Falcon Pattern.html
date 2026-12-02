@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Falcon Pattern</title>
+<style>
+html,body{margin:0;height:100%}
+.stage{width:100%;height:100%;overflow:hidden}
+
+/* From Uiverse.io by PriyanshSinghBisht - https://uiverse.io/PriyanshSinghBisht/tricky-falcon-21
+   MIT License, Copyright (c) PriyanshSinghBisht (Priyansh Singh Bisht) */
+.falcon-pattern{
+  width:100%;
+  height:100%;
+
+  --s:90px;
+  --color1:black;
+  --color2:rgb(244, 252, 255);
+
+  background:radial-gradient(circle at 0% 100%,var(--color1) 50%,transparent 50%),
+    radial-gradient(circle at 100% 100%,var(--color2) 50%,transparent 50%),
+    radial-gradient(circle at 0% 0%,var(--color2) 50%,transparent 50%),
+    radial-gradient(circle at 100% 0%,var(--color1) 50%,transparent 50%);
+  background-size:var(--s) var(--s);
+}
+</style>
+</head>
+<body>
+<div class="stage">
+  <!-- From Uiverse.io by PriyanshSinghBisht - https://uiverse.io/PriyanshSinghBisht/tricky-falcon-21
+       MIT License, Copyright (c) PriyanshSinghBisht (Priyansh Singh Bisht) -->
+  <div class="falcon-pattern" role="img" aria-label="Two-tone circular pattern"></div>
+</div>
+</body>
+</html>

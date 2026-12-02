@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jellyfish Pattern</title>
+<style>
+html,body{margin:0;height:100%}
+body{background:#f3f3f3}
+.stage{position:relative;width:100%;height:100%;overflow:hidden}
+
+/* From Uiverse.io by necatimertmetin - https://uiverse.io/necatimertmetin/great-jellyfish-71
+   MIT License, Copyright (c) necatimertmetin (Mert Metin) */
+.jellyfish-pattern{
+  width:100%;
+  height:100%;
+  background:linear-gradient(#000 2px,transparent 2px),linear-gradient(90deg,#000 2px,transparent 2px);
+  background-size:100px 100px;
+}
+.jellyfish-pattern::before{
+  content:"";
+  position:absolute;
+  top:0;left:0;right:0;bottom:0;
+  background-image:linear-gradient(-45deg,#000 20px,transparent 20px),linear-gradient(-135deg,#000 20px,transparent 20px),linear-gradient(135deg,#000 20px,transparent 20px),linear-gradient(45deg,#000 20px,transparent 20px);
+  background-size:100px 100px;
+  background-position:50px 50px;
+}
+.jellyfish-pattern::after{
+  content:"";
+  position:absolute;
+  top:0;left:0;right:0;bottom:0;
+  background-image:linear-gradient(45deg,#000 20px,transparent 20px),linear-gradient(-45deg,#000 20px,transparent 20px),linear-gradient(135deg,#000 20px,transparent 20px),linear-gradient(-135deg,#000 20px,transparent 20px);
+  background-size:100px 100px;
+  background-position:1px 1px;
+}
+</style>
+</head>
+<body>
+<div class="stage">
+  <!-- From Uiverse.io by necatimertmetin - https://uiverse.io/necatimertmetin/great-jellyfish-71
+       MIT License, Copyright (c) necatimertmetin (Mert Metin) -->
+  <div class="jellyfish-pattern" role="img" aria-label="Geometric grid pattern"></div>
+</div>
+</body>
+</html>
