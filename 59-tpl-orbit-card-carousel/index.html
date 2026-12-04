@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Image Orbit Component</title>
+<style>
+:root{--bg:#f3f3f1;--fg:#111;--card:#c9c9c9;--chip:rgba(0,0,0,.08);color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0e0e10;--fg:#f2f2f2;--card:#2a2a2e;--chip:rgba(255,255,255,.12);color-scheme:dark}}
+:root:not([data-theme="light"]){}
+:root[data-theme="dark"]{--bg:#0e0e10;--fg:#f2f2f2;--card:#2a2a2e;--chip:rgba(255,255,255,.12)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-family:Inter,Helvetica,Arial,sans-serif}
+body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.orbit{position:relative;width:100%;height:100%;overflow:hidden;touch-action:none}
+.orbit-card{position:absolute;left:0;top:0;border-radius:18px;overflow:hidden;background:var(--card);will-change:transform;box-shadow:0 18px 40px rgba(0,0,0,.18)}
+.orbit-card img,.orbit-card video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.hud{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:999;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:8px 12px;border-radius:999px;background:var(--chip);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-size:12px;max-width:calc(100vw - 24px)}
+.hud button,.hud select{font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:999px;padding:4px 12px;cursor:pointer;opacity:.85}
+.hud label{display:flex;gap:6px;align-items:center}
+.hud input{width:80px;accent-color:currentColor}
+.hint{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translateX(-50%);font-size:12px;opacity:.55;z-index:999;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="hint">Scroll, swipe, or move your cursor</div>
+<div class="orbit" id="orbit"></div>
+
+<script>
+/* ===== ImageOrbit component =====
+   items: [{ type:"image"|"video", src, poster?, ratio? }]  (video: src URL or srcObject)
+   opts: size, minSize, delay(ms between cards), ease, magnet, magnetRadius,
+         autoplay, interval(ms), cooldown(ms) */
+class ImageOrbit{
+  constructor(root,items,opts={}){
+    this.root=root;this.items=items;this.n=items.length;this.step=0;this.last=0;
+    this.o=Object.assign({size:300,minSize:46,delay:0,ease:.22,magnet:.35,magnetRadius:260,autoplay:true,interval:3200,cooldown:400},opts);
+    if(matchMedia("(prefers-reduced-motion:reduce)").matches)this.o.autoplay=false;
+    this.px=-9999;this.py=-9999;this.timers=[];
+    this.cards=items.map((it,i)=>{
+      const el=document.createElement("div");el.className="orbit-card";
+      let m;
+      if(it.type==="video"){m=document.createElement("video");m.muted=m.loop=m.playsInline=true;
+        if(it.srcObject)m.srcObject=it.srcObject;else m.src=it.src;if(it.poster)m.poster=it.poster;m.play().catch(()=>{})}
+      else{m=document.createElement("img");m.src=it.src;m.alt="";m.draggable=false}
+      el.append(m);root.append(el);
+      return{el,i,cur:0,tgt:0,mx:0,my:0,r:it.ratio||1.33};
+    });
+    this.bind();this.resize();this.setAuto();
+    this.raf=requestAnimationFrame(t=>this.tick(t));
+  }
+  bind(){
+    const r=this.root;
+    this._w=e=>{e.preventDefault();this.go(e.deltaY>0?1:-1)};
+    r.addEventListener("wheel",this._w,{passive:false});
+    let y0=null;
+    r.addEventListener("pointerdown",e=>{y0=e.clientY});
+    r.addEventListener("pointerup",e=>{if(y0!==null&&Math.abs(e.clientY-y0)>40)this.go(y0>e.clientY?1:-1);y0=null});
+    r.addEventListener("pointermove",e=>{const b=r.getBoundingClientRect();this.px=e.clientX-b.left;this.py=e.clientY-b.top});
+    r.addEventListener("pointerleave",()=>{this.px=this.py=-9999});
+    addEventListener("keydown",e=>{if(e.key==="ArrowDown"||e.key==="ArrowRight")this.go(1);if(e.key==="ArrowUp"||e.key==="ArrowLeft")this.go(-1)});
+    addEventListener("resize",()=>this.resize());
+  }
+  resize(){const b=this.root.getBoundingClientRect();this.w=b.width;this.h=b.height;this.u=Math.min(this.w,this.h*1.25)/900;}
+  go(d){
+    const now=performance.now();if(now-this.last<this.o.cooldown)return;this.last=now;
+    this.step+=d;
+    this.timers.forEach(clearTimeout);this.timers=[];
+    this.cards.forEach((c,k)=>{ /* staggered start: each card is pulled after its own delay */
+      const order=d>0?k:this.n-1-k;
+      this.timers.push(setTimeout(()=>{c.tgt=this.step},order*this.o.delay));
+    });
+  }
+  setAuto(){clearInterval(this.auto);if(this.o.autoplay)this.auto=setInterval(()=>this.go(1),this.o.interval)}
+  set(k,v){this.o[k]=v;if(k==="autoplay"||k==="interval")this.setAuto()}
+  tick(){
+    const o=this.o,n=this.n,u=this.u,cx=this.w*.5,cy=this.h*.46;
+    const Rx=this.w*.3,Ry=this.h*.32,a0=Math.PI*.58,span=Math.PI*2,sf=.62,wd=.2;
+    const minK=o.minSize/o.size;
+    for(const c of this.cards){
+      c.cur+=(c.tgt-c.cur)*o.ease;
+      let s=((c.i+c.cur)/n)%1;if(s<0)s+=1;
+      const a=a0+s*span,g=Math.exp(-Math.pow(Math.min(Math.abs(s-sf),1-Math.abs(s-sf))/wd,2));
+      const k=(minK+(1-minK)*g)*Math.max(.55,u*1.25);
+      let x=cx+Rx*Math.cos(a),y=cy+Ry*Math.sin(a);
+      /* magnet: card leans toward the pointer */
+      const dx=this.px-x,dy=this.py-y,d=Math.hypot(dx,dy),R=o.magnetRadius;
+      const pull=d<R?(1-d/R)*o.magnet:0;
+      c.mx+=(dx*pull-c.mx)*.12;c.my+=(dy*pull-c.my)*.12;
+      x+=c.mx;y+=c.my;
+      const W=o.size,H=o.size/c.r,fade=1;
+      const st=c.el.style;
+      st.width=W+"px";st.height=H+"px";
+      st.opacity=fade;st.zIndex=Math.round(k*100);
+      st.transform=`translate3d(${x-W/2}px,${y-H/2}px,0) scale(${k})`;
+    }
+    this.raf=requestAnimationFrame(t=>this.tick(t));
+  }
+  destroy(){cancelAnimationFrame(this.raf);clearInterval(this.auto);this.timers.forEach(clearTimeout);this.root.removeEventListener("wheel",this._w)}
+}
+
+/* ===== Demo media: generated SVG mockups + one canvas video ===== */
+const mk=(c1,c2,acc,kind)=>{
+  const shapes={
+    laptop:`<rect x="150" y="110" width="500" height="320" rx="16" fill="url(#a)"/><path d="M90 450 L710 450 L650 500 L150 500Z" fill="#222"/>`,
+    monitor:`<rect x="140" y="90" width="520" height="330" rx="12" fill="url(#a)"/><rect x="380" y="420" width="40" height="70" fill="#333"/><rect x="300" y="490" width="200" height="16" rx="8" fill="#333"/>`,
+    cube:`<rect x="300" y="190" width="200" height="200" rx="10" fill="url(#a)"/><ellipse cx="400" cy="440" rx="260" ry="60" fill="#0003"/>`};
+  return "data:image/svg+xml;utf8,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600"><defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${acc[0]}"/><stop offset="1" stop-color="${acc[1]}"/></linearGradient></defs><rect width="800" height="600" fill="url(#b)"/>${shapes[kind]}</svg>`);
+};
+const pal=[["#050510","#dfe3e8",["#ff8a3d","#c2410c"]],["#bdbdbd","#e6e6e6",["#ffffff","#9ca3af"]],["#000","#3a3a3a",["#2563eb","#0b1e5b"]],["#d6d3cf","#8b8782",["#f43f5e","#7f1d1d"]]];
+const kinds=["laptop","monitor","cube"],ratios=[1.33,.95,1.15,1.5];
+const items=Array.from({length:12},(_,i)=>{const p=pal[i%4];return{type:"image",src:mk(p[0],p[1],p[2],kinds[i%3]),ratio:ratios[i%4]}});
+/* video item via canvas stream (swap for { type:"video", src:"clip.mp4" }) */
+const cv=document.createElement("canvas");cv.width=480;cv.height=360;const cx=cv.getContext("2d");
+(function f(t=0){const g=cx.createLinearGradient(0,0,480,360);g.addColorStop(0,"#1e1b4b");g.addColorStop(1,"#f97316");cx.fillStyle=g;cx.fillRect(0,0,480,360);
+ cx.fillStyle="rgba(255,255,255,.7)";cx.beginPath();cx.arc(240+Math.cos(t/600)*120,180+Math.sin(t/450)*70,50,0,7);cx.fill();requestAnimationFrame(f)})();
+items[4]={type:"video",srcObject:cv.captureStream(30),ratio:1.33};
+
+const orbit=new ImageOrbit(document.getElementById("orbit"),items);
+
+</script>
+</body>
+</html>

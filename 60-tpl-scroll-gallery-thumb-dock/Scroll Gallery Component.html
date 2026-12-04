@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Scroll Gallery Component</title>
+<style>
+:root{--bg:#0b0b0f;--fg:#fff;--glass:rgba(255,255,255,.18);--ring:#fff;color-scheme:dark}
+@media (prefers-color-scheme:light){:root{--bg:#0b0b0f}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:Inter,Helvetica,Arial,sans-serif}
+.sg{position:relative}
+.sg-stage{position:sticky;top:0;height:100vh;overflow:hidden}
+.sg-layer{position:absolute;inset:0;opacity:0;transition:opacity .9s ease,transform 1.2s cubic-bezier(.2,.7,.2,1)}
+.sg-layer img,.sg-layer video{width:100%;height:100%;object-fit:cover;display:block}
+.sg-layer.on{opacity:1;transform:none!important}
+.sg[data-t=zoom] .sg-layer{transform:scale(1.15)}
+.sg[data-t=slide] .sg-layer{transform:translateY(8%)}
+.sg-shade{position:absolute;inset:0;background:linear-gradient(transparent 50%,rgba(0,0,0,.35));pointer-events:none}
+.sg-title{position:absolute;left:0;right:0;top:50%;margin:0;transform:translateY(-50%);text-align:center;font-weight:700;letter-spacing:-.04em;line-height:1;font-size:var(--ts,clamp(64px,15vw,260px));pointer-events:none;white-space:nowrap}
+.sg-title:not(.on){visibility:hidden;transition:visibility 0s .8s}
+.sg-title span{display:inline-block;opacity:0;transform:translateY(60%);transition:all .7s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--i)*40ms)}
+.sg[data-x=blur] .sg-title span{transform:none;filter:blur(24px)}
+.sg[data-x=fade] .sg-title span{transform:none}
+.sg-title.on span{opacity:1;transform:none;filter:none}
+.sg-bar{position:absolute;z-index:5;display:flex;flex-direction:column;gap:8px;padding:10px 10px 12px;border-radius:26px;background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);touch-action:none}
+.sg-bar.h{flex-direction:row;padding:12px 10px 10px}
+.sg-grip{align-self:center;width:34px;height:5px;border-radius:3px;background:rgba(255,255,255,.55);cursor:grab;margin:0 0 2px}
+.sg-bar.h .sg-grip{width:5px;height:34px;margin:0 6px 0 0}
+.sg-th{width:56px;height:56px;border-radius:14px;overflow:hidden;border:0;padding:0;cursor:pointer;opacity:.75;outline:2px solid transparent;outline-offset:2px;transition:.3s;position:relative;background:#222}
+.sg-th img{width:100%;height:100%;object-fit:cover;display:block}
+.sg-th.on{opacity:1;outline-color:var(--ring);transform:scale(1.08)}
+.sg-th i{position:absolute;right:4px;bottom:4px;font-style:normal;font-size:9px;background:rgba(0,0,0,.6);border-radius:4px;padding:1px 4px}
+.panel{position:fixed;z-index:9;left:12px;top:12px;display:flex;gap:8px;flex-wrap:wrap;padding:8px;border-radius:14px;background:rgba(0,0,0,.55);backdrop-filter:blur(10px);font-size:12px;max-width:calc(100vw - 24px);padding-top:calc(8px + env(safe-area-inset-top,0px))}
+.panel select,.panel label{font:inherit;color:#fff}
+.panel select{background:#222;border:1px solid #555;border-radius:6px;padding:3px 6px}
+</style>
+</head>
+<body>
+<div class="panel" id="panel"></div>
+<div id="gallery"></div>
+
+<script>
+/* ===== ScrollGallery component =====
+   items: [{ type:"image"|"video", src, poster?, title }]
+   For video: src = URL string, or pass srcObject (MediaStream) instead.
+   opts: { dock, draggable, transition, textTransition, step, textSize } */
+class ScrollGallery{
+  constructor(root,items,opts={}){
+    this.root=root;this.items=items;this.i=-1;
+    this.o=Object.assign({dock:"center",draggable:true,transition:"fade",textTransition:"rise",step:90,textSize:null},opts);
+    this.build();
+    this.onScroll=this.onScroll.bind(this);
+    addEventListener("scroll",this.onScroll,{passive:true});addEventListener("resize",this.onScroll);
+    this.apply();this.onScroll();
+  }
+  build(){
+    const r=this.root;r.className="sg";r.innerHTML="";
+    const st=document.createElement("div");st.className="sg-stage";r.append(st);
+    this.layers=[];this.titles=[];this.thumbs=[];
+    this.items.forEach((it,k)=>{
+      const L=document.createElement("div");L.className="sg-layer";
+      let m;
+      if(it.type==="video"){
+        m=document.createElement("video");m.muted=true;m.loop=true;m.playsInline=true;
+        if(it.srcObject)m.srcObject=it.srcObject;else m.src=it.src;
+        if(it.poster)m.poster=it.poster;
+      }else{m=document.createElement("img");m.src=it.src;m.alt=it.title||"";}
+      L.append(m);st.append(L);this.layers.push(L);
+    });
+    const sh=document.createElement("div");sh.className="sg-shade";st.append(sh);
+    this.items.forEach(it=>{
+      const h=document.createElement("h1");h.className="sg-title";
+      [...(it.title||"")].forEach((ch,n)=>{const s=document.createElement("span");s.textContent=ch===" "?"\u00a0":ch;s.style.setProperty("--i",n);h.append(s)});
+      st.append(h);this.titles.push(h);
+    });
+    const bar=this.bar=document.createElement("div");bar.className="sg-bar";
+    const g=this.grip=document.createElement("div");g.className="sg-grip";bar.append(g);
+    this.items.forEach((it,k)=>{
+      const b=document.createElement("button");b.className="sg-th";b.setAttribute("aria-label",it.title||"Item "+(k+1));
+      const im=document.createElement("img");im.src=it.poster||it.src;im.alt="";b.append(im);
+      if(it.type==="video"){const t=document.createElement("i");t.textContent="VID";b.append(t)}
+      b.onclick=()=>this.goTo(k);bar.append(b);this.thumbs.push(b);
+    });
+    st.append(bar);this.stage=st;this.drag();
+  }
+  apply(){
+    const o=this.o,r=this.root,b=this.bar,h=o.dock==="top"||o.dock==="bottom";
+    r.style.height=(this.items.length*o.step+(100-o.step))+"vh";
+    r.dataset.t=o.transition;r.dataset.x=o.textTransition;
+    if(o.textSize)r.style.setProperty("--ts",o.textSize);
+    b.classList.toggle("h",h);b.style.cssText="";
+    const pad="calc(18px + env(safe-area-inset-";
+    const P={center:{left:"50%",top:"50%",transform:"translate(-50%,-50%)"},
+      left:{left:"18px",top:"50%",transform:"translateY(-50%)"},
+      right:{right:"18px",top:"50%",transform:"translateY(-50%)"},
+      top:{left:"50%",top:"18px",transform:"translateX(-50%)"},
+      bottom:{left:"50%",bottom:"18px",transform:"translateX(-50%)"}}[o.dock];
+    Object.assign(b.style,P);
+    this.grip.style.display=o.draggable?"":"none";
+  }
+  set(k,v){this.o[k]=v;this.apply()}
+  drag(){
+    const b=this.bar,g=this.grip;let sx,sy,ox,oy,on=false;
+    g.addEventListener("pointerdown",e=>{
+      if(!this.o.draggable)return;on=true;g.setPointerCapture(e.pointerId);g.style.cursor="grabbing";
+      const br=b.getBoundingClientRect(),pr=this.stage.getBoundingClientRect();
+      ox=br.left-pr.left;oy=br.top-pr.top;sx=e.clientX;sy=e.clientY;
+      Object.assign(b.style,{left:ox+"px",top:oy+"px",right:"auto",bottom:"auto",transform:"none"});
+    });
+    g.addEventListener("pointermove",e=>{
+      if(!on)return;const pr=this.stage.getBoundingClientRect();
+      const x=Math.min(Math.max(0,ox+e.clientX-sx),pr.width-b.offsetWidth);
+      const y=Math.min(Math.max(0,oy+e.clientY-sy),pr.height-b.offsetHeight);
+      b.style.left=x+"px";b.style.top=y+"px";
+    });
+    g.addEventListener("pointerup",()=>{on=false;g.style.cursor="grab"});
+  }
+  onScroll(){
+    const r=this.root,span=r.offsetHeight-innerHeight;
+    const p=span>0?Math.min(1,Math.max(0,(scrollY-r.offsetTop)/span)):0;
+    this.show(Math.round(p*(this.items.length-1)));
+  }
+  show(k){
+    if(k===this.i)return;this.i=k;
+    this.layers.forEach((L,n)=>{
+      L.classList.toggle("on",n===k);
+      const v=L.querySelector("video");if(v){n===k?v.play().catch(()=>{}):v.pause()}
+    });
+    this.titles.forEach((t,n)=>t.classList.toggle("on",n===k));
+    this.thumbs.forEach((t,n)=>t.classList.toggle("on",n===k));
+  }
+  goTo(k){
+    const r=this.root,span=r.offsetHeight-innerHeight;
+    scrollTo({top:r.offsetTop+(k/(this.items.length-1))*span+1,behavior:"smooth"});
+  }
+  destroy(){removeEventListener("scroll",this.onScroll);removeEventListener("resize",this.onScroll)}
+}
+
+/* ===== Demo media (generated, no external files) ===== */
+const svg=(a,b,c,shape)=>"data:image/svg+xml;utf8,"+encodeURIComponent(
+ `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="1600" height="900" fill="url(#g)"/>${shape.replace(/C/g,c)}</svg>`);
+const circ='<circle cx="1100" cy="380" r="330" fill="C" opacity=".55"/><circle cx="500" cy="620" r="200" fill="C" opacity=".35"/>';
+const bars='<g fill="C" opacity=".5"><rect x="200" y="0" width="140" height="900"/><rect x="620" y="0" width="90" height="900"/><rect x="1000" y="0" width="200" height="900"/></g>';
+const wave='<path d="M0 600 Q400 300 800 600 T1600 600 V900 H0Z" fill="C" opacity=".55"/>';
+const items=[
+ {type:"image",title:"Hacienda",src:svg("#f2a900","#7a2e1a","#fff0b3",circ)},
+ {type:"video",title:"Paradise",poster:svg("#3a0ca3","#f72585","#4cc9f0",bars)},
+ {type:"image",title:"Shelter",src:svg("#00a6c8","#023e58","#ffffff",wave)},
+ {type:"image",title:"Ember",src:svg("#ff5a1f","#4a0d0d","#ffd166",circ)},
+ {type:"image",title:"Glacier",src:svg("#a8e6ff","#2b6a9b","#ffffff",bars)}
+];
+/* canvas -> MediaStream so the demo has a real animated video item */
+const cv=document.createElement("canvas");cv.width=640;cv.height=360;
+const cx=cv.getContext("2d");
+(function loop(t=0){
+  const g=cx.createLinearGradient(0,0,640,360);g.addColorStop(0,"#240046");g.addColorStop(1,"#ff006e");
+  cx.fillStyle=g;cx.fillRect(0,0,640,360);
+  for(let k=0;k<6;k++){
+    const x=(k*140+t/12)%780-70;cx.fillStyle=`hsla(${190+k*25},90%,60%,.5)`;
+    cx.fillRect(x,0,40+k*8,360);
+  }
+  requestAnimationFrame(loop);
+})();
+items[1].srcObject=cv.captureStream(30);
+
+const gal=new ScrollGallery(document.getElementById("gallery"),items,{dock:"center"});
+
+/* demo controls */
+const panel=document.getElementById("panel");
+const sel=(label,opts,key)=>{
+  const l=document.createElement("label");l.textContent=label+" ";
+  const s=document.createElement("select");
+  opts.forEach(v=>{const o=document.createElement("option");o.textContent=v;s.append(o)});
+  s.onchange=()=>gal.set(key,s.value);l.append(s);panel.append(l);
+};
+sel("Dock",["center","left","right","top","bottom"],"dock");
+sel("Media",["fade","zoom","slide"],"transition");
+sel("Text",["rise","blur","fade"],"textTransition");
+</script>
+</body>
+</html>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dumont — photography portfolio</title>
+<title>8-tpl-split-rows</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500&display=swap" rel="stylesheet">
@@ -12,12 +12,8 @@
   html,body{height:100%;overflow:hidden;background:#111;font-family:'Archivo','Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased}
   body{overscroll-behavior:none;touch-action:none}
 
-  .stage{position:fixed;inset:0;--s:6} /* --s = how far the middle line tilts, in % of screen height (set by SEAM_TILT) */
-  .col{position:absolute;left:0;width:100%;height:calc((50 + var(--s)) * 1vh);overflow:hidden;background:#ddd}
-  /* top half: flat top, slanted bottom edge */
-  #colL{top:0;clip-path:polygon(0 0,100% 0,100% calc((50 - var(--s)) / (50 + var(--s)) * 100%),0 100%)}
-  /* bottom half: slanted top edge, flat bottom */
-  #colR{top:calc((50 - var(--s)) * 1vh);clip-path:polygon(0 calc(2 * var(--s) / (50 + var(--s)) * 100%),100% 0,100% 100%,0 100%)}
+  .stage{position:fixed;inset:0;display:grid;grid-template-rows:1fr 1fr}
+  .col{position:relative;overflow:hidden;background:#ddd}
   .col img,.col .ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;visibility:hidden;user-select:none;-webkit-user-drag:none}
   .col .ph{display:flex;align-items:center;justify-content:center;font-size:12vw;font-weight:500;color:rgba(255,255,255,.55)}
 
@@ -120,22 +116,6 @@ let elsL, elsR;
 elsL = buildCol(colL, orderL);
 elsR = buildCol(colR, orderR);
 
-
-/* Tilt of the MIDDLE LINE between the two halves, in % of screen height.
-   0 = flat, 4–8 = slight tilt, 15 = strong. */
-const SEAM_TILT = 6;
-document.getElementById('stage').style.setProperty('--s', SEAM_TILT);
-
-/* Angle of the wipe edge while scrolling (separate from the middle line). 0 = straight. */
-const TILT = 0;
-
-function wipe(c, f){
-  const t = TILT, X = -t + f * (100 + 2 * t);
-  const p = (x, y) => `${x.toFixed(2)}% ${y}%`;
-  if (c === 0) return `polygon(${p(0,0)}, ${p(X+t,0)}, ${p(X-t,100)}, ${p(0,100)})`;
-  return `polygon(${p(100,0)}, ${p(100-X-t,0)}, ${p(100-X+t,100)}, ${p(100,100)})`;
-}
-
 /* ---------- state ---------- */
 let target = 0;   // where we want to be (in panels, can be fractional / infinite)
 let pos = 0;      // current animated position
@@ -153,7 +133,8 @@ function render(){
     if (f > 0.0005){
       b.style.visibility = 'visible'; b.style.zIndex = 2;
       const rest = ((1 - f) * 100).toFixed(3) + '%';
-      b.style.clipPath = wipe(c, f);
+      // top row wipes in from the left, bottom row from the right
+      b.style.clipPath = c === 0 ? `inset(0 ${rest} 0 0)` : `inset(0 0 0 ${rest})`;
     }
   });
 
