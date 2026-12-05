@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Split Scroll Component — Luxury</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+
+<style>
+/* =====================================================
+   SPLIT SCROLL (luxury)  —  copy from here ↓
+   Scene splits into 3 strips → each turns HORIZONTALLY → becomes a card
+   ===================================================== */
+.ss, .ss * { box-sizing: border-box; }
+
+.ss {
+  --ss-radius: 22px;
+  --ss-max: 1160px;
+  --ss-gold: 184, 150, 90;
+  position: relative;
+  height: 300vh;                          /* longer = slower */
+  font-family: 'Inter', system-ui, sans-serif;
+  color: #15130f;
+}
+.ss-sticky {
+  position: sticky; top: 0;
+  height: 100vh;
+  display: grid; place-items: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 40%, #f6f3ee, #e6e0d6 75%);
+}
+.ss-stage {
+  position: relative;
+  width: min(var(--ss-max), calc(100vw - 32px));
+  aspect-ratio: 2 / 1;
+  --dim: .45;
+}
+
+/* ---------- panels ---------- */
+.ss-panel {
+  position: absolute; top: 0; left: 0;
+  overflow: hidden;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+.ss-scene, .ss-card { position: absolute; }
+.ss-scene {
+  background: #3a3532 var(--scene) center / cover no-repeat;
+}
+.ss-scene::after {
+  content: ""; position: absolute; inset: 0;
+  background: #000; opacity: var(--dim); pointer-events: none;
+}
+/* light sheen that sweeps across while the panel turns */
+.ss-panel::after {
+  content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.38) 50%, transparent 65%);
+  background-size: 300% 100%;
+  background-position: var(--sh, 150%) 0;
+  opacity: var(--sho, 0);
+  mix-blend-mode: soft-light;
+}
+
+/* ---------- card ---------- */
+.ss-card {
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  container-type: inline-size;
+  display: flex; flex-direction: column;
+  padding: 7cqw;
+  opacity: 0;
+  box-shadow: inset 0 0 0 1px rgba(var(--ss-gold), .35);
+}
+.ss-card[data-tone="light"] { background: linear-gradient(160deg, #ebe8e3, #d9d5ce); }
+.ss-card[data-tone="sand"]  { background: linear-gradient(160deg, #f1e9da, #e0d3bb); }
+.ss-card[data-tone="dark"]  { background: linear-gradient(160deg, #2a2f33, #0d0f11); color: #f4efe6; }
+
+.ss-in { flex: 1; min-height: 0; display: flex; flex-direction: column; opacity: 0; }
+.ss-media { flex: 1; min-height: 0; display: grid; place-items: center; perspective: 800px; }
+.ss-media img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+
+.ss-title {
+  font: 500 11cqw/1 'Cormorant Garamond', serif;
+  letter-spacing: -.01em; margin: 5cqw 0 0;
+}
+.ss-sub {
+  font: 400 2.8cqw/1 'Inter', sans-serif;
+  text-transform: uppercase; letter-spacing: .22em;
+  opacity: .55; margin: 2.4cqw 0 0;
+}
+.ss-row { display: flex; align-items: center; justify-content: space-between; margin-top: 6cqw; padding-top: 4cqw; border-top: 1px solid rgba(var(--ss-gold), .35); }
+.ss-btn {
+  font: 500 2.8cqw/1 'Inter', sans-serif;
+  text-transform: uppercase; letter-spacing: .18em;
+  padding: 2.8cqw 5.2cqw; border-radius: 99px; cursor: pointer;
+  background: transparent; color: inherit;
+  border: 1px solid currentColor;
+  transition: background .6s cubic-bezier(.2,.8,.2,1), color .6s, border-color .6s;
+}
+.ss-btn:hover { background: rgb(var(--ss-gold)); border-color: rgb(var(--ss-gold)); color: #111; }
+.ss-price { font: 500 5cqw/1 'Cormorant Garamond', serif; letter-spacing: .02em; }
+
+/* ---------- slow luxury entrance (unique per card) ---------- */
+.ss-in > * { transition: transform .9s cubic-bezier(.16,1,.3,1), opacity .9s ease; }
+.ss-panel[data-fx="sway"]  .ss-in > * { transform: translateX(-40px); opacity: 0; }   /* from left  */
+.ss-panel[data-fx="float"] .ss-in > * { transform: translateY(30px) scale(.94); opacity: 0; } /* rises */
+.ss-panel[data-fx="drift"] .ss-in > * { transform: translateX(40px); opacity: 0; }    /* from right */
+.ss-on .ss-in > * { transform: none !important; opacity: 1 !important; }
+.ss-on .ss-in > *:nth-child(2) { transition-delay: .15s; }
+.ss-on .ss-in > *:nth-child(3) { transition-delay: .3s; }
+.ss-on .ss-in > *:nth-child(4) { transition-delay: .45s; }
+
+/* ---------- slow idle motion (horizontal) ---------- */
+.ss-on .ss-panel[data-fx="sway"]  .ss-media img { animation: ss-sway  9s ease-in-out 1.4s infinite; }
+.ss-on .ss-panel[data-fx="float"] .ss-media img { animation: ss-float 7s ease-in-out 1.4s infinite; }
+.ss-on .ss-panel[data-fx="drift"] .ss-media img { animation: ss-drift 8s ease-in-out 1.4s infinite; }
+@keyframes ss-sway  { 0%,100% { transform: rotateY(-14deg); } 50% { transform: rotateY(14deg); } }
+@keyframes ss-float { 0%,100% { transform: translateY(0);     filter: drop-shadow(0 12px 14px rgba(0,0,0,.14)); }
+                      50%     { transform: translateY(-12px);  filter: drop-shadow(0 26px 22px rgba(0,0,0,.22)); } }
+@keyframes ss-drift { 0%,100% { transform: translateX(-10px) rotateY(10deg); } 50% { transform: translateX(10px) rotateY(-10deg); } }
+
+/* ---------- hint ---------- */
+.ss-hint {
+  position: absolute; inset: 0; z-index: 5;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1.2vw; color: #fff; pointer-events: none;
+}
+.ss-hint h2 { margin: 0; font-weight: 300; letter-spacing: -.045em; font-size: clamp(40px, 7vw, 92px); line-height: 1; }
+.ss-hint svg { width: 34px; height: 34px; animation: ss-bob 2.4s ease-in-out infinite; }
+@keyframes ss-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
+
+@media (max-width: 720px) { .ss-stage { aspect-ratio: 4 / 3; } }
+/* =====================================================
+   SPLIT SCROLL  —  copy until here ↑
+   ===================================================== */
+
+/* demo only */
+body { margin: 0; }
+.demo-pad { height: 60vh; display: grid; place-items: center; font: 400 13px Inter, sans-serif; letter-spacing: .2em; text-transform: uppercase; color: #8a8478; background: #e6e0d6; }
+</style>
+</head>
+<body>
+
+<div class="demo-pad">↓ scroll</div>
+
+<!-- ================= HTML ================= -->
+<section class="ss" id="ss">
+  <div class="ss-sticky">
+    <div class="ss-stage" id="ssStage" style="--scene:url('images/scene.png')">
+
+      <div class="ss-panel">
+        <div class="ss-scene"></div>
+        <div class="ss-card" data-tone="light">
+          <div class="ss-in">
+            <div class="ss-media"><img src="images/gta-cover.png" alt="GTA VI"></div>
+            <h3 class="ss-title">GTA VI</h3>
+            <p class="ss-sub">PS5 · Grand Theft Auto</p>
+            <div class="ss-row"><button class="ss-btn">View game</button><span class="ss-price">79,99 €</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ss-panel">
+        <div class="ss-scene"></div>
+        <div class="ss-card" data-tone="sand">
+          <div class="ss-in">
+            <div class="ss-media"><img src="images/tv.png" alt="Samsung S95F"></div>
+            <h3 class="ss-title">Samsung S95F</h3>
+            <p class="ss-sub">77" 4K OLED</p>
+            <div class="ss-row"><button class="ss-btn">View TV</button><span class="ss-price">2 899,00 €</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ss-panel">
+        <div class="ss-scene"></div>
+        <div class="ss-card" data-tone="dark">
+          <div class="ss-in">
+            <div class="ss-media"><img src="images/ps5.png" alt="PlayStation 5"></div>
+            <h3 class="ss-title">PlayStation 5</h3>
+            <p class="ss-sub">Slim Digital Edition</p>
+            <div class="ss-row"><button class="ss-btn">View console</button><span class="ss-price">599,99 €</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ss-hint" id="ssHint">
+        <h2>Scroll down</h2>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l6 6 6-6M6 12l6 6 6-6"/></svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="demo-pad" style="height:80vh">next section</div>
+
+<script>
+/* ================= JS ================= */
+(() => {
+  const root   = document.getElementById('ss');
+  const stage  = document.getElementById('ssStage');
+  const hint   = document.getElementById('ssHint');
+  const panels = [...stage.querySelectorAll('.ss-panel')];
+  const scenes = panels.map(p => p.querySelector('.ss-scene'));
+  const cards  = panels.map(p => p.querySelector('.ss-card'));
+  const inners = panels.map(p => p.querySelector('.ss-in'));
+
+  // ---- tweakables ----
+  const DIRECTION = 'alternate';   // 'left' | 'right' | 'alternate'  (turn direction)
+  const SMOOTH    = 0.09;          // lower = slower / more floaty
+  const R = 22, GAP = 36, CARD_H = 0.80;
+  const DEPTH = [-70, 140, -70];   // translateZ at mid-turn (center comes forward)
+  const TIMING = [[0.08, 0.42], [0.13, 0.48], [0.18, 0.54]]; // staggered turn windows
+
+  const DIRS = DIRECTION === 'left' ? [-1, -1, -1] : DIRECTION === 'right' ? [1, 1, 1] : [-1, 1, -1];
+  panels.forEach((el, i) => { el.dataset.fx = ['sway', 'float', 'drift'][i]; });
+  stage.style.perspective = '1800px';
+
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const lerp  = (a, b, t) => a + (b - a) * t;
+  const sm    = t => t * t * t * (t * (t * 6 - 15) + 10);          // smootherstep = silkier
+  const seg   = (p, a, b) => sm(clamp((p - a) / (b - a)));
+
+  let W = 0, H = 0, cw = 0, ch = 0, gap = GAP;
+  let target = 0, cur = 0, raf = 0;
+
+  function measure() {
+    W = stage.clientWidth; H = stage.clientHeight;
+    gap = W < 720 ? 10 : GAP;
+    cw  = Math.min(320, (W - gap * 2) / 3);
+    ch  = H * CARD_H;
+    scenes.forEach(s => { s.style.width = W + 'px'; s.style.height = H + 'px'; });
+    cards.forEach(c => { c.style.width = cw + 'px'; c.style.height = ch + 'px'; });
+    readScroll(); cur = target; render(cur);
+  }
+
+  function readScroll() {
+    const total = root.offsetHeight - innerHeight;
+    target = clamp(-root.getBoundingClientRect().top / total);
+  }
+
+  function render(p) {
+    const spread = seg(p, 0.06, 0.5);
+    const x1Base = (W - (cw * 3 + gap * 2)) / 2;
+
+    stage.style.setProperty('--dim', (0.45 * (1 - seg(p, 0, 0.1))).toFixed(3));
+    hint.style.opacity = 1 - seg(p, 0, 0.09);
+    stage.classList.toggle('ss-on', p > 0.62);
+
+    panels.forEach((el, i) => {
+      const x0 = i * W / 3, w0 = W / 3 + (i < 2 ? 1 : 0);
+      const x1 = x1Base + i * (cw + gap);
+      const left = lerp(x0, x1, spread);
+      const w = lerp(w0, cw, spread);
+      const h = lerp(H, ch, spread);
+      const top = (H - h) / 2;
+
+      // horizontal turn only (rotateY), left or right per card
+      const [a, b] = TIMING[i];
+      const t = seg(p, a, b), r = 1 - t;
+      const bump = Math.sin(Math.PI * clamp((p - a) / (b - a)));
+      el.style.transform =
+        `perspective(1600px) translate3d(0, 0, ${(DEPTH[i] * bump).toFixed(1)}px) rotateY(${(360 * DIRS[i] * r).toFixed(2)}deg)`;
+
+      el.style.left = left + 'px'; el.style.top = top + 'px';
+      el.style.width = w + 'px';   el.style.height = h + 'px';
+
+      const inner = R * spread;
+      const [tl, tr, br, bl] =
+        i === 0 ? [R, inner, inner, R] :
+        i === 2 ? [inner, R, R, inner] : [inner, inner, inner, inner];
+      el.style.borderRadius = `${tl}px ${tr}px ${br}px ${bl}px`;
+      el.style.boxShadow = `0 ${30 * spread}px ${70 * spread}px rgba(40,30,15,${0.2 * spread})`;
+
+      scenes[i].style.left = -left + 'px';
+      scenes[i].style.top  = -top + 'px';
+      scenes[i].style.opacity = 1 - seg(t, 0.15, 0.36);
+      cards[i].style.opacity  = seg(t, 0.3, 0.5);
+      inners[i].style.opacity = seg(t, 0.88, 1);
+
+      // sheen sweeps across during the turn
+      el.style.setProperty('--sh', (150 - 150 * t).toFixed(1) + '%');
+      el.style.setProperty('--sho', (Math.sin(Math.PI * t)).toFixed(3));
+    });
+  }
+
+  function loop() {
+    cur += (target - cur) * SMOOTH;
+    if (Math.abs(target - cur) < 0.0002) cur = target;
+    render(cur);
+    raf = cur === target ? 0 : requestAnimationFrame(loop);
+  }
+  function kick() { readScroll(); if (!raf) raf = requestAnimationFrame(loop); }
+
+  addEventListener('scroll', kick, { passive: true });
+  addEventListener('resize', measure);
+  measure();
+})();
+</script>
+</body>
+</html>

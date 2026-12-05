@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CMS Fan Carousel</title>
+<style>
+  /* ============================================================
+     CMS FAN CAROUSEL: plain HTML / CSS / JS, no controls
+     Every slide change MORPHS: cards glide, tilt and turn in 3D while
+     their corners swell, they blur and squeeze mid-move, then settle sharp.
+     ============================================================ */
+  .fan-carousel {
+    --fan-w: 310px;
+    --fan-h: 400px;
+    --fan-radius: 16px;
+    --fan-morph-radius: 46px;    /* corner radius at the peak of the morph */
+    --fan-morph-blur: 7px;       /* extra blur at the peak of the morph   */
+    --fan-morph-squeeze: .93;    /* horizontal squeeze at the peak         */
+    --fan-shadow: 0 18px 40px rgba(0,0,0,.22);
+    --fan-perspective: 1200px;
+    --fan-speed: 1s;
+    --fan-ease: cubic-bezier(.65, 0, .35, 1);
+    --fan-title: #111;
+    --fan-sub: #666;
+
+    position: relative;
+    width: 100%;
+    outline: none;
+    touch-action: pan-y;
+    user-select: none; -webkit-user-select: none;
+  }
+
+  .fan-stage {
+    position: relative;
+    height: calc(var(--fan-h) + 60px);
+    perspective: var(--fan-perspective);
+    transform-style: preserve-3d;
+    cursor: grab;
+  }
+  .fan-stage.is-dragging { cursor: grabbing; }
+
+  .fan-item {
+    --b: 0px;        /* resting blur (set by JS)  */
+    --pulse: 0px;    /* morph blur pulse          */
+    --sq: 1;         /* morph squeeze             */
+    position: absolute;
+    left: 50%; top: calc(50% - 6px);
+    width: var(--fan-w); height: var(--fan-h);
+    margin: calc(var(--fan-h) / -2) 0 0 calc(var(--fan-w) / -2);
+    border-radius: var(--fan-radius);
+    overflow: hidden;
+    background: #111;
+    box-shadow: var(--fan-shadow);
+    display: block;
+    color: inherit; text-decoration: none;
+    transform-style: preserve-3d;
+    backface-visibility: hidden;
+    filter: blur(calc(var(--b) + var(--pulse)));
+    will-change: transform, filter, opacity, border-radius;
+    transition:
+      transform .0s,
+      filter        var(--fan-speed) var(--fan-ease),
+      opacity       var(--fan-speed) var(--fan-ease),
+      border-radius calc(var(--fan-speed) * .5) var(--fan-ease);
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* position/tilt/turn use the individual transform + scale props so squeeze can morph independently */
+  .fan-item { transition-property: transform, filter, opacity, border-radius, scale; transition-duration: var(--fan-speed), var(--fan-speed), var(--fan-speed), calc(var(--fan-speed) * .5), calc(var(--fan-speed) * .5); transition-timing-function: var(--fan-ease); scale: var(--sq) 1; }
+
+  .fan-item.is-morphing {
+    --pulse: var(--fan-morph-blur);
+    --sq: var(--fan-morph-squeeze);
+    border-radius: var(--fan-morph-radius);
+  }
+  .fan-item:not(.is-active) { cursor: pointer; }
+  .fan-item.is-hidden { pointer-events: none; }
+  .fan-item:focus-visible { outline: 3px solid #3b82f6; outline-offset: 3px; }
+
+  .fan-media {
+    position: absolute; inset: 0;
+    transform: scale(1.18);
+    transition: transform var(--fan-speed) var(--fan-ease);
+  }
+  .fan-item.is-active .fan-media { transform: scale(1); }
+  .fan-item.is-morphing .fan-media { transform: scale(1.12); }
+  .fan-media > img, .fan-media > video {
+    width: 100%; height: 100%;
+    object-fit: cover; display: block;
+    pointer-events: none; -webkit-user-drag: none;
+  }
+
+  /* title + subtitle for the featured slide, crossfades on each change */
+  .fan-info { text-align: center; padding: 6px 16px 0; min-height: 56px; }
+  .fan-info-title { font: 600 18px/1.3 Inter, system-ui, sans-serif; color: var(--fan-title); }
+  .fan-info-sub   { font: 13px/1.4 ui-monospace, Menlo, monospace; color: var(--fan-sub); margin-top: 2px; }
+  .fan-info > * { transition: opacity .35s ease, transform .35s ease; }
+  .fan-info.is-swap > * { opacity: 0; transform: translateY(6px); }
+
+  .fan-caption { display: none; }   /* caption text is read by JS and shown below */
+
+  /* ---------- demo only ---------- */
+  body { margin: 0; background: #fff; font-family: Inter, system-ui, sans-serif; }
+  .demo { max-width: 1100px; margin: 0 auto; padding: 60px 20px; }
+  .ph { position: absolute; inset: 0; }
+  .fan-media > img { position: absolute; inset: 0; }
+</style>
+</head>
+<body>
+
+<div class="demo">
+
+  <!--
+    Swap each <img src> for your CMS image field (or use a <video src>).
+    Each <a class="fan-item"> = one CMS item. Bind in your CMS template:
+      href → link field | <img src>/<video src> → media field
+      .fan-caption → title field | data-sub on the <a> → subtitle field
+
+    Options on the wrapper (all optional):
+      data-autoplay="3"  seconds between slides ("0" = off)
+      data-spread="190" data-rotate="6" data-turn="12" data-depth="120"
+      data-drop="14" data-shrink="0.1" data-blur="8" data-side-opacity="0.95"
+      data-visible="5" data-click-focus="true" data-new-tab="false"
+  -->
+  <div class="fan-carousel" id="demo" data-autoplay="3">
+
+    <a class="fan-item" href="#winter" data-sub="Soft light, colder air">
+      <div class="fan-media"><div class="ph" style="background:linear-gradient(160deg,#7aa3d6,#2b4a6f)"></div><img src="https://picsum.photos/seed/winter-bloom/620/800" srcset="https://picsum.photos/seed/winter-bloom/620/800 1x, https://picsum.photos/seed/winter-bloom/1240/1600 2x" alt="" loading="eager"></div>
+      <span class="fan-caption">Winter Bloom</span>
+    </a>
+    <a class="fan-item" href="#universe" data-sub="Evenings above the streets">
+      <div class="fan-media"><div class="ph" style="background:linear-gradient(180deg,#3a7bd5 0%,#dfe9f3 45%,#16324a 46%,#0b1c2b 100%)"></div><img src="https://picsum.photos/seed/city-hours/620/800" srcset="https://picsum.photos/seed/city-hours/620/800 1x, https://picsum.photos/seed/city-hours/1240/1600 2x" alt="" loading="eager"></div>
+      <span class="fan-caption">City Hours</span>
+    </a>
+    <a class="fan-item" href="#rose" data-sub="The last of the season">
+      <div class="fan-media"><div class="ph" style="background:linear-gradient(160deg,#e8c9a0,#c4505f 70%,#1d4a45)"></div><img src="https://picsum.photos/seed/late-harvest/620/800" srcset="https://picsum.photos/seed/late-harvest/620/800 1x, https://picsum.photos/seed/late-harvest/1240/1600 2x" alt="" loading="eager"></div>
+      <span class="fan-caption">Late Harvest</span>
+    </a>
+    <a class="fan-item" href="#green" data-sub="Still water before the turn">
+      <div class="fan-media"><div class="ph" style="background:linear-gradient(160deg,#2f5d3a,#0f2a18 70%,#c0292b 71%)"></div><img src="https://picsum.photos/seed/low-tide/620/800" srcset="https://picsum.photos/seed/low-tide/620/800 1x, https://picsum.photos/seed/low-tide/1240/1600 2x" alt="" loading="eager"></div>
+      <span class="fan-caption">Low Tide</span>
+    </a>
+    <a class="fan-item" href="#hawaii" data-sub="Wind, salt and long light">
+      <div class="fan-media"><div class="ph" style="background:linear-gradient(160deg,#c5792e,#1c6b86 60%,#0a3a52)"></div><img src="https://picsum.photos/seed/open-coast/620/800" srcset="https://picsum.photos/seed/open-coast/620/800 1x, https://picsum.photos/seed/open-coast/1240/1600 2x" alt="" loading="eager"></div>
+      <span class="fan-caption">Open Coast</span>
+    </a>
+
+  </div>
+</div>
+
+<script>
+(function () {
+  const num  = (el, k, d) => { const v = parseFloat(el.dataset[k]); return isNaN(v) ? d : v; };
+  const bool = (el, k, d) => el.dataset[k] === undefined ? d : el.dataset[k] !== 'false';
+
+  function mount(root) {
+    if (root.__fan) return;
+
+    const cfg = {
+      spread: num(root, 'spread', 190), rotate: num(root, 'rotate', 6),
+      turn:   num(root, 'turn', 12),    depth:  num(root, 'depth', 120),
+      drop:   num(root, 'drop', 14),    shrink: num(root, 'shrink', 0.1),
+      blur:   num(root, 'blur', 8),     sideOp: num(root, 'sideOpacity', 0.95),
+      visible:num(root, 'visible', 5),  auto:   num(root, 'autoplay', 3),
+      click:  bool(root, 'clickFocus', true), newTab: bool(root, 'newTab', false),
+    };
+
+    const items = Array.from(root.querySelectorAll('.fan-item'));
+    const n = items.length;
+    if (!n) return;
+
+    const speedMs = (parseFloat(getComputedStyle(root).getPropertyValue('--fan-speed')) || 1) *
+                    (getComputedStyle(root).getPropertyValue('--fan-speed').includes('ms') ? 1 : 1000);
+
+    root.style.setProperty('--fan-morph-blur', cfg.blur + 'px');   // blur only appears while moving
+    const stage = document.createElement('div');
+    stage.className = 'fan-stage';
+    items.forEach(i => stage.appendChild(i));
+    root.prepend(stage);
+
+    const info = document.createElement('div');
+    info.className = 'fan-info';
+    info.innerHTML = '<div class="fan-info-title"></div><div class="fan-info-sub"></div>';
+    root.appendChild(info);
+    const tEl = info.children[0], sEl = info.children[1];
+
+    items.forEach(it => {
+      if (!it.querySelector('.fan-media')) {
+        const m = document.createElement('div');
+        m.className = 'fan-media';
+        Array.from(it.children).forEach(c => { if (!c.classList.contains('fan-caption')) m.appendChild(c); });
+        it.prepend(m);
+      }
+      it.draggable = false;
+      if (cfg.newTab) { it.target = '_blank'; it.rel = 'noopener noreferrer'; }
+      const v = it.querySelector('video');
+      if (v) { v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'metadata'; }
+    });
+
+    root.tabIndex = 0;
+    root.setAttribute('role', 'region');
+    root.setAttribute('aria-roledescription', 'carousel');
+
+    let active = 0, dragged = false, timer = null, morphTimer = null, swapTimer = null;
+    const reach = Math.floor(cfg.visible / 2);
+
+    function setInfo() {
+      const it = items[active];
+      const t = it.querySelector('.fan-caption'), s = it.dataset.sub || '';
+      tEl.textContent = t ? t.textContent : '';
+      sEl.textContent = s;
+    }
+
+    function layout(animate) {
+      items.forEach((it, i) => {
+        let d = (((i - active) % n) + n) % n;
+        if (d > n / 2) d -= n;
+        const abs = Math.abs(d), sign = Math.sign(d);
+        const hidden = abs > reach;
+        const scale = Math.max(0.35, 1 - abs * cfg.shrink);
+
+        it.style.transform =
+          `translate3d(${sign * cfg.spread * abs}px, ${abs * cfg.drop}px, ${-abs * cfg.depth}px) ` +
+          `rotate(${sign * cfg.rotate * abs}deg) rotateY(${-sign * cfg.turn * abs}deg) scale(${scale})`;
+        it.style.setProperty('--b', '0px');
+        it.style.opacity = hidden ? 0 : (d === 0 ? 1 : cfg.sideOp);
+        it.style.zIndex  = 100 - abs * 10;
+
+        it.classList.toggle('is-active', d === 0);
+        it.classList.toggle('is-hidden', hidden);
+        it.setAttribute('aria-hidden', d === 0 ? 'false' : 'true');
+        it.tabIndex = d === 0 ? 0 : -1;
+
+        const v = it.querySelector('video');
+        if (v) { d === 0 ? v.play().catch(() => {}) : v.pause(); }
+      });
+
+      if (animate) {
+        // MORPH: swell corners + blur + squeeze for the first half of the move, then release
+        items.forEach(it => it.classList.add('is-morphing'));
+        clearTimeout(morphTimer);
+        morphTimer = setTimeout(() => items.forEach(it => it.classList.remove('is-morphing')), speedMs * 0.42);
+
+        info.classList.add('is-swap');
+        clearTimeout(swapTimer);
+        swapTimer = setTimeout(() => { setInfo(); info.classList.remove('is-swap'); }, 260);
+      } else {
+        setInfo();
+      }
+    }
+
+    function restart() {
+      clearInterval(timer);
+      if (cfg.auto > 0 && n > 1)
+        timer = setInterval(() => { active = (active + 1) % n; layout(true); }, cfg.auto * 1000);
+    }
+    const go  = dir => { active = (active + dir + n) % n; layout(true); restart(); };
+    const set = i   => { if (i === active) return; active = i; layout(true); restart(); };
+
+    items.forEach((it, i) => {
+      it.addEventListener('click', e => {
+        if (dragged) { e.preventDefault(); return; }
+        if (!it.classList.contains('is-active')) { e.preventDefault(); if (cfg.click) set(i); }
+      });
+    });
+
+    let startX = 0, startT = 0, down = false;
+    stage.addEventListener('pointerdown', e => {
+      if (e.button !== undefined && e.button !== 0) return;
+      down = true; dragged = false; startX = e.clientX; startT = performance.now();
+    });
+    window.addEventListener('pointermove', e => {
+      if (down && Math.abs(e.clientX - startX) > 6) { dragged = true; stage.classList.add('is-dragging'); }
+    });
+    window.addEventListener('pointerup', e => {
+      if (!down) return;
+      down = false; stage.classList.remove('is-dragging');
+      const dx = e.clientX - startX, v = dx / Math.max(1, performance.now() - startT);
+      if (dx < -40 || v < -0.4) go(1); else if (dx > 40 || v > 0.4) go(-1);
+      setTimeout(() => (dragged = false), 0);
+    });
+    root.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight') go(1);
+      if (e.key === 'ArrowLeft')  go(-1);
+    });
+
+    layout(false);
+    restart();
+    root.__fan = { go, set };
+  }
+
+  window.FanCarousel = { init: () => document.querySelectorAll('.fan-carousel').forEach(mount) };
+  document.readyState === 'loading'
+    ? document.addEventListener('DOMContentLoaded', window.FanCarousel.init)
+    : window.FanCarousel.init();
+})();
+</script>
+</body>
+</html>
