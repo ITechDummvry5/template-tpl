@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>40-tpl-corner-shape-electro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Marcellus&display=swap" rel="stylesheet">
+<style>
+  /* DEMO PAGE ONLY: the component itself has a transparent background. */
+  html{background:#0f0820}
+  body{margin:0;min-height:100vh;color:#efe6ff;
+    background:radial-gradient(60% 40% at 80% 0%,rgba(176,124,255,.28),transparent 70%),
+               radial-gradient(50% 40% at 0% 100%,rgba(123,75,214,.35),transparent 70%),
+               linear-gradient(180deg,#0f0820,#1b0f35)}
+  main{max-width:1080px;margin:auto;padding:48px 24px 80px}
+
+  /* Optional theming from outside: override any of these on the element. */
+  electro-corners{
+    /* --ec-1:#e0ccff; --ec-2:#b07cff; --ec-3:#7b4bd6; --ec-4:#2a1458; */
+    /* --ec-gold:#e9cf8a; --ec-text:#efe6ff; --ec-muted:#b5a3d9; */
+  }
+</style>
+</head>
+<body>
+<main>
+
+  <!--
+    USAGE
+    <electro-corners></electro-corners>
+
+    Attributes (all optional):
+      parts="field sweep kit"    which blocks to show, any order/combination
+      cols="12"  rows="6"        tile grid size (cols halves on narrow containers)
+      speed="1"                  animation speed (2 = twice as fast)
+      kmin="-1.3"  kmax="2.2"    superellipse range the tiles morph between
+      ticket-eyebrow, ticket-title, ticket-meta, ticket-stub, tag-text
+
+    Colors (CSS variables on the element):
+      --ec-1 --ec-2 --ec-3 --ec-4 --ec-gold --ec-text --ec-muted
+  -->
+  <electro-corners></electro-corners>
+
+</main>
+
+<script>
+(() => {
+  'use strict';
+  if (customElements.get('electro-corners')) return;
+
+  // @property does not work inside a shadow root, so register --k globally once.
+  try {
+    CSS.registerProperty({name: '--k', syntax: '<number>', inherits: false, initialValue: '1'});
+  } catch (e) { /* already registered */ }
+
+  const SUPPORTED = typeof CSS !== 'undefined' && CSS.supports('corner-shape', 'round');
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const num = (v, d) => { const n = parseFloat(v); return Number.isFinite(n) ? n : d; };
+
+  const CSS_TEXT = `
+    :host{
+      --ec-1:#e0ccff; --ec-2:#b07cff; --ec-3:#7b4bd6; --ec-4:#2a1458;
+      --ec-gold:#e9cf8a; --ec-text:#efe6ff; --ec-muted:#b5a3d9;
+      --ec-serif:"Cinzel","Marcellus",Georgia,serif;
+      --ec-body:"Marcellus",Georgia,serif;
+      display:block; color:var(--ec-text); font:400 16px/1.5 var(--ec-body);
+    }
+    *,*::before,*::after{box-sizing:border-box}
+    .wrap{display:grid;gap:clamp(40px,7vw,80px)}
+    .fill{background:linear-gradient(145deg,var(--ec-1),var(--ec-2) 48%,var(--ec-3))}
+
+    .field{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:clamp(6px,1.4vw,16px)}
+    .field i{
+      aspect-ratio:1;border-radius:50%;
+      corner-shape:superellipse(var(--k));
+      filter:drop-shadow(0 0 6px color-mix(in srgb,var(--ec-2) 65%,transparent));
+      animation:morph var(--dur) linear infinite alternate, pulse var(--dur) ease-in-out infinite alternate;
+      animation-delay:var(--d);
+    }
+    @keyframes morph{from{--k:var(--kmin)}to{--k:var(--kmax)}}
+    @keyframes pulse{from{opacity:.55;scale:.86}to{opacity:1;scale:1}}
+
+    .sweep{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,1fr);gap:clamp(12px,2vw,24px)}
+    .sweep li{display:grid;gap:4px;justify-items:center;text-align:center;padding:16px 8px 14px;
+      border:1px solid color-mix(in srgb,var(--ec-gold) 35%,transparent);
+      background:color-mix(in srgb,var(--ec-4) 45%,transparent);border-radius:14px;corner-shape:bevel}
+    .shape{width:78%;aspect-ratio:1;border-radius:32%;margin-bottom:12px;
+      filter:drop-shadow(0 0 8px color-mix(in srgb,var(--ec-2) 70%,transparent))}
+    .notch{corner-shape:notch}.scoop{corner-shape:scoop}.bevel{corner-shape:bevel}
+    .round{corner-shape:round}.squircle{corner-shape:squircle}.square{corner-shape:square}
+    .sweep code{font:600 15px var(--ec-serif);letter-spacing:.06em;color:var(--ec-gold)}
+    .sweep .k{color:var(--ec-muted);font-size:13px;white-space:nowrap}
+
+    .kit{display:grid;grid-template-columns:2fr 1fr 1fr;gap:clamp(24px,4vw,48px);align-items:end}
+    .kit figure{margin:0;display:grid;gap:16px;justify-items:start}
+    .kit figcaption{color:var(--ec-muted);font-size:13px;white-space:nowrap}
+    .ticket{display:flex;width:100%;max-width:420px;filter:drop-shadow(0 0 14px color-mix(in srgb,var(--ec-3) 60%,transparent))}
+    .ticket-main,.ticket-stub{background:linear-gradient(135deg,var(--ec-3),var(--ec-4));border-radius:18px;corner-shape:scoop;padding:24px 32px}
+    .ticket-main{flex:1;display:grid;gap:2px}
+    .ticket-stub{position:relative;display:grid;place-items:center;padding-inline:16px}
+    .ticket-stub::before{content:"";position:absolute;inset:22px auto 22px 0;border-left:2px dashed var(--ec-gold)}
+    .ticket-stub span{writing-mode:vertical-rl;rotate:180deg;font-size:13px;color:var(--ec-gold)}
+    .eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--ec-gold)}
+    .title{font:600 26px/1.15 var(--ec-serif)}
+    .meta{font-size:13px;color:var(--ec-1)}
+    .tag{display:grid;place-items:center start;width:140px;height:64px;padding-left:24px;
+      background:linear-gradient(90deg,var(--ec-gold),#c9a85a);color:#0f0820;
+      font:600 20px/1 var(--ec-serif);letter-spacing:.08em;
+      border-radius:0 32px 32px 0 / 0 50% 50% 0;corner-shape:bevel;
+      filter:drop-shadow(0 0 10px color-mix(in srgb,var(--ec-gold) 50%,transparent))}
+    .icon{width:96px;aspect-ratio:1;border-radius:30%;corner-shape:superellipse(-1);
+      background:radial-gradient(circle,#fff 0 6%,transparent 7%),linear-gradient(145deg,var(--ec-1),var(--ec-2) 50%,var(--ec-3));
+      filter:drop-shadow(0 0 16px var(--ec-2))}
+
+    .fallback{margin:0;max-width:60ch;padding:16px 20px;border:1px solid var(--ec-gold);color:var(--ec-gold)}
+
+    @container (max-width:800px){.sweep{grid-template-columns:repeat(3,1fr)}}
+    @container (max-width:640px){.kit{grid-template-columns:1fr}}
+    .wrap{container-type:inline-size}
+    @media (prefers-reduced-motion:reduce){.field i{animation-play-state:paused}}
+  `;
+
+  class ElectroCorners extends HTMLElement {
+    static get observedAttributes() {
+      return ['parts','cols','rows','speed','kmin','kmax','ticket-eyebrow','ticket-title','ticket-meta','ticket-stub','tag-text'];
+    }
+    connectedCallback() {
+      if (!this.shadowRoot) this.attachShadow({mode: 'open'});
+      this._ro = new ResizeObserver(() => this._fit());
+      this._ro.observe(this);
+      this.render();
+    }
+    disconnectedCallback() { this._ro?.disconnect(); }
+    attributeChangedCallback() { if (this.shadowRoot) this.render(); }
+
+    _cols() {
+      const base = Math.max(2, Math.round(num(this.getAttribute('cols'), 12)));
+      return this.clientWidth && this.clientWidth < 520 ? Math.max(2, Math.round(base / 2)) : base;
+    }
+    _fit() {
+      const cols = this._cols();
+      if (cols !== this._lastCols) this.render();
+    }
+
+    render() {
+      const a = (n, d) => esc(this.getAttribute(n) ?? d);
+      const parts = (this.getAttribute('parts') || 'field sweep kit').split(/\s+/);
+      const cols = this._cols(); this._lastCols = cols;
+      const rows = Math.max(1, Math.round(num(this.getAttribute('rows'), 6)));
+      const speed = Math.max(.1, num(this.getAttribute('speed'), 1));
+      const kmin = num(this.getAttribute('kmin'), -1.3), kmax = num(this.getAttribute('kmax'), 2.2);
+      const dur = 3.2 / speed;
+      const step = -(dur / (cols + rows - 2 || 1)); // one full wave across the diagonal
+
+      let html = `<style>${CSS_TEXT}</style><div class="wrap">`;
+      if (!SUPPORTED) html += `<p class="fallback">This browser draws plain rounded corners. Use Chrome or Edge 139+ to see every shape.</p>`;
+
+      for (const p of parts) {
+        if (p === 'field') {
+          let tiles = '';
+          for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) tiles += `<i class="fill" style="--d:${((c + r) * step).toFixed(3)}s"></i>`;
+          html += `<section class="field" role="img" aria-label="Tiles morphing through superellipse values" style="--cols:${cols};--dur:${dur}s;--kmin:${kmin};--kmax:${kmax}">${tiles}</section>`;
+        } else if (p === 'sweep') {
+          const items = [['notch','−∞'],['scoop','−1'],['bevel','0'],['round','1'],['squircle','2'],['square','∞']];
+          html += `<ol class="sweep">${items.map(([n,k]) => `<li><span class="shape fill ${n}"></span><code>${n}</code><span class="k">k = ${k}</span></li>`).join('')}</ol>`;
+        } else if (p === 'kit') {
+          html += `<section class="kit">
+            <figure><div class="ticket"><div class="ticket-main">
+              <span class="eyebrow">${a('ticket-eyebrow','Commission')}</span>
+              <span class="title">${a('ticket-title','Thunder Sakura')}</span>
+              <span class="meta">${a('ticket-meta','Inazuma · Narukami Island')}</span></div>
+              <div class="ticket-stub"><span>${a('ticket-stub','No. 0072')}</span></div></div>
+              <figcaption>scoop ticket</figcaption></figure>
+            <figure><div class="tag">${a('tag-text','ELECTRO')}</div><figcaption>bevel tag</figcaption></figure>
+            <figure><div class="icon" aria-hidden="true"></div><figcaption>star vision</figcaption></figure>
+          </section>`;
+        }
+      }
+      this.shadowRoot.innerHTML = html + `</div>`;
+    }
+  }
+  customElements.define('electro-corners', ElectroCorners);
+})();
+</script>
+</body>
+</html>

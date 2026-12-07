@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elastic Cube Slider</title>
+<style>
+  :root {
+    --size: 200px;
+    --bg: #FF0074;
+    --flip: 1s cubic-bezier(0.5, -0.75, 0.2, 1.5); /* the overshoot flip */
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    width: 100%; height: 100%; margin: 0;
+    background: var(--bg); color: #fff;
+    font-family: "Open Sans", system-ui, sans-serif; font-size: 11px;
+    overflow: hidden;
+  }
+  .title { text-align: center; margin: 40px; }
+  .title h1, .title p { margin: 0; }
+  .title h1 { font-size: 28px; }
+
+  .cube-wrap {
+    position: absolute; inset: 0; margin: auto;
+    width: var(--size); height: var(--size);
+    perspective: 600px;
+    cursor: grab; touch-action: none;
+  }
+  .cube-wrap.dragging { cursor: grabbing; }
+
+  .cube {
+    width: 100%; height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform var(--flip);
+  }
+  .cube.no-anim { transition: none; }
+
+  .face {
+    position: absolute; inset: 0;
+    background-size: cover; background-position: center;
+    background-color: rgba(0,0,0,.25);
+    backface-visibility: hidden;
+  }
+  .face[data-pos="front"]  { transform: rotateY(0deg)   translateZ(calc(var(--size) / 2)); }
+  .face[data-pos="right"]  { transform: rotateY(90deg)  translateZ(calc(var(--size) / 2)); }
+  .face[data-pos="back"]   { transform: rotateY(180deg) translateZ(calc(var(--size) / 2)); }
+  .face[data-pos="left"]   { transform: rotateY(-90deg) translateZ(calc(var(--size) / 2)); }
+  .face[data-pos="top"]    { transform: rotateX(90deg)  translateZ(calc(var(--size) / 2)); }
+  .face[data-pos="bottom"] { transform: rotateX(-90deg) translateZ(calc(var(--size) / 2)); }
+
+  .shadow {
+    position: absolute; left: 0; right: 0; margin: auto; top: 60%;
+    width: var(--size); height: var(--size);
+    background: rgba(0,0,0,.75);
+    filter: blur(20px);
+    transform: rotateX(90deg);
+    z-index: -1;
+    transition: transform var(--flip);
+  }
+
+</style>
+</head>
+<body>
+
+<div class="title">
+  <h1>Elastic Cube Slider</h1>
+  <p>Drag, swipe or use the arrow keys</p>
+</div>
+
+<div class="cube-wrap" id="cube">
+  <div class="cube"></div>
+  <div class="shadow"></div>
+</div>
+
+
+<script>
+/* ---------- Cube Slider ---------- */
+class ElasticCubeSlider {
+  /* Rotation (in degrees) the cube needs for each face to point at the viewer */
+  static VIEW = {
+    front:  { x: 0,   y: 0    },
+    right:  { x: 0,   y: -90  },
+    back:   { x: 0,   y: -180 },
+    left:   { x: 0,   y: 90   },
+    top:    { x: -90, y: 0    },
+    bottom: { x: 90,  y: 0    },
+  };
+  static POSITIONS = ['front', 'right', 'back', 'left', 'top', 'bottom'];
+
+  constructor(root, items, opts = {}) {
+    this.root = root;
+    this.cube = root.querySelector('.cube');
+    this.shadow = root.querySelector('.shadow');
+    this.items = items.slice(0, 6);
+    this.index = 0;
+    this.rx = 0; this.ry = 0;               // current rotation, kept cumulative
+    this.autoplay = opts.autoplay ?? 4000;
+    this.timer = null;
+    this.onChange = opts.onChange || (() => {});
+
+    this.build();
+    this.bind();
+    this.goTo(0, true);
+    this.play();
+  }
+
+  build() {
+    this.items.forEach((item, i) => {
+      const f = document.createElement('div');
+      f.className = 'face';
+      f.dataset.pos = ElasticCubeSlider.POSITIONS[i];
+      f.style.backgroundImage = `url('${item.src}')`;
+      this.cube.appendChild(f);
+    });
+  }
+
+  /* pick the angle equal to target (mod 360) closest to the current one,
+     so the cube never unwinds the long way round */
+  nearest(current, target) {
+    return target + Math.round((current - target) / 360) * 360;
+  }
+
+  goTo(i, instant = false) {
+    const n = this.items.length;
+    this.index = ((i % n) + n) % n;
+    const v = ElasticCubeSlider.VIEW[ElasticCubeSlider.POSITIONS[this.index]];
+    this.rx = this.nearest(this.rx, v.x);
+    this.ry = this.nearest(this.ry, v.y);
+    this.apply(instant);
+    this.onChange(this.index);
+  }
+
+  apply(instant = false) {
+    this.cube.classList.toggle('no-anim', instant);
+    this.cube.style.transform = `rotateX(${this.rx}deg) rotateY(${this.ry}deg)`;
+    /* shadow follows the Y spin, stays flat on the floor */
+    this.shadow.classList.toggle('no-anim', instant);
+    this.shadow.style.transform = `rotateY(${-this.ry}deg) rotateX(90deg)`;
+    if (instant) { void this.cube.offsetWidth; this.cube.classList.remove('no-anim'); }
+  }
+
+  next() { this.goTo(this.index + 1); this.play(); }
+  prev() { this.goTo(this.index - 1); this.play(); }
+
+  play() {
+    clearInterval(this.timer);
+    if (this.autoplay) this.timer = setInterval(() => this.goTo(this.index + 1), this.autoplay);
+  }
+  stop() { clearInterval(this.timer); }
+
+  bind() {
+    // keyboard
+    addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight') this.next();
+      if (e.key === 'ArrowLeft')  this.prev();
+    });
+
+    // drag / swipe: follows the pointer, then flips with the overshoot on release
+    let startX, startY, baseX, baseY, dragging = false;
+    this.root.addEventListener('pointerdown', e => {
+      dragging = true; startX = e.clientX; startY = e.clientY;
+      baseX = this.rx; baseY = this.ry;
+      this.root.classList.add('dragging');
+      this.root.setPointerCapture(e.pointerId);
+      this.cube.classList.add('no-anim');
+      this.stop();
+    });
+    this.root.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const dx = e.clientX - startX, dy = e.clientY - startY;
+      this.cube.style.transform =
+        `rotateX(${baseX - dy * 0.5}deg) rotateY(${baseY + dx * 0.5}deg)`;
+    });
+    const end = e => {
+      if (!dragging) return;
+      dragging = false;
+      this.root.classList.remove('dragging');
+      this.cube.classList.remove('no-anim');
+      const dx = e.clientX - startX;
+      if (Math.abs(dx) > 40) dx < 0 ? this.goTo(this.index + 1) : this.goTo(this.index - 1);
+      else this.goTo(this.index);
+      this.rx = baseX; this.ry = baseY; // restore base so nearest() stays consistent
+      this.goTo(this.index);
+      this.play();
+    };
+    this.root.addEventListener('pointerup', end);
+    this.root.addEventListener('pointercancel', end);
+  }
+}
+
+/* ---------- Setup ---------- */
+const items = [
+  { src: 'https://cdn.dribbble.com/users/5031/screenshots/7008431/dribbble.png' },
+  { src: 'https://cdn.dribbble.com/users/730703/screenshots/6988911/elenidebo-thisiscolossal-theroad-forchicagodesignmuseum.jpg' },
+  { src: 'https://cdn.dribbble.com/users/329207/screenshots/6220354/bemocs_geneseo_sailing.jpg' },
+  { src: 'https://cdn.dribbble.com/users/1361661/screenshots/6673317/music_girl.png' },
+  { src: 'https://cdn.dribbble.com/users/63407/screenshots/5705689/dribbble_moonlight_2x.png' },
+  { src: 'https://cdn.dribbble.com/users/1355613/screenshots/6441984/landscape_2x.jpg' },
+];
+
+new ElasticCubeSlider(document.getElementById('cube'), items, { autoplay: 4000 });
+</script>
+</body>
+</html>

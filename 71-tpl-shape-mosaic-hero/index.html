@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>41-tpl-shape-grid</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Inter", system-ui, sans-serif;
+    color: #fff;
+    min-height: 100vh;
+    padding: 70px 24px;
+    background:
+      radial-gradient(55% 40% at 10% 0%, rgba(251,146,60,0.28) 0%, transparent 70%),
+      radial-gradient(50% 40% at 95% 30%, rgba(244,63,94,0.20) 0%, transparent 70%),
+      #0d0a0c;
+  }
+  h1 { text-align: center; font-size: clamp(2rem, 4vw, 3rem); font-weight: 800; letter-spacing: -0.03em; }
+  .sub { text-align: center; color: rgba(255,255,255,.65); margin: 10px 0 56px; }
+  .demo {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 56px 40px;
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+  figure { display: flex; flex-direction: column; align-items: center; gap: 22px; }
+  figcaption { font-size: .85rem; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.6); }
+  shape-grid { width: 100%; max-width: 420px; }
+</style>
+</head>
+<body>
+
+<h1>Shape Grid</h1>
+<p class="sub">One component, twelve shape styles. Twelve styles. Switch with <code>variant="0"</code> (original) to <code>"11"</code>.</p>
+
+<div class="demo">
+  <figure><shape-grid variant="0"></shape-grid><figcaption>0 · Original</figcaption></figure>
+  <figure><shape-grid variant="1"></shape-grid><figcaption>1 · Leaf</figcaption></figure>
+  <figure><shape-grid variant="2"></shape-grid><figcaption>2 · Circle &amp; Squircle</figcaption></figure>
+  <figure><shape-grid variant="3"></shape-grid><figcaption>3 · Arch</figcaption></figure>
+  <figure><shape-grid variant="4"></shape-grid><figcaption>4 · Cut Gem</figcaption></figure>
+  <figure><shape-grid variant="5"></shape-grid><figcaption>5 · Drop</figcaption></figure>
+  <figure><shape-grid variant="6"></shape-grid><figcaption>6 · Prism</figcaption></figure>
+  <figure><shape-grid variant="7"></shape-grid><figcaption>7 · Fan</figcaption></figure>
+  <figure><shape-grid variant="8"></shape-grid><figcaption>8 · Blob</figcaption></figure>
+  <figure><shape-grid variant="9"></shape-grid><figcaption>9 · Tag</figcaption></figure>
+  <figure><shape-grid variant="10"></shape-grid><figcaption>10 · Pillow</figcaption></figure>
+  <figure><shape-grid variant="11"></shape-grid><figcaption>11 · Soft Corner</figcaption></figure>
+</div>
+
+<script>
+/*
+  <shape-grid>
+  Attributes
+    variant  "0" to "11"                shape style (0 = original, default 1)
+    images   comma-separated URLs       6 photos (default: online portraits)
+    colors   comma-separated colors     6 block colors
+    gap      number, px                 space between tiles (default 16)
+    animate  "false" to turn off the pop-in animation
+  JS:  ShapeGrid.create(parentElement, { variant, images, colors, gap })
+*/
+class ShapeGrid extends HTMLElement {
+  static get observedAttributes() { return ["variant", "images", "colors", "gap", "animate"]; }
+
+  static IMAGES = [
+    "https://randomuser.me/api/portraits/women/44.jpg",
+    "https://randomuser.me/api/portraits/men/32.jpg",
+    "https://randomuser.me/api/portraits/women/68.jpg",
+    "https://randomuser.me/api/portraits/men/75.jpg",
+    "https://randomuser.me/api/portraits/women/26.jpg",
+    "https://randomuser.me/api/portraits/men/46.jpg",
+  ];
+  static COLORS = ["#67d7e1", "#6cc164", "#8071a8", "#fe7519", "#f5bec3", "#fcd659"];
+
+  // which of the 12 cells hold a photo (the rest are color blocks)
+  static PHOTO_CELLS = [1, 3, 4, 6, 9, 11];
+
+  // Each style has 6 different shapes. Every shape is used exactly twice:
+  // once on a photo tile and once on a color tile, never touching side by side.
+  static PAIRS = [0,5,1,2, 1,2,0,3, 4,3,5,4];
+
+  static SHAPES = {
+    // 0 = the original shape layout: 12 individual shapes (not paired)
+    0: { direct: true, radius: ["50% 50% 0 50%","50% 50% 0 0","50%","0 0 0 50%","0 50% 50% 0","0 50% 50% 50%",
+                                "50% 50% 0 50%","50% 0 0 50%","0 50% 50% 0","50%","50% 0 50% 50%","50% 0 0 0"] },
+    1: { radius: ["50%","50% 50% 0 50%","0 50% 50% 50%","50% 50% 0 0","0 50% 50% 0","50% 0 0 50%"] },
+    2: { radius: ["50%","22%","50% 22% 50% 22%","22% 50% 22% 50%","50% 22% 22% 22%","22% 22% 50% 22%"] },
+    3: { radius: ["50% 50% 0 0","0 0 50% 50%","50% 0 0 50%","0 50% 50% 0",
+                  "50% 50% 0 0 / 100% 100% 0 0","0 0 50% 50% / 0 0 100% 100%"] },
+    4: { clip: [
+      "polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)",
+      "polygon(0 0,70% 0,100% 30%,100% 100%,0 100%)",
+      "polygon(50% 0,100% 50%,50% 100%,0 50%)",
+      "polygon(25% 6%,75% 6%,100% 50%,75% 94%,25% 94%,0 50%)",
+      "polygon(30% 0,100% 0,100% 100%,0 100%,0 30%)",
+      "polygon(0 0,100% 0,100% 100%,30% 100%,0 70%)"] },
+    5: { radius: ["0 50% 50% 50%","50% 0 50% 50%","50% 50% 0 50%","50% 50% 50% 0","0 50% 0 50%","50% 0 50% 0"] },
+    6: { clip: [
+      "polygon(50% 4%,100% 96%,0 96%)",
+      "polygon(0 4%,100% 4%,50% 96%)",
+      "polygon(4% 0,96% 50%,4% 100%)",
+      "polygon(96% 0,96% 100%,4% 50%)",
+      "polygon(0 0,100% 100%,0 100%)",
+      "polygon(100% 0,100% 100%,0 100%)"] },
+    7: { radius: ["100% 0 0 0","0 100% 0 0","0 0 100% 0","0 0 0 100%","100% 0 100% 0","0 100% 0 100%"] },
+    8: { radius: [
+      "60% 40% 30% 70% / 60% 30% 70% 40%","30% 70% 70% 30% / 30% 30% 70% 70%",
+      "50% 50% 40% 60% / 60% 40% 60% 40%","70% 30% 50% 50% / 40% 60% 40% 60%",
+      "40% 60% 60% 40% / 50% 40% 60% 50%","55% 45% 35% 65% / 65% 35% 65% 35%"] },
+    9: { radius: ["0 28% 0 28%","28% 0 28% 0","28% 28% 0 0","0 0 28% 28%","28% 0 0 28%","0 28% 28% 0"] },
+    10: { radius: ["50% / 25%","25% / 50%","50% 50% 50% 50% / 25% 25% 75% 75%","50% 50% 50% 50% / 75% 75% 25% 25%","25% 75% 25% 75%","75% 25% 75% 25%"] },
+    11: { radius: ["50% 12% 12% 12%","12% 50% 12% 12%","12% 12% 50% 12%","12% 12% 12% 50%","50% 12% 50% 12%","12% 50% 12% 50%"] },
+  };
+
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this._io = null;
+  }
+
+  connectedCallback() { this.render(); }
+  attributeChangedCallback() { if (this.isConnected) this.render(); }
+  disconnectedCallback() { if (this._io) this._io.disconnect(); }
+
+  static create(parent, opts = {}) {
+    const el = document.createElement("shape-grid");
+    for (const k in opts) {
+      el.setAttribute(k, Array.isArray(opts[k]) ? opts[k].join(",") : opts[k]);
+    }
+    parent.appendChild(el);
+    return el;
+  }
+
+  render() {
+    const variant = ShapeGrid.SHAPES[this.getAttribute("variant")] ? this.getAttribute("variant") : "1";
+    const shapes = ShapeGrid.SHAPES[variant];
+    const gap = parseFloat(this.getAttribute("gap")) || 16;
+    const animate = this.getAttribute("animate") !== "false";
+    const imgs = (this.getAttribute("images") || "").split(",").map(s => s.trim()).filter(Boolean);
+    const cols = (this.getAttribute("colors") || "").split(",").map(s => s.trim()).filter(Boolean);
+    const images = imgs.length ? imgs : ShapeGrid.IMAGES;
+    const colors = cols.length ? cols : ShapeGrid.COLORS;
+
+    let photo = 0, block = 0, cells = "";
+    for (let i = 0; i < 12; i++) {
+      const isPhoto = ShapeGrid.PHOTO_CELLS.includes(i);
+      const idx = shapes.direct ? i : ShapeGrid.PAIRS[i];
+      const shape = shapes.clip ? `clip-path:${shapes.clip[idx]}` : `border-radius:${shapes.radius[idx]}`;
+      const inner = isPhoto
+        ? `<img src="${images[photo++ % images.length]}" alt="" draggable="false" onerror="this.style.display='none'">`
+        : "";
+      const bg = isPhoto ? "#3a3a44" : colors[block++ % colors.length];
+      cells += `<div class="tile" style="--i:${i}"><div class="shape" style="${shape};background:${bg}">${inner}</div></div>`;
+    }
+
+    this.shadowRoot.innerHTML = `
+      <style>
+        :host { display: block; }
+        .grid {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: ${gap}px;
+          width: 100%;
+        }
+        .tile {
+          aspect-ratio: 1 / 1;
+          filter: drop-shadow(0 8px 8px rgba(0,0,0,.45));
+          ${animate ? "opacity: 0; transform: scale(0);" : ""}
+        }
+        .tile.in {
+          ${animate ? "animation: pop .5s cubic-bezier(.2,.8,.3,1.2) forwards; animation-delay: calc(.12s * var(--i));" : ""}
+        }
+        .shape {
+          width: 100%; height: 100%;
+          overflow: hidden;
+          transition: transform .35s ease;
+        }
+        .tile:hover .shape { transform: scale(1.06); }
+        img { width: 100%; height: 100%; display: block; object-fit: cover; user-select: none; pointer-events: none; }
+        @keyframes pop { to { opacity: 1; transform: scale(1); } }
+        @media (prefers-reduced-motion: reduce) {
+          .tile { opacity: 1 !important; transform: none !important; animation: none !important; }
+        }
+      </style>
+      <div class="grid">${cells}</div>`;
+
+    const tiles = this.shadowRoot.querySelectorAll(".tile");
+    if (this._io) this._io.disconnect();
+    this._io = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        tiles.forEach(t => t.classList.toggle("in", e.isIntersecting));
+      });
+    }, { threshold: 0.2 });
+    this._io.observe(this.shadowRoot.querySelector(".grid"));
+  }
+}
+customElements.define("shape-grid", ShapeGrid);
+</script>
+</body>
+</html>
