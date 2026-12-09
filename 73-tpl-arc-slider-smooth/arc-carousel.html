@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arc Carousel</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f4f5;--ink:#18181b;--muted:#71717a;--line:#d4d4d8;--w:clamp(190px,26vw,300px)}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101012;--ink:#fafafa;--muted:#a1a1aa;--line:#303036}}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);user-select:none;touch-action:none;cursor:grab}
+body.drag{cursor:grabbing}
+
+header,footer{position:fixed;left:32px;right:32px;z-index:100;display:flex;justify-content:space-between;align-items:center;font-size:14px}
+header{top:28px;font-weight:600}
+header span:last-child,.count{color:var(--muted);font-weight:400;font-variant-numeric:tabular-nums}
+footer{bottom:28px;gap:24px}
+#name{font-size:22px;font-weight:500;letter-spacing:-.02em;min-width:130px}
+.bar{flex:1;max-width:320px;height:2px;background:var(--line)}
+.bar i{display:block;height:100%;background:var(--ink);transform-origin:left}
+.count{min-width:56px;text-align:right}
+
+.card{position:absolute;top:50%;left:50%;width:var(--w);aspect-ratio:3/4;margin:calc(var(--w) * -.667) 0 0 calc(var(--w) * -.5);border-radius:14px;overflow:hidden;background:var(--line);transform-origin:0 100%;box-shadow:0 24px 48px -20px rgb(0 0 0/.35);will-change:transform;border:0}
+.card img{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.card:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+
+.cursor{position:fixed;top:0;left:0;width:36px;height:36px;margin:-18px;border:1px solid var(--muted);border-radius:50%;pointer-events:none;z-index:200;display:none}
+@media (pointer:fine){.cursor{display:block}}
+</style>
+</head>
+<body>
+
+<header><span>Studio</span><span>Scroll or drag</span></header>
+<main id="stage"></main>
+<footer>
+  <span id="name" aria-live="polite"></span>
+  <div class="bar"><i id="fill"></i></div>
+  <span class="count" id="count"></span>
+</footer>
+<div class="cursor" id="cursor"></div>
+
+<script>
+// Edit here: [title, image path]
+const slides = [
+  ['Dribbble', 'https://cdn.dribbble.com/users/5031/screenshots/7008431/dribbble.png'],
+  ['The Road', 'https://cdn.dribbble.com/users/730703/screenshots/6988911/elenidebo-thisiscolossal-theroad-forchicagodesignmuseum.jpg'],
+  ['Sailing', 'https://cdn.dribbble.com/users/329207/screenshots/6220354/bemocs_geneseo_sailing.jpg'],
+  ['Music Girl', 'https://cdn.dribbble.com/users/1361661/screenshots/6673317/music_girl.png'],
+  ['Moonlight', 'https://cdn.dribbble.com/users/63407/screenshots/5705689/dribbble_moonlight_2x.png'],
+  ['Landscape', 'https://cdn.dribbble.com/users/1355613/screenshots/6441984/landscape_2x.jpg']
+]
+
+const SPEED_WHEEL = 0.004, SPEED_DRAG = 0.008, EASE = 0.09
+const $ = id => document.getElementById(id)
+const last = slides.length - 1
+const clamp = v => Math.max(0, Math.min(v, last))
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+
+let target = 2, current = 2, shown = -1
+let down = false, startX = 0, moved = 0, snapTimer
+const mouse = { x: -100, y: -100 }, ring = { x: -100, y: -100 }
+
+const cards = slides.map(([title, src], i) => {
+  const el = document.createElement('button')
+  el.className = 'card'
+  el.setAttribute('aria-label', title)
+  el.innerHTML = `<img src="${src}" alt="">`
+  el.onclick = () => { if (moved < 6) target = i }
+  el.onfocus = () => { if (el.matches(':focus-visible')) target = i }
+  $('stage').append(el)
+  return el
+})
+
+const snap = () => target = Math.round(target)
+
+function render() {
+  current += (target - current) * (reduced ? 1 : EASE)
+
+  cards.forEach((el, i) => {
+    const d = (i - current) / 10
+    el.style.transform = `translate(${d * 800}%, ${d * 200}%) rotate(${d * 120}deg)`
+    el.style.zIndex = Math.round(50 - Math.abs(i - current) * 5)
+    el.style.filter = `brightness(${1 - Math.min(Math.abs(d) * 1.2, .5)})`
+  })
+
+  const active = Math.round(clamp(current))
+  if (active !== shown) {
+    shown = active
+    $('name').textContent = slides[active][0]
+    $('count').textContent = `${active + 1} / ${slides.length}`
+  }
+  $('fill').style.transform = `scaleX(${clamp(current) / last})`
+
+  ring.x += (mouse.x - ring.x) * .18
+  ring.y += (mouse.y - ring.y) * .18
+  $('cursor').style.transform = `translate(${ring.x}px, ${ring.y}px)`
+
+  requestAnimationFrame(render)
+}
+render()
+
+addEventListener('wheel', e => {
+  target = clamp(target + (e.deltaY + e.deltaX) * SPEED_WHEEL)
+  clearTimeout(snapTimer)
+  snapTimer = setTimeout(snap, 140)
+}, { passive: true })
+
+addEventListener('pointerdown', e => {
+  down = true; startX = e.clientX; moved = 0
+  document.body.classList.add('drag')
+})
+
+addEventListener('pointermove', e => {
+  mouse.x = e.clientX; mouse.y = e.clientY
+  if (!down) return
+  const dx = e.clientX - startX
+  startX = e.clientX
+  moved += Math.abs(dx)
+  target = clamp(target - dx * SPEED_DRAG)
+})
+
+const release = () => {
+  if (!down) return
+  down = false
+  document.body.classList.remove('drag')
+  snap()
+}
+addEventListener('pointerup', release)
+addEventListener('pointercancel', release)
+
+addEventListener('keydown', e => {
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
+  if (step) target = clamp(Math.round(target) + step)
+})
+</script>
+</body>
+</html>

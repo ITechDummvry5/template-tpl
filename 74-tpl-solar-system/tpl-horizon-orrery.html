@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Horizon Orrery</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{font-family:Inter,system-ui,sans-serif;background:#000;color:#fff;touch-action:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+
+nav{position:fixed;left:24px;top:50%;translate:0 -50%;z-index:5;display:grid;gap:4px}
+nav button{display:flex;align-items:center;gap:12px;padding:5px;font-size:13px;opacity:.45;text-align:left}
+nav button:hover,nav .on{opacity:1}
+nav i{width:8px;height:8px;border-radius:50%;background:var(--c);transition:width .4s}
+nav .on i{width:28px;border-radius:4px}
+
+#info{position:fixed;top:9vh;left:50%;translate:-50%;width:min(480px,calc(100% - 170px));text-align:center;z-index:4;transition:opacity .3s,transform .3s}
+#info.out{opacity:0;transform:translateY(12px)}
+#info h1{font-size:clamp(34px,6vw,64px);font-weight:300;letter-spacing:-.03em}
+#info small{color:var(--c);font-size:13px}
+#info p{color:#a1a1aa;font-size:14px;line-height:1.7;margin:12px 0 18px}
+#more{border:1px solid #ffffff40;border-radius:30px;padding:9px 20px;font-size:13px}
+#more:hover{background:#fff;color:#000}
+
+.world{--s:min(1100px,130vw);position:absolute;left:50%;top:58vh;width:var(--s);height:var(--s);margin-left:calc(var(--s) / -2);transform-origin:50% 0;will-change:transform,opacity;pointer-events:none}
+.globe{position:absolute;inset:0;border-radius:50%;background-size:1600px 800px;animation:spin 90s linear infinite;z-index:1}
+.globe::after{content:'';position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 24px 70px -8px var(--c),inset 0 -420px 220px #000,0 -12px 90px -20px var(--c)}
+@keyframes spin{to{background-position-x:-1600px}}
+.orbit{position:absolute;inset:-7%;border:1px dashed #ffffff30;border-radius:50%}
+.moon{position:absolute;z-index:2;width:34px;height:34px;margin:-17px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e4e4e7,#52525b 60%,#18181b)}
+.moon span{position:absolute;bottom:44px;left:50%;translate:-50%;font-size:13px;color:#d4d4d8}
+
+aside{position:fixed;inset:0 0 0 auto;width:min(380px,100%);background:#fff;color:#18181b;z-index:10;padding:64px 36px;overflow-y:auto;transform:translateX(100%);visibility:hidden;transition:transform .5s cubic-bezier(.2,.8,.2,1),visibility .5s;touch-action:pan-y}
+aside.open{transform:none;visibility:visible}
+aside h2{font-size:32px;font-weight:600;letter-spacing:-.02em;margin-bottom:24px}
+aside dl div{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #e4e4e7;font-size:14px}
+aside dt{color:#71717a}
+aside p{margin-top:24px;font-size:14px;line-height:1.7;color:#52525b}
+#close{position:absolute;top:20px;right:24px;font-size:13px}
+#close:focus-visible{outline-color:#000}
+@media (prefers-reduced-motion:reduce){.globe{animation:none}}
+</style>
+</head>
+<body>
+<nav id="nav" aria-label="Planets"></nav>
+<section id="info" aria-live="polite">
+  <small id="dist"></small><h1 id="name"></h1><p id="desc"></p>
+  <button id="more">Read more</button>
+</section>
+<main id="stage"></main>
+<aside id="panel">
+  <button id="close">Close</button>
+  <h2 id="pName"></h2><dl id="facts"></dl><p id="fact"></p>
+</aside>
+
+<script>
+// name, color, AU, day, year, short, fact, moons, banded
+const DATA = [
+ ['Mercury','#c9a08f','0.39','176 Earth days','88 days','The smallest planet and the closest to the Sun.','Its surface has long cliffs formed as the core cooled and shrank.',[],0],
+ ['Venus','#d98b3a','0.72','117 Earth days','225 days','The hottest planet, wrapped in thick clouds.','It spins backwards compared with most planets.',[],1],
+ ['Earth','#3fa7d6','1.00','24 hours','365 days','Our home, and the only world known to hold life.','Liquid water covers about 71% of the surface.',['Moon'],0],
+ ['Mars','#e0654a','1.52','24.6 hours','687 days','The red planet, cold, dry and dusty.','Olympus Mons is the tallest volcano in the solar system.',['Phobos','Deimos'],0],
+ ['Jupiter','#d9a066','5.20','9.9 hours','11.9 years','The largest planet, a giant of hydrogen and helium.','The Great Red Spot is a storm wider than Earth.',['Io','Europa','Ganymede'],1],
+ ['Saturn','#cdb586','9.54','10.7 hours','29 years','The ringed giant, less dense than water.','Its rings are mostly chunks of ice.',['Titan','Rhea','Enceladus'],1],
+ ['Uranus','#8dcdd8','19.2','17 hours','84 years','An ice giant tipped on its side.','Each pole gets about 42 years of daylight at a time.',['Miranda','Ariel','Umbriel'],1],
+ ['Neptune','#4f83e2','30.1','16 hours','165 years','A deep blue ice giant with fierce winds.','It was predicted by math before anyone identified it.',['Triton','Proteus'],1],
+ ['Pluto','#d6a37c','39.5','6.4 Earth days','248 years','A dwarf planet in the Kuiper Belt.','It was reclassified from planet to dwarf planet in 2006.',['Charon'],0]
+]
+
+const $ = id => document.getElementById(id)
+const last = DATA.length - 1
+const clamp = v => Math.max(0, Math.min(v, last))
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+
+// Seamless generated surface (no external images)
+function texture(color, banded) {
+  const c = document.createElement('canvas'), x = c.getContext('2d')
+  c.width = 1024; c.height = 512
+  x.fillStyle = color; x.fillRect(0, 0, 1024, 512)
+  for (let i = 0; i < (banded ? 90 : 700); i++) {
+    x.fillStyle = Math.random() > .5 ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.16)'
+    const px = Math.random() * 1024, py = Math.random() * 512
+    if (banded) { x.fillRect(0, py, 1024, 3 + Math.random() * 18); continue }
+    const r = 3 + Math.random() ** 3 * 60
+    for (const o of [-1024, 0, 1024]) {
+      x.beginPath(); x.ellipse(px + o, py, r, r * .6, 0, 0, 7); x.fill()
+    }
+  }
+  return `url(${c.toDataURL('image/jpeg', .85)})`
+}
+
+const worlds = DATA.map(([name, color, , , , , , moons, banded]) => {
+  const el = document.createElement('div')
+  el.className = 'world'
+  el.style.setProperty('--c', color)
+  el.innerHTML = `<div class="orbit"></div><div class="globe"></div>` +
+    moons.map(m => `<div class="moon"><span>${m}</span></div>`).join('')
+  el.querySelector('.globe').style.backgroundImage = texture(color, banded)
+  $('stage').append(el)
+  return { el, moons: el.querySelectorAll('.moon') }
+})
+
+DATA.forEach(([name, color], i) => {
+  const b = document.createElement('button')
+  b.innerHTML = `<i></i>${name}`
+  b.style.setProperty('--c', color)
+  b.onclick = () => go(i)
+  $('nav').append(b)
+})
+
+let target = 2, current = 2, shown = -1, swap, wheelLock = 0, startY = null
+
+function go(i) {
+  target = clamp(i)
+  if (target === shown) return
+  shown = target
+  ;[...$('nav').children].forEach((b, n) => b.classList.toggle('on', n === shown))
+  $('info').classList.add('out')
+  $('panel').classList.remove('open')
+  clearTimeout(swap)
+  swap = setTimeout(() => {
+    const [name, color, au, day, year, short, fact] = DATA[shown]
+    $('info').style.setProperty('--c', color)
+    $('name').textContent = $('pName').textContent = name
+    $('dist').textContent = `${au} AU from the Sun`
+    $('desc').textContent = short
+    $('fact').textContent = fact
+    $('facts').innerHTML = [['Distance', au + ' AU'], ['Solar day', day], ['Year', year]]
+      .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')
+    $('info').classList.remove('out')
+  }, 300)
+}
+go(target)
+
+function render(t) {
+  current += (target - current) * (reduced ? 1 : .055)
+  worlds.forEach(({ el, moons }, i) => {
+    const k = i - current                          // <0 passed, >0 ahead
+    const scale = k > 0 ? 1 / (1 + k * 2.2) : 1 - k * 1.4
+    const y = k > 0 ? -(1 - 1 / (1 + k)) * 26 : -k * 30
+    const o = k > 0 ? 1 - k * .65 : 1 + k * 1.4
+    el.style.transform = `translateY(${y}vh) scale(${scale})`
+    el.style.opacity = Math.max(0, Math.min(o, 1))
+    el.style.visibility = o > 0 ? 'visible' : 'hidden'
+    el.style.zIndex = last - i
+    if (o <= 0) return
+    moons.forEach((m, n) => {
+      const spread = (n - (moons.length - 1) / 2) * .3
+      const a = -Math.PI / 2 + (spread || .22) + (reduced ? 0 : Math.sin(t / 4000 + n) * .04)
+      m.style.left = `${50 + Math.cos(a) * 57}%`
+      m.style.top = `${50 + Math.sin(a) * 57}%`
+    })
+  })
+  requestAnimationFrame(render)
+}
+requestAnimationFrame(render)
+
+addEventListener('wheel', e => {
+  if (e.target.closest('aside') || Math.abs(e.deltaY) < 8 || Date.now() < wheelLock) return
+  wheelLock = Date.now() + 700
+  go(target + Math.sign(e.deltaY))
+}, { passive: true })
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') $('panel').classList.remove('open')
+  const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]
+  if (step) { e.preventDefault(); go(target + step) }
+})
+addEventListener('touchstart', e => startY = e.target.closest('aside') ? null : e.touches[0].clientY)
+addEventListener('touchend', e => {
+  if (startY === null) return
+  const d = startY - e.changedTouches[0].clientY
+  if (Math.abs(d) > 50) go(target + Math.sign(d))
+})
+$('more').onclick = () => $('panel').classList.add('open')
+$('close').onclick = () => $('panel').classList.remove('open')
+</script>
+</body>
+</html>

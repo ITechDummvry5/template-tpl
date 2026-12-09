@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portal Zoom</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#000}
+.wrapper{height:250vh}               /* taller = slower zoom */
+.stage{position:sticky;top:0;height:100vh;overflow:hidden;perspective:500px}
+.hero,.front{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;will-change:transform}
+.front{z-index:1;pointer-events:none}
+</style>
+</head>
+<body>
+
+<div class="wrapper" id="wrapper">
+  <div class="stage">
+    <img class="hero" id="hero" alt="" src="https://cdn.dribbble.com/users/1361661/screenshots/6673317/music_girl.png">
+    <img class="front" id="front" alt="" src="https://assets-global.website-files.com/63ec206c5542613e2e5aa784/643312a6bc4ac122fc4e3afa_main%20home.webp">
+  </div>
+</div>
+
+<script>
+const EASE = 0.09   // same feel as tpl-fan-arc; lower = floatier
+const wrapper = document.getElementById('wrapper')
+const front = document.getElementById('front')
+const hero = document.getElementById('hero')
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+
+const progress = () => {
+  const range = wrapper.offsetHeight - innerHeight
+  return Math.max(0, Math.min(-wrapper.getBoundingClientRect().top / range, 1))
+}
+const inOut = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2
+
+let current = progress(), prev = performance.now()
+
+function render(now) {
+  const k = reduced.matches ? 1 : 1 - (1 - EASE) ** ((now - prev) / 16.67)
+  prev = now
+  current += (progress() - current) * k
+
+  const p = inOut(current)
+  front.style.transform = `translateZ(${350 * p}px) scale(${1 + p})`
+  hero.style.transform = `scale(${1 + .1 * p})`
+
+  requestAnimationFrame(render)
+}
+requestAnimationFrame(render)
+</script>
+</body>
+</html>
