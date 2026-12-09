@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>77-tpl-hero-section</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&family=Saira+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0}
+.band{padding:clamp(.8rem,2.5vw,2rem) 0}
+.b1{background:#fff}.b2{background:#14110f}.b3{background:#f07a2d}
+.bl{max-width:1560px;margin:0 auto;padding:0 clamp(.5rem,1.6vw,1.4rem);font:600 .8rem Outfit,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.b1 .bl{color:#1c1c1c}.b2 .bl{color:#f3efe9}.b3 .bl{color:#1c1c1c}
+.g13 *{box-sizing:border-box;margin:0}
+.g13 .wrap{--ink:#1c1c1c;--orange:#f07a2d;font-family:Outfit,system-ui,sans-serif;color:#1c1c1c;display:grid;gap:clamp(1rem,3vw,2rem)}
+.g13 .wrap a{color:inherit;text-decoration:none}
+.g13 .wrap svg{display:block}
+.g13 .wrap a:focus-visible{outline:3px solid #2563eb;outline-offset:3px}
+.g13 .wrap{max-width:1560px;margin:0 auto;padding:clamp(.5rem,1.6vw,1.4rem)}
+.g13 .hero{background:#fff;color:var(--ink);border-radius:28px;overflow:hidden}
+.g13 .stage{container-type:inline-size;position:relative;padding:1.1rem;display:flex;flex-direction:column;gap:1.3rem}
+.g13 .bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.6rem}
+.g13 .logo{font:800 1.9rem/1 "Saira Condensed",sans-serif;letter-spacing:.03em}
+.g13 .nav{display:flex;order:3;flex-basis:100%;overflow-x:auto}
+.g13 .nav a{display:flex;align-items:center;min-height:44px;padding:0 .9rem;font-size:.85rem}
+.g13 .order{display:flex;align-items:center;gap:.8rem;background:var(--ink);color:#fff;border-radius:99px;min-height:48px;padding:.3rem .4rem .3rem 1.3rem;font-weight:500}
+.g13 .order i,.g13 .btn i{width:2.3rem;height:2.3rem;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;font-style:normal}
+.g13 .title{display:flex;align-items:flex-start;gap:.9rem;font-family:"Saira Condensed",sans-serif}
+.g13 .word{font-size:clamp(3.4rem,20vw,6rem);line-height:1}
+.g13 .gr{font-size:clamp(1.8rem,10vw,3rem);line-height:.82;color:var(--orange);width:1.1em;margin-top:.5rem}
+.g13 .photo{position:relative;aspect-ratio:755/800}
+.g13 .ph{width:100%;height:100%}
+.g13 .tag,.g13 .badge,.g13 .tile{display:none}
+.g13 .info{display:flex;gap:1rem;align-items:center}
+.g13 .thumb{width:6.5rem;height:6rem;flex:none;border-radius:1rem 2.2rem 1rem 1rem;object-fit:cover}
+.g13 .copy p{font-size:1.05rem;line-height:1.35;margin-bottom:.9rem}
+.g13 .btns{display:flex;gap:.5rem;flex-wrap:wrap}
+.g13 .btn{display:inline-flex;align-items:center;gap:.7rem;min-height:44px;border:1.5px solid var(--ink);border-radius:99px;padding:0 1.3rem;font-size:.85rem;font-weight:500}
+@media (min-width:1280px){.g13 .stage{display:block;padding:0;aspect-ratio:1672/941}
+.g13 .stage>*,.g13 .bar>*{position:absolute}
+.g13 .bar{display:contents}
+.g13 .logo{left:4.5cqw;top:1.7cqw;font-size:3.2cqw}
+.g13 .nav{left:53.7cqw;top:1.4cqw;width:29cqw;height:3.6cqw;border:1px solid #b9bbb5;border-radius:99px;justify-content:space-around;font-size:1.1cqw}
+.g13 .nav a{min-height:0;font-size:inherit}
+.g13 .order{left:83.6cqw;top:1.4cqw;width:13.1cqw;height:3.6cqw;justify-content:space-between;font-size:1.1cqw}
+.g13 .title{left:4.4cqw;top:8.1cqw;gap:3cqw}
+.g13 .word{font-size:7.05cqw}
+.g13 .gr{font-size:5cqw;margin-top:.9cqw}
+.g13 .info{left:4.1cqw;top:19.9cqw;width:44cqw;gap:1.5cqw}
+.g13 .thumb{width:13.4cqw;height:12.2cqw;border-radius:1.2cqw 4cqw 3cqw 1.2cqw}
+.g13 .copy p{font-size:1.65cqw;max-width:26cqw;margin-bottom:2cqw}
+.g13 .photo{left:3.59cqw;top:6.4cqw;width:93.12cqw;aspect-ratio:1557/800}
+.g13 .main{x:0;width:1557px;clip-path:url(#cL)}
+.g13 .tile{display:block}
+.g13 .tag{display:flex;position:absolute;right:1.2cqw;bottom:1.2cqw;gap:.8cqw;padding:.8cqw 1.4cqw;border-radius:99px;background:#fff;color:var(--ink);font-size:1.1cqw;font-weight:500}
+.g13 .badge{display:grid;place-items:center;position:absolute;left:79cqw;top:26cqw;width:7.4cqw;height:7.4cqw;border-radius:50%;background:var(--orange);color:#fff;font-size:2.8cqw;border:.55cqw solid #fff}}
+@media (max-width:1279px){.g13 .main{clip-path:url(#cM)}
+.g13 .photo{overflow:hidden;border-radius:1.6rem}
+.g13 .ph{width:206.2%;height:auto;margin-left:-106.2%}
+.g13 .title{flex-wrap:wrap}
+.g13 .word{font-size:clamp(2.4rem,13.5vw,5rem)}
+.g13 .gr{font-size:clamp(1.5rem,7vw,2.6rem)}}
+@media (min-width:700px) and (max-width:1279px){.g13 .photo{aspect-ratio:1.6}
+.g13 .ph{margin-top:-19.8%}}
+.g13 .btn,.g13 .order{transition:background .2s,color .2s,transform .15s}
+.g13 .btn.solid{background:var(--ink);color:#fff;padding-right:.3rem}
+.g13 .btn.solid i{background:#fff;color:var(--ink)}
+.g13 .btn:hover{background:var(--ink);color:#fff}
+.g13 .btn.solid:hover,.g13 .order:hover{background:var(--orange);color:#fff}
+.g13 .btn:active,.g13 .order:active{transform:scale(.96)}
+.g13 .wrap a.order,.g13 .wrap .btn.solid{color:#fff}
+.g13 .gr{width:auto}
+.g13 .p1{--orange:#d6336c}
+.g13 .p2{--orange:#0b7285}
+.g13 .p3{--orange:#1c6fc2}
+.g13 .p4{--orange:#7048e8}
+.g13 .p5{--orange:#3b4cca}
+@media (min-width:1280px){.g13 .l1 .main{clip-path:url(#cL1)}
+.g13 .l2 .main{clip-path:url(#cL2)}
+.g13 .l3 .main{clip-path:url(#cL3)}
+.g13 .l4 .main{clip-path:url(#cL4)}
+.g13 .l5 .main{clip-path:url(#cL5)}
+.g13 .l2 .title,.g13 .l5 .title{left:52.5cqw}
+.g13 .l2 .info{left:52.5cqw}
+.g13 .l2 .tag,.g13 .l5 .tag{right:auto;left:1.2cqw}
+.g13 .l2 .badge,.g13 .l5 .badge{left:13.9cqw}
+.g13 .l3 .title,.g13 .l5 .title{top:27cqw}
+.g13 .l3 .info,.g13 .l5 .info{top:39.5cqw}
+.g13 .l5 .info{left:52.5cqw}
+.g13 .l5 .word{font-size:5.6cqw}
+.g13 .l5 .gr{font-size:4cqw;margin-top:.8cqw}
+.g13 .l3 .tag{bottom:auto;top:1.2cqw}
+.g13 .l5 .tag{bottom:auto;top:auto;bottom:1.2cqw}
+.g13 .l3 .badge,.g13 .l5 .badge{top:27.2cqw}
+.g13 .l4 .badge{left:34.6cqw;top:32.6cqw}}
+@media (max-width:1279px){.g13 .l1 .main,.g13 .l3 .main{clip-path:url(#cM1)}
+.g13 .l2 .main,.g13 .l5 .main{clip-path:url(#cM2)}
+.g13 .l2 .ph,.g13 .l5 .ph{margin-left:0}
+.g13 .l4 .main{clip-path:url(#cM4)}
+.g13 .l4 .ph{margin-left:-53%}}
+.g13 .p6{--orange:#2b8a3e}
+.g13 .p7{--orange:#e67700}
+.g13 .p8{--orange:#9c36b5}
+.g13 .p9{--orange:#c92a2a}
+.g13 .p10{--orange:#087f5b}
+@media (min-width:1280px){.g13 .l6 .main{clip-path:url(#cL6)}
+.g13 .l7 .main{clip-path:url(#cL7)}
+.g13 .l8 .main{clip-path:url(#cL8)}
+.g13 .l9 .main{clip-path:url(#cL9)}
+.g13 .l10 .main{clip-path:url(#cL10)}
+.g13 .l6 .badge{left:65.1cqw;top:10.5cqw}
+.g13 .l8 .badge{left:45.4cqw;top:31cqw}}
+@media (max-width:1279px){.g13 .l6 .main,.g13 .l8 .main,.g13 .l10 .main{clip-path:url(#cM1)}
+.g13 .l9 .main{clip-path:url(#cM4)}
+.g13 .l9 .ph{margin-left:-53%}}
+@media (min-width:1280px){.g13 .l7 .tile,.g13 .l9 .tile,.g13 .l10 .tile{display:none}
+.g13 .l7 .title,.g13 .l7 .info{left:52.5cqw}
+.g13 .l7 .word{font-size:8.2cqw}
+.g13 .l7 .gr{font-size:5.6cqw;margin-top:1cqw}
+.g13 .l7 .badge{left:43.3cqw;top:31.1cqw}
+.g13 .l9 .badge{left:41.8cqw;top:32.6cqw}
+.g13 .l10 .badge{left:48.3cqw;top:17.6cqw}}
+.g2 .wrap{max-width:1560px;margin:0 auto;padding:clamp(.5rem,1.6vw,1.4rem);display:grid;gap:clamp(1rem,3vw,2rem);font-family:Outfit,system-ui,sans-serif;color:#1c1c1c;--ink:#1c1c1c;-webkit-font-smoothing:antialiased}
+.g2 .wrap a{color:inherit;text-decoration:none}
+.g2 .wrap svg{display:block}
+.g2 .p1{--orange:#6a4cff}
+.g2 .p2{--orange:#e8501f}
+.g2 .p3{--orange:#0c9f74}
+.g2 .p4{--orange:#e8304f}
+.g2 .p5{--orange:#b3123f}
+.g2 .hero{background:#fff;color:var(--ink);border-radius:28px;overflow:hidden}
+.g2 .stage{container-type:inline-size;position:relative;padding:1.1rem;display:flex;flex-direction:column;gap:1.3rem}
+.g2 .bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.6rem 1rem}
+.g2 .logo{display:flex;align-items:center;gap:.5rem;font:800 1.9rem/1 "Saira Condensed",sans-serif;letter-spacing:.03em}
+.g2 .logo svg{width:1.9rem;height:2rem}
+.g2 .nav{display:flex;order:3;flex-basis:100%;gap:.3rem;overflow-x:auto;scrollbar-width:none;margin:0 -.4rem}
+.g2 .nav a{display:flex;align-items:center;gap:.4rem;min-height:44px;padding:0 .9rem;border-radius:99px;font-size:.85rem;letter-spacing:.04em;white-space:nowrap}
+.g2 .nav a[aria-current]{background:#f1f1ee}
+.g2 .order{display:flex;align-items:center;gap:.8rem;background:var(--ink);color:#fff;border-radius:99px;min-height:48px;padding:.35rem .4rem .35rem 1.3rem;font-weight:500;font-size:.95rem;transition:background .25s}
+.g2 .order i{width:2.5rem;height:2.5rem;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;transition:transform .3s}
+.g2 .order:hover{background:#000}
+.g2 .order:hover i{transform:rotate(45deg)}
+.g2 .title{display:flex;align-items:flex-start;gap:.9rem}
+.g2 .word{font:700 clamp(3.4rem,20vw,6rem)/1 "Saira Condensed",sans-serif;letter-spacing:-.01em}
+.g2 .gr{font:700 clamp(1.8rem,10vw,3rem)/.82 "Saira Condensed",sans-serif;color:var(--orange);display:flex;flex-direction:column;margin-top:.5rem}
+.g2 .info{display:flex;gap:1rem;align-items:center}
+.g2 .thumb{width:6.5rem;height:6rem;flex:none;border-radius:1rem 2.2rem 1rem 1rem;overflow:hidden}
+.g2 .thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .8s}
+.g2 .info:hover .thumb img{transform:scale(1.08)}
+.g2 .copy p{font-size:1.05rem;line-height:1.3;margin-bottom:.9rem}
+.g2 .btns{display:flex;gap:.5rem;flex-wrap:wrap}
+.g2 .btn{display:inline-flex;align-items:center;justify-content:center;gap:.7rem;min-height:44px;border:1.5px solid var(--ink);border-radius:99px;padding:0 1.3rem;font-size:.85rem;letter-spacing:.04em;font-weight:500;background:none;color:var(--ink);cursor:pointer;white-space:nowrap}
+.g2 .btn:last-child{padding-right:.3rem}
+.g2 .btn i{width:2.1rem;height:2.1rem;margin:0;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;transition:transform .3s}
+.g2 .btn:hover{background:var(--ink);color:#fff}
+.g2 .btn:hover i{background:#fff;color:var(--ink);transform:translateX(3px)}
+.g2 .photo{position:relative;aspect-ratio:755/800;overflow:hidden;border-radius:1.6rem}
+.g2 .ph{width:206%;max-width:none;height:auto;margin-left:-106%}
+.g2 .g-main{clip-path:url(#bcM)}
+.g2 .g-tile{display:none}
+.g2 .chip{position:absolute;left:.8rem;bottom:.8rem;display:flex;align-items:center;gap:.5rem;padding:.55rem .9rem;border-radius:99px;font-size:.78rem;color:#fff;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(10px)}
+.g2 .chip b{width:.55rem;height:.55rem;border-radius:50%;background:var(--orange);box-shadow:0 0 0 0 rgba(240,122,45,.7);animation:pulse 2s infinite}
+.g2 .badge{display:none}
+@keyframes pulse{to{box-shadow:0 0 0 .7rem rgba(240,122,45,0)}}
+@media (min-width:1280px){.g2 .stage{display:block;padding:0;aspect-ratio:1672/941}
+.g2 .stage>*,.g2 .bar>*{position:absolute}
+.g2 .bar{display:contents}
+.g2 .logo{left:4.5cqw;top:1.45cqw;font-size:3.9cqw;gap:.7cqw}
+.g2 .logo svg{width:2.7cqw;height:3.3cqw}
+.g2 .nav{display:flex;align-items:center;left:53.7cqw;top:1.4cqw;width:29.1cqw;height:max(48px,3.6cqw);border:.1cqw solid #b9bbb5;border-radius:99px;justify-content:space-around;font-size:1.15cqw;letter-spacing:.02em}
+.g2 .nav a{display:flex;align-items:center;gap:.5cqw;position:relative;padding:.4cqw 0;min-height:0;font-size:inherit;letter-spacing:inherit;border-radius:0;background:none!important}
+.g2 .nav a::after{content:"";position:absolute;left:0;right:100%;bottom:0;height:.12cqw;background:var(--orange);transition:right .3s}
+.g2 .nav a:hover::after{right:0}
+.g2 .nav svg{width:.9cqw}
+.g2 .order{left:83.55cqw;top:1.4cqw;width:13.1cqw;height:max(48px,3.6cqw);min-height:0;padding:0 .6cqw 0 2cqw;justify-content:space-between;font-size:1.15cqw;gap:0}
+.g2 .order i{width:max(38px,2.4cqw);height:max(38px,2.4cqw)}
+.g2 .title{left:4.4cqw;top:8.1cqw;gap:3.1cqw}
+.g2 .word{font-size:7.05cqw}
+.g2 .gr{font-size:5cqw;margin-top:.95cqw}
+.g2 .photo{left:3.59cqw;top:6.4cqw;width:93.12cqw;aspect-ratio:1557/800;overflow:visible;border-radius:0}
+.g2 .ph{width:100%;margin:0}
+.g2 .g-main{clip-path:url(#bcL)}
+.g2 .g-tile{display:block;transform-origin:1557px 800px;animation:breathe 5s ease-in-out infinite alternate}
+.g2 .info{left:4.1cqw;top:19.9cqw;width:44cqw;gap:1.55cqw}
+.g2 .thumb{width:13.4cqw;height:12.2cqw;border-radius:1.2cqw 4cqw 3cqw 1.2cqw}
+.g2 .copy p{font-size:1.67cqw;line-height:1.29;max-width:26cqw;margin-bottom:2.1cqw}
+.g2 .btns{gap:1.5cqw}
+.g2 .btn{font-size:max(.85rem,1.15cqw);padding:0 2.3cqw;height:max(44px,3.55cqw);min-height:0;border-width:.1cqw;gap:1.6cqw}
+.g2 .btn:last-child{padding:0 .3cqw 0 2.5cqw}
+.g2 .btn i{width:3cqw;height:3cqw;margin:0}
+.g2 .chip{left:1.6cqw;bottom:2cqw;font-size:1.05cqw;padding:.8cqw 1.4cqw}
+.g2 .badge{display:grid;place-items:center;position:absolute;left:79.6cqw;top:18.3cqw;width:8.6cqw;height:8.6cqw;border-radius:50%;background:rgba(255,255,255,.88);color:var(--ink);backdrop-filter:blur(8px)}
+.g2 .badge svg{position:absolute;inset:0;width:100%;height:100%;animation:spin 16s linear infinite}
+.g2 .badge i{width:3.2cqw;height:3.2cqw;border-radius:50%;background:var(--orange);color:#fff;display:grid;place-items:center}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes breathe{to{transform:scale(1.03)}}
+.g2 .btn,.g2 .order,.g2 .badge,.g2 .nav a{touch-action:manipulation;transition:background .25s,color .25s,transform .15s}
+.g2 .btn:active,.g2 .order:active,.g2 .badge:active{transform:scale(.96)}
+.g2 a:focus-visible,.g2 .btn:focus-visible{outline:3px solid #2563eb;outline-offset:3px;border-radius:99px}
+@media (min-width:700px) and (max-width:1279px){.g2 .photo{aspect-ratio:1.6}
+.g2 .ph{margin-top:-19.8%}
+.g2 .copy p{font-size:1.2rem}}
+.g2 .wrap a.order{color:#fff}
+.g2 .chip{background:rgba(255,255,255,.9);color:#1c1c1c;border-color:transparent}
+@media (prefers-reduced-motion:reduce){.g2 *{animation:none!important;transition:none!important}}
+@media (min-width:1280px){.g2 .l1 .g-main{clip-path:url(#bcL1)}
+.g2 .l2 .g-main{clip-path:url(#bcL2)}
+.g2 .l3 .g-main{clip-path:url(#bcL3)}
+.g2 .l4 .g-main{clip-path:url(#bcL4)}
+.g2 .l5 .g-main{clip-path:url(#bcL5)}
+.g2 .l2 .g-tile{transform-origin:0 800px}
+.g2 .l3 .g-tile{transform-origin:1557px 0}
+.g2 .l5 .g-tile{transform-origin:0 0}
+.g2 .l4 .g-tile{transform-origin:230px 670px}
+.g2 .l2 .title,.g2 .l5 .title{left:52.5cqw}
+.g2 .l2 .info,.g2 .l5 .info{left:52.5cqw}
+.g2 .l3 .title,.g2 .l5 .title{top:27.5cqw}
+.g2 .l3 .info,.g2 .l5 .info{top:40cqw}
+.g2 .l2 .badge{left:12.1cqw;top:9cqw}
+.g2 .l3 .badge{top:30cqw;left:86.5cqw}
+.g2 .l5 .badge{left:36cqw;top:30cqw}
+.g2 .l2 .chip{left:auto;right:1.6cqw}
+.g2 .l3 .chip{bottom:auto;top:2cqw}
+.g2 .l5 .chip{left:auto;right:1.6cqw;bottom:auto;top:2cqw}
+.g2 .l4 .chip{left:9cqw;right:auto;bottom:3.4cqw}
+.g2 .l4 .badge{left:35cqw;top:33cqw}
+.g2 .l4 .info{left:4.4cqw;top:19.5cqw;width:33cqw;align-items:flex-start;gap:1.6cqw}
+.g2 .l4 .thumb{width:9cqw;height:11cqw;border-radius:4.5cqw 4.5cqw 1.2cqw 1.2cqw}
+.g2 .l4 .copy p{max-width:22cqw;font-size:1.5cqw;margin-bottom:1.6cqw}
+.g2 .l4 .btns{flex-wrap:nowrap;gap:.8cqw}
+.g2 .l4 .btn{font-size:max(.75rem,1cqw);padding:0 1.6cqw;gap:1cqw}
+.g2 .l4 .btn:last-child{padding:0 .3cqw 0 1.6cqw}
+.g2 .l4 .btn i{width:2.6cqw;height:2.6cqw}}
+@media (max-width:1279px){.g2 .l1 .g-main,.g2 .l3 .g-main{clip-path:url(#bcM)}
+.g2 .l2 .g-main,.g2 .l5 .g-main{clip-path:url(#bcM2)}
+.g2 .l2 .ph,.g2 .l5 .ph{margin-left:0}
+.g2 .l4 .g-main{clip-path:url(#bcM4)}
+.g2 .l4 .ph{margin-left:-53%}}
+.g2 .badge{width:7.4cqw;height:7.4cqw;background:var(--orange);color:#fff;backdrop-filter:none;border:.55cqw solid #fff}
+.g2 .badge>svg{display:none}
+.g2 .badge i{width:100%;height:100%;background:none;color:#fff;transition:transform .3s}
+.g2 .badge i svg{position:static;inset:auto;width:3cqw;height:3cqw;animation:none}
+.g2 .badge:hover i{transform:rotate(45deg)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<clipPath id="cL1"><path d="M802 60Q802 0 862 0H1497Q1557 0 1557 60V440Q1557 500 1497 500H1180Q1120 500 1120 560V740Q1120 800 1060 800H60Q0 800 0 740V558Q0 498 60 498H742Q802 498 802 438Z"/></clipPath>
+<clipPath id="cL2"><path transform="translate(1557 0) scale(-1 1)" d="M802 60Q802 0 862 0H1497Q1557 0 1557 60V440Q1557 500 1497 500H1180Q1120 500 1120 560V740Q1120 800 1060 800H60Q0 800 0 740V558Q0 498 60 498H742Q802 498 802 438Z"/></clipPath>
+<clipPath id="cL3"><path transform="translate(0 800) scale(1 -1)" d="M802 60Q802 0 862 0H1497Q1557 0 1557 60V440Q1557 500 1497 500H1180Q1120 500 1120 560V740Q1120 800 1060 800H60Q0 800 0 740V558Q0 498 60 498H742Q802 498 802 438Z"/></clipPath>
+<clipPath id="cL4"><path d="M815 0H1060Q1120 0 1120 60V240Q1120 300 1180 300H1497Q1557 300 1557 360V745Q1557 800 1502 800H55Q0 800 0 745V560Q0 500 60 500H580A180 180 0 0 0 760 320V55Q760 0 815 0Z"/></clipPath>
+<clipPath id="cL5"><path transform="translate(1557 800) scale(-1 -1)" d="M802 60Q802 0 862 0H1497Q1557 0 1557 60V440Q1557 500 1497 500H1180Q1120 500 1120 560V740Q1120 800 1060 800H60Q0 800 0 740V558Q0 498 60 498H742Q802 498 802 438Z"/></clipPath>
+<clipPath id="cT1"><rect x="1138" y="518" width="419" height="282" rx="55"/></clipPath>
+<clipPath id="cT2"><rect x="0" y="518" width="419" height="282" rx="55"/></clipPath>
+<clipPath id="cT3"><rect x="1138" y="0" width="419" height="282" rx="55"/></clipPath>
+<clipPath id="cT5"><rect x="0" y="0" width="419" height="282" rx="55"/></clipPath>
+<clipPath id="cT4"><circle cx="1335" cy="590" r="200"/></clipPath>
+<clipPath id="cM1"><rect x="802" width="755" height="800" rx="55"/></clipPath>
+<clipPath id="cM2"><rect x="0" width="755" height="800" rx="55"/></clipPath>
+<clipPath id="cM4"><rect x="402" width="755" height="800" rx="55"/></clipPath><clipPath id="cL6"><path d="M0 555Q0 500 55 500H665Q720 500 720 445V315Q720 260 775 260H1035Q1090 260 1090 205V55Q1090 0 1145 0H1502Q1557 0 1557 55V745Q1557 800 1502 800H55Q0 800 0 745Z"/></clipPath>
+<clipPath id="cL7"><path d="M55 0H645Q700 0 700 55V410A90 90 0 0 0 790 500H1502Q1557 500 1557 555V745Q1557 800 1502 800H55Q0 800 0 745V55Q0 0 55 0Z"/></clipPath>
+<clipPath id="cL8"><path d="M815 0H1502Q1557 0 1557 55V745Q1557 800 1502 800H55Q0 800 0 745V515Q0 460 55 460H705Q760 460 760 405V55Q760 0 815 0Z"/></clipPath>
+<clipPath id="cL9"><path d="M1000 0H1502Q1557 0 1557 55V745Q1557 800 1502 800H55Q0 800 0 745V560Q0 500 60 500H690Q712 500 722 482L1000 0Z"/></clipPath>
+<clipPath id="cL10"><path d="M560 0H1502Q1557 0 1557 55V745Q1557 800 1502 800H55Q0 800 0 745V560Q0 500 60 500H560A250 250 0 0 0 560 0Z"/></clipPath>
+<clipPath id="cT6"><rect x="740" y="30" width="330" height="200" rx="45"/></clipPath>
+<clipPath id="cT7"><circle cx="650" cy="650" r="130"/></clipPath>
+<clipPath id="cT10"><circle cx="1370" cy="690" r="90"/></clipPath>
+</defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="barr" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="bmk" viewBox="0 0 28 32"><circle cx="14" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="14" cy="16" r="4" fill="currentColor"/></symbol><clipPath id="bcL"><path d="M872 65Q872 0 937 0L1497 0Q1557 0 1557 60L1557 345L1105 782Q1090 800 1065 800L45 800Q0 800 0 755L0 543Q0 498 45 498L630 498C750 498 810 440 850 370C870 330 872 290 872 223Z"/></clipPath><clipPath id="bcM"><rect x="802" width="755" height="800" rx="55"/></clipPath><clipPath id="bcM2"><rect x="0" width="755" height="800" rx="55"/></clipPath><clipPath id="bcM4"><rect x="402" width="755" height="800" rx="55"/></clipPath><clipPath id="bcL1"><path d="M872 65Q872 0 937 0L1497 0Q1557 0 1557 60L1557 345L1105 782Q1090 800 1065 800L45 800Q0 800 0 755L0 543Q0 498 45 498L630 498C750 498 810 440 850 370C870 330 872 290 872 223Z"/></clipPath><clipPath id="bcT1"><path d="M1495 452Q1557 440 1557 505L1557 760Q1557 800 1517 800L1190 800Q1130 800 1160 760Z"/></clipPath><clipPath id="bcL2"><path transform="translate(1557 0) scale(-1 1)" d="M872 65Q872 0 937 0L1497 0Q1557 0 1557 60L1557 345L1105 782Q1090 800 1065 800L45 800Q0 800 0 755L0 543Q0 498 45 498L630 498C750 498 810 440 850 370C870 330 872 290 872 223Z"/></clipPath><clipPath id="bcT2"><path transform="translate(1557 0) scale(-1 1)" d="M1495 452Q1557 440 1557 505L1557 760Q1557 800 1517 800L1190 800Q1130 800 1160 760Z"/></clipPath><clipPath id="bcL3"><path transform="translate(0 800) scale(1 -1)" d="M872 65Q872 0 937 0L1497 0Q1557 0 1557 60L1557 345L1105 782Q1090 800 1065 800L45 800Q0 800 0 755L0 543Q0 498 45 498L630 498C750 498 810 440 850 370C870 330 872 290 872 223Z"/></clipPath><clipPath id="bcT3"><path transform="translate(0 800) scale(1 -1)" d="M1495 452Q1557 440 1557 505L1557 760Q1557 800 1517 800L1190 800Q1130 800 1160 760Z"/></clipPath><clipPath id="bcL5"><path transform="translate(1557 800) scale(-1 -1)" d="M872 65Q872 0 937 0L1497 0Q1557 0 1557 60L1557 345L1105 782Q1090 800 1065 800L45 800Q0 800 0 755L0 543Q0 498 45 498L630 498C750 498 810 440 850 370C870 330 872 290 872 223Z"/></clipPath><clipPath id="bcT5"><path transform="translate(1557 800) scale(-1 -1)" d="M1495 452Q1557 440 1557 505L1557 760Q1557 800 1517 800L1190 800Q1130 800 1160 760Z"/></clipPath><clipPath id="bcL4"><path d="M900 0H1502Q1557 0 1557 55V500A300 300 0 0 1 1257 800H655Q600 800 600 745V300A300 300 0 0 1 900 0Z"/></clipPath><clipPath id="bcT4"><path d="M55 540H330A130 130 0 0 1 460 670V745Q460 800 405 800H130A130 130 0 0 1 0 670V595Q0 540 55 540Z"/></clipPath></defs></svg>
+<section class="band b1 g13"><div class="wrap">
+<section class="hero p1 l1" id="hero-1">
+  <div class="stage">
+   <div class="bar">
+    <a class="logo" href="#hero-1">HOOP</a>
+    <nav class="nav" aria-label="HOOP"><a href="#">Home</a><a href="#">Products</a><a href="#">About</a><a href="#">FAQ</a></nav>
+    <a class="order" href="#">Order now <i>→</i></a>
+   </div>
+   <h1 class="title"><span class="word">hoop</span><span class="gr">Pro</span></h1>
+   <div class="photo">
+    <svg class="ph" viewBox="0 0 1557 800" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Basketball in pink and blue">
+     <rect class="main" x="802" width="755" height="800" fill="#fde2ec"/>
+     <image class="main" x="802" width="755" height="800" preserveAspectRatio="xMidYMid slice" referrerpolicy="no-referrer" href="https://cdn.dribbble.com/users/5031/screenshots/7008431/dribbble.png"/>
+     <rect class="tile" x="1138" y="518" width="419" height="282" clip-path="url(#cT1)" fill="#d6336c" opacity=".25"/>
+     <image class="tile" x="1138" y="518" width="419" height="282" clip-path="url(#cT1)" preserveAspectRatio="xMidYMid slice" referrerpolicy="no-referrer" href="https://cdn.dribbble.com/users/5031/screenshots/7008431/dribbble.png"/>
+    </svg>
+    <a class="tag" href="#">Official size 7 <span>→</span></a>
+   </div>
+   <a class="badge" href="#" aria-label="Shop the new collection">↗</a>
+   <div class="info">
+    <img class="thumb" src="https://cdn.dribbble.com/users/5031/screenshots/7008431/dribbble.png" alt="Basketball in pink and blue" referrerpolicy="no-referrer" style="background:#fde2ec">
+    <div class="copy">
+     <p>Street basketball gear with the bounce of a pro ball. Grab a ball, find a court and play.</p>
+     <div class="btns"><a class="btn solid" href="#">Shop now <i>→</i></a><a class="btn" href="#">New collection</a></div>
+    </div>
+   </div>
+  </div>
+ </section>
+ <section class="hero p2 l2" id="hero-2">
+  <div class="stage">
+   <div class="bar">
+    <a class="logo" href="#hero-2">WAYFARE</a>
+    <nav class="nav" aria-label="WAYFARE"><a href="#">Home</a><a href="#">Products</a><a href="#">About</a><a href="#">FAQ</a></nav>
+    <a class="order" href="#">Order now <i>→</i></a>
+   </div>
+   <h1 class="title"><span class="word">roadtrip</span><span class="gr">Go</span></h1>
+   <div class="photo">
+    <svg class="ph" viewBox="0 0 1557 800" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Winding road through colorful hills">
+     <rect class="main" x="0" width="755" height="800" fill="#cdeceb"/>
+     <image class="main" x="0" width="755" height="800" preserveAspectRatio="xMidYMid slice" referrerpolicy="no-referrer" href="https://cdn.dribbble.com/users/730703/screenshots/6988911/elenidebo-thisiscolossal-theroad-forchicagodesignmuseum.jpg"/>
+     <rect class="tile" x="0" y="518" width="419" height="282" clip-path="url(#cT2)" fill="#0b7285" opacity=".25"/>
+     <image class="tile" x="0" y="518" width="419" height="282" clip-path="url(#cT2)" preserveAspectRatio="xMidYMid slice" referrerpolicy="no-referrer" href="https://cdn.dribbble.com/users/730703/screenshots/6988911/elenidebo-thisiscolossal-theroad-forchicagodesignmuseum.jpg"/>
+    </svg>
+    <a class="tag" href="#">Offline maps <span>→</span></a>
+   </div>
+   <a class="badge" href="#" aria-label="Shop the new collection">↗</a>
+   <div class="info">
+    <img class="thumb" src="https://cdn.dribbble.com/users/730703/screenshots/6988911/elenidebo-thisiscolossal-theroad-forchicagodesignmuseum.jpg" alt="Winding road through colorful hills" referrerpolicy="no-referrer" style="background:#cdeceb">
+    <div class="copy">
+     <p>Plan the long way round. Scenic routes, stops worth making and maps that work offline.</p>
+     <div class="btns"><a class="btn solid" href="#">Shop now <i>→</i></a><a class="btn" href="#">New collection</a></div>
+    </div>
+   </div>
+  </div>
+ </section>
+ <section class="hero p3 l3" id="hero-3">
+  <div class="stage">
+   <div class="bar">
+    <a class="logo" href="#hero-3">HARBOR</a>
+    <nav class="nav" aria-label="HARBOR"><a href="#">Home</a><a href="#">Products</a><a href="#">About</a><a href="#">FAQ</a></nav>
+    <a class="order" href="#">Order now <i>→</i></a>
+   </div>
+   <h1 class="title"><span class="word">sailing</span><span class="gr">Club</span></h1>
+   <div class="photo">
+    <svg class="ph" viewBox="0 0 1557 800" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Sailboat on the water">
+     <rect class="main" x="802" width="755" height="800" fill="#d0e6fa"/>
+     <image class="main" x="802" width="755" height="800" preserveAspectRatio="xMidYMid slice" referrerpolicy="no-referrer" href="https://cdn.dribbble.com/users/329207/screenshots/6220354/bemocs_geneseo_sailing.jpg"/>
+     <rect class="tile" x="1138" y="0" width="419" height="282" clip-path="url(#cT3)" fill="#1c6fc2" opacity=".25"/>
+     <image class="tile" x="1138" y="0" width="419" height="282" clip-path="url(#cT3)" preserveAspectRatio="xMidYMid slice" referrerpolicy="no-referrer" href="https://cdn.dribbble.com/users/329207/screenshots/6220354/bemocs_geneseo_sailing.jpg"/>
+    </svg>
+    <a class="tag" href="#">Summer classes <span>→</span></a>
+   </div>
+   <a class="badge" href="#" aria-label="Shop the new collection">↗</a>
+   <div class="info">
+    <img class="thumb" src="https://cdn.dribbble.com/users/329207/screenshots/6220354/bemocs_geneseo_sailing.jpg" alt="Sailboat on the water" referrerpolicy="no-referrer" style="background:#d0e6fa">
+    <div class="copy">
+     <p>Learn to sail on the lake this summer. Small boats, small classes and a coach in every one.</p>
+     <div class="btns"><a class="btn solid" href="#">Shop now <i>→</i></a><a class="btn" href="#">New collection</a></div>
+    </div>
+   </div>
+  </div>
+ </section>
+ <section class="hero p4 l4" id="hero-4">
+  <div class="stage">
+   <div class="bar">
+    <a class="logo" href="#hero-4">ECHO</a>
+    <nav class="nav" aria-label="ECHO"><a href="#">Home</a><a href="#">Products</a><a href="#">About</a><a href="#">FAQ</a></nav>
+    <a class="order" href="#">Order now <i>→</i></a>
+   </div>
+   <h1 class="title"><span class="word">music</span><span class="gr">On</span></h1>
+   <div class="photo">
+    <svg class="ph" viewBox="0 0 1557 800" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Girl listening to music">
+     <rect class="main" x="402" width="755" height="800" fill="#e3dbfb"/>
+     <image class="main" x="402" width="755" height="800" preserveAspectRatio="xMidYMid slice" referrerpolicy="no-referrer" href="https://cdn.dribbble.com/users/1361661/screenshots/6673317/music_girl.png"/>
+     <rect class="tile" x="1138" y="0" width="419" height="282" clip-path="url(#cT3)" fill="#7048e8" opacity=".25"/>
+     <image class="tile" x="1138" y="0" width="419" height="282" clip-path="url(#cT3)" preserveAspectRatio="xMidYMid slice" referrerpolicy="no-referrer" href="https://cdn.dribbble.com/users/1361661/screenshots/6673317/music_girl.png"/>
+    </svg>
+    <a class="tag" href="#">Offline playlists <span>→</span></a>
+   </div>
+   <a class="badge" href="#" aria-label="Shop the new collection">↗</a>
+   <div class="info">
+    <img class="thumb" src="https://cdn.dribbble.com/users/1361661/screenshots/6673317/music_girl.png" alt="Girl listening to music" referrerpolicy="no-referrer" style="background:#e3dbfb">
+    <div class="copy">
+     <p>Headphones on, world off. Playlists made for focus, long walks and late nights.</p>
+     <div class="btns"><a class="btn solid" href="#">Shop now <i>→</i></a><a class="btn" href="#">New collection</a></div>
+    </div>
+   </div>
+  </div>
+ </section>
+ <section class="hero p5 l5" id="hero-5">
+  <div class="stage">
+   <div class="bar">
+    <a class="logo" href="#hero-5">LUNA</a>
+    <nav class="nav" aria-label="LUNA"><a href="#">Home</a><a href="#">Products</a><a href="#">About</a><a href="#">FAQ</a></nav>
+    <a class="order" href="#">Order now <i>→</i></a>
+   </div>
+   <h1 class="title"><span class="word">moonlight</span><span class="gr">Lamp</span></h1>
+   <div class="photo">
+    <svg class="ph" viewBox="0 0 1557 800" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Moonlit night scene">
+     <rect class="main" x="0" width="755" height="800" fill="#d9def7"/>
+     <image class="main" x="0" width="755" height="800" preserveAspectRatio="xMidYMid slice" referrerpolicy="no-referrer" href="https://cdn.dribbble.com/users/63407/screenshots/5705689/dribbble_moonlight_2x.png"/>
+     <rect class="tile" x="0" y="0" width="419" height="282" clip-path="url(#cT5)" fill="#3b4cca" opacity=".25"/>
+     <image class="tile" x="0" y="0" width="419" height="282" clip-path="url(#cT5)" preserveAspectRatio="xMidYMid slice" referrerpolicy="no-referrer" href="https://cdn.dribbble.com/users/63407/screenshots/5705689/dribbble_moonlight_2x.png"/>
+    </svg>
+    <a class="tag" href="#">3 brightness levels <span>→</span></a>
+   </div>
+   <a class="badge" href="#" aria-label="Shop the new collection">↗</a>
+   <div class="info">
+    <img class="thumb" src="https://cdn.dribbble.com/users/63407/screenshots/5705689/dribbble_moonlight_2x.png" alt="Moonlit night scene" referrerpolicy="no-referrer" style="background:#d9def7">
+    <div class="copy">
+     <p>A soft night lamp that follows the moon: warm glow for reading, dim glow for sleep.</p>
+     <div class="btns"><a class="btn solid" href="#">Shop now <i>→</i></a><a class="btn" href="#">New collection</a></div>
+    </div>
+   </div>
+  </div>
+ </section>
+</div></section>
+<section class="band b2 g2"><div class="wrap">
+ <section class="hero p1 l1" aria-labelledby="bt1">
+  <div class="stage">
+   <div class="bar">
+    <a class="logo" href="#"><svg viewBox="0 0 28 32" aria-hidden="true"><use href="#bmk"/></svg>HALO</a>
+    <nav class="nav" aria-label="Main HALO"><a href="#" aria-current="page">HOME</a><a href="#">PRODUCTS <svg viewBox="0 0 12 8"><path d="M1.5 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></a><a href="#">NEWS</a><a href="#">FAQ</a></nav>
+    <a class="order" href="#">ORDER NOW <i><svg width="18" height="18"><use href="#barr"/></svg></i></a>
+   </div>
+   <h1 class="title" id="bt1"><span class="word">halo</span><span class="gr"><span>H1</span></span></h1>
+   <div class="photo">
+    <svg class="ph" viewBox="0 0 1557 800" role="img" aria-label="HALO H1 product scene">
+     <defs><g id="bs1"><rect width="1557" height="800" fill="#e1dbff"/><image href="https://cdn.dribbble.com/users/5031/screenshots/7008431/dribbble.png" width="1557" height="800" preserveAspectRatio="xMidYMid slice" referrerpolicy="no-referrer"/></g></defs>
+     <g class="g-main"><use href="#bs1"/></g>
+     <g class="g-tile"><g clip-path="url(#bcT1)"><use href="#bs1"/></g></g>
+    </svg>
+    <div class="chip"><b></b>40h battery</div>
+    <a class="badge" href="#" aria-label="New collection"><svg viewBox="0 0 100 100"><defs><path id="bc1" d="M50 50m-38 0a38 38 0 1 1 76 0a38 38 0 1 1-76 0"/></defs><text font-size="10.5" font-weight="600" fill="currentColor" textLength="236" lengthAdjust="spacing"><textPath href="#bc1">NEW COLLECTION • H1 • </textPath></text></svg><i><svg width="18" height="18" style="transform:rotate(-45deg)"><use href="#barr"/></svg></i></a>
+   </div>
+   <div class="info">
+    <div class="thumb"><img src="https://cdn.dribbble.com/users/5031/screenshots/7008431/dribbble.png" alt="" referrerpolicy="no-referrer" style="background:#e1dbff"></div>
+    <div class="copy"><p>Soft-touch wireless headphones with 40 hours of battery and a quiet fit.</p><div class="btns"><a class="btn" href="#">SHOP</a><a class="btn" href="#">NEW COLLECTION <i><svg width="16" height="16"><use href="#barr"/></svg></i></a></div></div>
+   </div>
+  </div>
+ </section>
+ <section class="hero p2 l2" aria-labelledby="bt2">
+  <div class="stage">
+   <div class="bar">
+    <a class="logo" href="#"><svg viewBox="0 0 28 32" aria-hidden="true"><use href="#bmk"/></svg>STRIDE</a>
+    <nav class="nav" aria-label="Main STRIDE"><a href="#" aria-current="page">HOME</a><a href="#">PRODUCTS <svg viewBox="0 0 12 8"><path d="M1.5 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></a><a href="#">NEWS</a><a href="#">FAQ</a></nav>
+    <a class="order" href="#">ORDER NOW <i><svg width="18" height="18"><use href="#barr"/></svg></i></a>
+   </div>
+   <h1 class="title" id="bt2"><span class="word">stride</span><span class="gr"><span>Air</span></span></h1>
+   <div class="photo">
+    <svg class="ph" viewBox="0 0 1557 800" role="img" aria-label="STRIDE Air product scene">
+     <defs><g id="bs2"><rect width="1557" height="800" fill="#ff8a5c"/><image href="https://cdn.dribbble.com/users/730703/screenshots/6988911/elenidebo-thisiscolossal-theroad-forchicagodesignmuseum.jpg" width="1557" height="800" preserveAspectRatio="xMidYMid slice" referrerpolicy="no-referrer"/></g></defs>
+     <g class="g-main"><use href="#bs2"/></g>
+     <g class="g-tile"><g clip-path="url(#bcT2)"><use href="#bs2"/></g></g>
+    </svg>
+    <div class="chip"><b></b>210 g only</div>
+    <a class="badge" href="#" aria-label="New collection"><svg viewBox="0 0 100 100"><defs><path id="bc2" d="M50 50m-38 0a38 38 0 1 1 76 0a38 38 0 1 1-76 0"/></defs><text font-size="10.5" font-weight="600" fill="currentColor" textLength="236" lengthAdjust="spacing"><textPath href="#bc2">NEW COLLECTION • AIR • </textPath></text></svg><i><svg width="18" height="18" style="transform:rotate(-45deg)"><use href="#barr"/></svg></i></a>
+   </div>
+   <div class="info">
+    <div class="thumb"><img src="https://cdn.dribbble.com/users/730703/screenshots/6988911/elenidebo-thisiscolossal-theroad-forchicagodesignmuseum.jpg" alt="" referrerpolicy="no-referrer" style="background:#ff8a5c"></div>
+    <div class="copy"><p>A foam midsole that gives back every step. Light enough for the fortieth kilometre.</p><div class="btns"><a class="btn" href="#">SHOP</a><a class="btn" href="#">NEW COLLECTION <i><svg width="16" height="16"><use href="#barr"/></svg></i></a></div></div>
+   </div>
+  </div>
+ </section>
+ <section class="hero p3 l3" aria-labelledby="bt3">
+  <div class="stage">
+   <div class="bar">
+    <a class="logo" href="#"><svg viewBox="0 0 28 32" aria-hidden="true"><use href="#bmk"/></svg>TEMPO</a>
+    <nav class="nav" aria-label="Main TEMPO"><a href="#" aria-current="page">HOME</a><a href="#">PRODUCTS <svg viewBox="0 0 12 8"><path d="M1.5 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></a><a href="#">NEWS</a><a href="#">FAQ</a></nav>
+    <a class="order" href="#">ORDER NOW <i><svg width="18" height="18"><use href="#barr"/></svg></i></a>
+   </div>
+   <h1 class="title" id="bt3"><span class="word">tempo</span><span class="gr"><span>One</span></span></h1>
+   <div class="photo">
+    <svg class="ph" viewBox="0 0 1557 800" role="img" aria-label="TEMPO One product scene">
+     <defs><g id="bs3"><rect width="1557" height="800" fill="#173a33"/><image href="https://cdn.dribbble.com/users/329207/screenshots/6220354/bemocs_geneseo_sailing.jpg" width="1557" height="800" preserveAspectRatio="xMidYMid slice" referrerpolicy="no-referrer"/></g></defs>
+     <g class="g-main"><use href="#bs3"/></g>
+     <g class="g-tile"><g clip-path="url(#bcT3)"><use href="#bs3"/></g></g>
+    </svg>
+    <div class="chip"><b></b>7 day battery</div>
+    <a class="badge" href="#" aria-label="New collection"><svg viewBox="0 0 100 100"><defs><path id="bc3" d="M50 50m-38 0a38 38 0 1 1 76 0a38 38 0 1 1-76 0"/></defs><text font-size="10.5" font-weight="600" fill="currentColor" textLength="236" lengthAdjust="spacing"><textPath href="#bc3">NEW COLLECTION • ONE • </textPath></text></svg><i><svg width="18" height="18" style="transform:rotate(-45deg)"><use href="#barr"/></svg></i></a>
+   </div>
+   <div class="info">
+    <div class="thumb"><img src="https://cdn.dribbble.com/users/329207/screenshots/6220354/bemocs_geneseo_sailing.jpg" alt="" referrerpolicy="no-referrer" style="background:#173a33"></div>
+    <div class="copy"><p>Heart rate, sleep and training on a sapphire display that stays readable in full sun.</p><div class="btns"><a class="btn" href="#">SHOP</a><a class="btn" href="#">NEW COLLECTION <i><svg width="16" height="16"><use href="#barr"/></svg></i></a></div></div>
+   </div>
+  </div>
+ </section>
+ <section class="hero p4 l4" aria-labelledby="bt4">
+  <div class="stage">
+   <div class="bar">
+    <a class="logo" href="#"><svg viewBox="0 0 28 32" aria-hidden="true"><use href="#bmk"/></svg>LUMO</a>
+    <nav class="nav" aria-label="Main LUMO"><a href="#" aria-current="page">HOME</a><a href="#">PRODUCTS <svg viewBox="0 0 12 8"><path d="M1.5 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></a><a href="#">NEWS</a><a href="#">FAQ</a></nav>
+    <a class="order" href="#">ORDER NOW <i><svg width="18" height="18"><use href="#barr"/></svg></i></a>
+   </div>
+   <h1 class="title" id="bt4"><span class="word">lumo</span><span class="gr"><span>C2</span></span></h1>
+   <div class="photo">
+    <svg class="ph" viewBox="0 0 1557 800" role="img" aria-label="LUMO C2 product scene">
+     <defs><g id="bs4"><rect width="1557" height="800" fill="#c4ead5"/><image href="https://cdn.dribbble.com/users/1361661/screenshots/6673317/music_girl.png" width="1557" height="800" preserveAspectRatio="xMidYMid slice" referrerpolicy="no-referrer"/></g></defs>
+     <g class="g-main"><use href="#bs4"/></g>
+     <g class="g-tile"><g clip-path="url(#bcT4)"><use href="#bs4"/></g></g>
+    </svg>
+    <div class="chip"><b></b>90 sec prints</div>
+    <a class="badge" href="#" aria-label="New collection"><svg viewBox="0 0 100 100"><defs><path id="bc4" d="M50 50m-38 0a38 38 0 1 1 76 0a38 38 0 1 1-76 0"/></defs><text font-size="10.5" font-weight="600" fill="currentColor" textLength="236" lengthAdjust="spacing"><textPath href="#bc4">NEW COLLECTION • C2 • </textPath></text></svg><i><svg width="18" height="18" style="transform:rotate(-45deg)"><use href="#barr"/></svg></i></a>
+   </div>
+   <div class="info">
+    <div class="thumb"><img src="https://cdn.dribbble.com/users/1361661/screenshots/6673317/music_girl.png" alt="" referrerpolicy="no-referrer" style="background:#c4ead5"></div>
+    <div class="copy"><p>Point, click and watch it develop in 90 seconds. A gentle flash for faces and food.</p><div class="btns"><a class="btn" href="#">SHOP</a><a class="btn" href="#">NEW COLLECTION <i><svg width="16" height="16"><use href="#barr"/></svg></i></a></div></div>
+   </div>
+  </div>
+ </section>
+ <section class="hero p5 l5" aria-labelledby="bt5">
+  <div class="stage">
+   <div class="bar">
+    <a class="logo" href="#"><svg viewBox="0 0 28 32" aria-hidden="true"><use href="#bmk"/></svg>NOIR</a>
+    <nav class="nav" aria-label="Main NOIR"><a href="#" aria-current="page">HOME</a><a href="#">PRODUCTS <svg viewBox="0 0 12 8"><path d="M1.5 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></a><a href="#">NEWS</a><a href="#">FAQ</a></nav>
+    <a class="order" href="#">ORDER NOW <i><svg width="18" height="18"><use href="#barr"/></svg></i></a>
+   </div>
+   <h1 class="title" id="bt5"><span class="word">noir</span><span class="gr"><span>09</span></span></h1>
+   <div class="photo">
+    <svg class="ph" viewBox="0 0 1557 800" role="img" aria-label="NOIR 09 product scene">
+     <defs><g id="bs5"><rect width="1557" height="800" fill="#efc7d4"/><image href="https://cdn.dribbble.com/users/63407/screenshots/5705689/dribbble_moonlight_2x.png" width="1557" height="800" preserveAspectRatio="xMidYMid slice" referrerpolicy="no-referrer"/></g></defs>
+     <g class="g-main"><use href="#bs5"/></g>
+     <g class="g-tile"><g clip-path="url(#bcT5)"><use href="#bs5"/></g></g>
+    </svg>
+    <div class="chip"><b></b>50 ml bottle</div>
+    <a class="badge" href="#" aria-label="New collection"><svg viewBox="0 0 100 100"><defs><path id="bc5" d="M50 50m-38 0a38 38 0 1 1 76 0a38 38 0 1 1-76 0"/></defs><text font-size="10.5" font-weight="600" fill="currentColor" textLength="236" lengthAdjust="spacing"><textPath href="#bc5">NEW COLLECTION • 09 • </textPath></text></svg><i><svg width="18" height="18" style="transform:rotate(-45deg)"><use href="#barr"/></svg></i></a>
+   </div>
+   <div class="info">
+    <div class="thumb"><img src="https://cdn.dribbble.com/users/63407/screenshots/5705689/dribbble_moonlight_2x.png" alt="" referrerpolicy="no-referrer" style="background:#efc7d4"></div>
+    <div class="copy"><p>Black cherry, smoked vanilla and cedar in a 50 ml bottle of hand-polished glass.</p><div class="btns"><a class="btn" href="#">SHOP</a><a class="btn" href="#">NEW COLLECTION <i><svg width="16" height="16"><use href="#barr"/></svg></i></a></div></div>
+   </div>
+  </div>
+ </section>
+</div></section>
+<section class="band b3 g13"><div class="wrap">
+<section class="hero p6 l6" id="hero-6">
+  <div class="stage">
+   <div class="bar">
+    <a class="logo" href="#hero-6">SUMMIT</a>
+    <nav class="nav" aria-label="SUMMIT"><a href="#">Home</a><a href="#">Products</a><a href="#">About</a><a href="#">FAQ</a></nav>
+    <a class="order" href="#">Order now <i>→</i></a>
+   </div>
+   <h1 class="title"><span class="word">peak</span><span class="gr">Trek</span></h1>
+   <div class="photo">
+    <svg class="ph" viewBox="0 0 1557 800" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mountain trail at sunrise">
+     <rect class="main" x="802" width="755" height="800" fill="#d3f0d9"/>
+     <image class="main" x="802" width="755" height="800" preserveAspectRatio="xMidYMid slice" referrerpolicy="no-referrer" href="https://picsum.photos/seed/mountain-trail/1200/1200"/>
+     <rect class="tile" x="740" y="30" width="330" height="200" clip-path="url(#cT6)" style="fill:var(--orange)" opacity=".25"/>
+     <image class="tile" x="740" y="30" width="330" height="200" clip-path="url(#cT6)" preserveAspectRatio="xMidYMid slice" referrerpolicy="no-referrer" href="https://picsum.photos/seed/mountain-trail/1200/1200"/>
+    </svg>
+    <a class="tag" href="#">Trail maps <span>→</span></a>
+   </div>
+   <a class="badge" href="#" aria-label="Shop the new collection">↗</a>
+   <div class="info">
+    <img class="thumb" src="https://picsum.photos/seed/mountain-trail/1200/1200" alt="Mountain trail at sunrise" referrerpolicy="no-referrer" style="background:#d3f0d9">
+    <div class="copy">
+     <p>Guided hikes for every level. Pack light, start early and finish with the view.</p>
+     <div class="btns"><a class="btn solid" href="#">Shop now <i>→</i></a><a class="btn" href="#">New collection</a></div>
+    </div>
+   </div>
+  </div>
+ </section>
+ <section class="hero p7 l7" id="hero-7">
+  <div class="stage">
+   <div class="bar">
+    <a class="logo" href="#hero-7">BREW</a>
+    <nav class="nav" aria-label="BREW"><a href="#">Home</a><a href="#">Products</a><a href="#">About</a><a href="#">FAQ</a></nav>
+    <a class="order" href="#">Order now <i>→</i></a>
+   </div>
+   <h1 class="title"><span class="word">brew</span><span class="gr">Co</span></h1>
+   <div class="photo">
+    <svg class="ph" viewBox="0 0 1557 800" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Cup of coffee on a table">
+     <rect class="main" x="0" width="755" height="800" fill="#ffe8cc"/>
+     <image class="main" x="0" width="755" height="800" preserveAspectRatio="xMidYMid slice" referrerpolicy="no-referrer" href="https://picsum.photos/seed/coffee-cup/1200/1200"/>
+     <rect class="tile" x="520" y="520" width="260" height="260" clip-path="url(#cT7)" style="fill:var(--orange)" opacity=".25"/>
+     <image class="tile" x="520" y="520" width="260" height="260" clip-path="url(#cT7)" preserveAspectRatio="xMidYMid slice" referrerpolicy="no-referrer" href="https://picsum.photos/seed/coffee-cup/1200/1200"/>
+    </svg>
+    <a class="tag" href="#">Fresh roasted <span>→</span></a>
+   </div>
+   <a class="badge" href="#" aria-label="Shop the new collection">↗</a>
+   <div class="info">
+    <img class="thumb" src="https://picsum.photos/seed/coffee-cup/1200/1200" alt="Cup of coffee on a table" referrerpolicy="no-referrer" style="background:#ffe8cc">
+    <div class="copy">
+     <p>Small-batch coffee roasted weekly. Fresh beans at your door before the cup runs dry.</p>
+     <div class="btns"><a class="btn solid" href="#">Shop now <i>→</i></a><a class="btn" href="#">New collection</a></div>
+    </div>
+   </div>
+  </div>
+ </section>
+ <section class="hero p8 l8" id="hero-8">
+  <div class="stage">
+   <div class="bar">
+    <a class="logo" href="#hero-8">SPROUT</a>
+    <nav class="nav" aria-label="SPROUT"><a href="#">Home</a><a href="#">Products</a><a href="#">About</a><a href="#">FAQ</a></nav>
+    <a class="order" href="#">Order now <i>→</i></a>
+   </div>
+   <h1 class="title"><span class="word">garden</span><span class="gr">Kit</span></h1>
+   <div class="photo">
+    <svg class="ph" viewBox="0 0 1557 800" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Plants in a garden">
+     <rect class="main" x="802" width="755" height="800" fill="#f3d9fa"/>
+     <image class="main" x="802" width="755" height="800" preserveAspectRatio="xMidYMid slice" referrerpolicy="no-referrer" href="https://picsum.photos/seed/garden-plants/1200/1200"/>
+    </svg>
+    <a class="tag" href="#">12 herb seeds <span>→</span></a>
+   </div>
+   <a class="badge" href="#" aria-label="Shop the new collection">↗</a>
+   <div class="info">
+    <img class="thumb" src="https://picsum.photos/seed/garden-plants/1200/1200" alt="Plants in a garden" referrerpolicy="no-referrer" style="background:#f3d9fa">
+    <div class="copy">
+     <p>Everything you need to grow herbs on a windowsill. Seeds, soil and a simple guide.</p>
+     <div class="btns"><a class="btn solid" href="#">Shop now <i>→</i></a><a class="btn" href="#">New collection</a></div>
+    </div>
+   </div>
+  </div>
+ </section>
+ <section class="hero p9 l9" id="hero-9">
+  <div class="stage">
+   <div class="bar">
+    <a class="logo" href="#hero-9">TIDE</a>
+    <nav class="nav" aria-label="TIDE"><a href="#">Home</a><a href="#">Products</a><a href="#">About</a><a href="#">FAQ</a></nav>
+    <a class="order" href="#">Order now <i>→</i></a>
+   </div>
+   <h1 class="title"><span class="word">surf</span><span class="gr">Camp</span></h1>
+   <div class="photo">
+    <svg class="ph" viewBox="0 0 1557 800" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Surfers at the beach">
+     <rect class="main" x="402" width="755" height="800" fill="#ffe3e3"/>
+     <image class="main" x="402" width="755" height="800" preserveAspectRatio="xMidYMid slice" referrerpolicy="no-referrer" href="https://picsum.photos/seed/surf-beach/1200/1200"/>
+    </svg>
+    <a class="tag" href="#">Book a spot <span>→</span></a>
+   </div>
+   <a class="badge" href="#" aria-label="Shop the new collection">↗</a>
+   <div class="info">
+    <img class="thumb" src="https://picsum.photos/seed/surf-beach/1200/1200" alt="Surfers at the beach" referrerpolicy="no-referrer" style="background:#ffe3e3">
+    <div class="copy">
+     <p>Five days of waves, wetsuits and sunsets. Beginners welcome, boards included.</p>
+     <div class="btns"><a class="btn solid" href="#">Shop now <i>→</i></a><a class="btn" href="#">New collection</a></div>
+    </div>
+   </div>
+  </div>
+ </section>
+ <section class="hero p10 l10" id="hero-10">
+  <div class="stage">
+   <div class="bar">
+    <a class="logo" href="#hero-10">NOODLE</a>
+    <nav class="nav" aria-label="NOODLE"><a href="#">Home</a><a href="#">Products</a><a href="#">About</a><a href="#">FAQ</a></nav>
+    <a class="order" href="#">Order now <i>→</i></a>
+   </div>
+   <h1 class="title"><span class="word">ramen</span><span class="gr">Bar</span></h1>
+   <div class="photo">
+    <svg class="ph" viewBox="0 0 1557 800" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Bowl of ramen">
+     <rect class="main" x="802" width="755" height="800" fill="#d3f9ec"/>
+     <image class="main" x="802" width="755" height="800" preserveAspectRatio="xMidYMid slice" referrerpolicy="no-referrer" href="https://picsum.photos/seed/ramen-bowl/1200/1200"/>
+     <rect class="tile" x="1280" y="600" width="180" height="180" clip-path="url(#cT10)" style="fill:var(--orange)" opacity=".25"/>
+     <image class="tile" x="1280" y="600" width="180" height="180" clip-path="url(#cT10)" preserveAspectRatio="xMidYMid slice" referrerpolicy="no-referrer" href="https://picsum.photos/seed/ramen-bowl/1200/1200"/>
+    </svg>
+    <a class="tag" href="#">Open till 2am <span>→</span></a>
+   </div>
+   <a class="badge" href="#" aria-label="Shop the new collection">↗</a>
+   <div class="info">
+    <img class="thumb" src="https://picsum.photos/seed/ramen-bowl/1200/1200" alt="Bowl of ramen" referrerpolicy="no-referrer" style="background:#d3f9ec">
+    <div class="copy">
+     <p>Slow broth, fresh noodles and a counter seat. Open late, always hot.</p>
+     <div class="btns"><a class="btn solid" href="#">Shop now <i>→</i></a><a class="btn" href="#">New collection</a></div>
+    </div>
+   </div>
+  </div>
+ </section>
+
+</div></section>
+</body>
+</html>
