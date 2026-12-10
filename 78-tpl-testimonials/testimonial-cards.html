@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Testimonial Cards Component</title>
+  <style>
+    body { background: #fff; margin: 0; }
+
+    /* ===== Component ===== */
+    .tcards {
+      --gap: 2vw;
+      --n: 3; /* set automatically from data-cards */
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: #fff;
+    }
+    .tcards .container { display: flex; }
+    .tcards .card {
+      /* shrinks as more cards are added, capped at 20vw */
+      width: min(20vw, calc((90vw - (var(--n) - 1) * var(--gap)) / var(--n)));
+      aspect-ratio: 0.8;
+      container-type: inline-size;
+    }
+    .tcards .card:not(:first-child) { margin-left: var(--gap); }
+    .tcards .content {
+      width: 100%;
+      height: 100%;
+      box-sizing: border-box;
+      border-radius: 0.6em;
+      color: #000;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 8cqw;
+    }
+    .tcards .top {
+      margin: 0;
+      font: 500 normal 9.5cqw/1 'Inter', sans-serif;
+      letter-spacing: -0.03em;
+    }
+    .tcards .bottom {
+      display: flex;
+      align-items: center;
+      column-gap: 6cqw;
+      border-top: 1px dashed #000;
+      padding-top: 8cqw;
+      font: 500 normal 5.5cqw/1 'Inter', sans-serif;
+      letter-spacing: -0.03em;
+    }
+    .tcards .bottom p { margin: 0; }
+    .tcards .bubble {
+      flex: none;
+      width: 16cqw;
+      aspect-ratio: 1;
+      border-radius: 100%;
+      background: #fff;
+      display: grid;
+      place-items: center;
+    }
+    .tcards .bubble img { width: 40%; height: 40%; object-fit: contain; }
+    .tcards .job {
+      margin-top: 1.5cqw !important;
+      font: 500 normal 4.2cqw/1 'IBM Plex Mono', monospace;
+      text-transform: uppercase;
+    }
+    /* Card colors */
+    .tcards .card:nth-child(1) .content { background: #F14A3A; }
+    .tcards .card:nth-child(2) .content { background: #FB7350; }
+    .tcards .card:nth-child(3) .content { background: #F79C42; }
+    .tcards .card:nth-child(4) .content { background: #FFDF40; }
+    .tcards .card:nth-child(5) .content { background: #71CFA3; }
+  </style>
+</head>
+<body>
+
+  <!-- Change data-cards to 1–5 -->
+  <section class="tcards" data-cards="1"></section>
+  <section class="tcards" data-cards="2"></section>
+  <section class="tcards" data-cards="3"></section>
+  <section class="tcards" data-cards="4"></section>
+  <section class="tcards" data-cards="5"></section>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script>
+    const DATA = [
+      { text: "A must-have for anyone looking to save time and boost productivity.", name: "Mike",  job: "Developer", img: "assets/medias/1.svg" },
+      { text: "Exceptional service with top-notch features. Love it!",               name: "Jenna", job: "Developer", img: "assets/medias/2.svg" },
+      { text: "This tech has completely streamlined my daily tasks.",                name: "Sarah", job: "Developer", img: "assets/medias/3.svg" },
+      { text: "Simple, fast and beautifully made. It just works.",                   name: "Alex",  job: "Designer",  img: "assets/medias/4.svg" },
+      { text: "I recommend it to every team I work with.",                           name: "Liam",  job: "Manager",   img: "assets/medias/5.svg" }
+    ];
+    const Z = [3, 2, 5, 1, 4];
+    const ROT = 40;
+    const rand = (m) => (Math.random() - 0.5) * m;
+
+    function initCards(section) {
+      const count = Math.min(5, Math.max(1, +section.dataset.cards || 3));
+      section.style.setProperty('--n', count);
+
+      // Render markup
+      section.innerHTML = `<div class="container">${DATA.slice(0, count).map((d, i) => `
+        <div class="card" style="z-index:${Z[i]}">
+          <div class="content">
+            <p class="top">“${d.text}”</p>
+            <div class="bottom">
+              <div class="bubble"><img src="${d.img}" alt=""></div>
+              <div><p>${d.name}</p><p class="job">${d.job}</p></div>
+            </div>
+          </div>
+        </div>`).join('')}</div>`;
+
+      const container = section.querySelector('.container');
+      const cards = section.querySelectorAll('.card');
+      const contents = section.querySelectorAll('.content');
+      let current = 0;
+
+      const scatter = (card) => gsap.set(card, { xPercent: rand(10), yPercent: rand(10), rotation: rand(ROT) });
+      cards.forEach(scatter);
+
+      const ease = 'elastic.out(1, 0.75)';
+
+      function reset(i) {
+        gsap.to(cards[i], { xPercent: rand(10), yPercent: rand(10), rotation: rand(ROT), scale: 1, duration: 0.8, ease });
+      }
+
+      function activate(i) {
+        gsap.to(cards[i], { xPercent: 0, yPercent: 0, rotation: 0, scale: 1.1, duration: 0.8, ease });
+        contents.forEach((c, idx) => {
+          gsap.to(c, { xPercent: idx === i ? 0 : 20 / (idx - i), duration: 0.8, ease });
+        });
+      }
+
+      container.addEventListener('mousemove', (e) => {
+        const rect = container.getBoundingClientRect();
+        const portion = Math.ceil(((e.clientX - rect.left) / rect.width) * count);
+        if (portion !== current && portion > 0 && portion <= count) {
+          if (current) reset(current - 1);
+          current = portion;
+          activate(current - 1);
+        }
+      });
+
+      container.addEventListener('mouseleave', () => {
+        if (current) reset(current - 1);
+        current = 0;
+        gsap.to(contents, { xPercent: 0, duration: 0.8, ease });
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('.tcards').forEach(initCards);
+    });
+  </script>
+</body>
+</html>

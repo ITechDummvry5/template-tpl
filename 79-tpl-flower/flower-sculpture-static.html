@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flower Sculpture (Static)</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; }
+
+    /* ===== Static Flower Component (no animation) ===== */
+    .flower {
+      /* customize these */
+      --size: min(90vw, 480px);
+      --curve: -0.55;
+      --twist: 17deg;      /* angle between petals */
+      --rotate: -12deg;    /* overall rotation */
+      --petal-light: oklch(87% 0.105 25);
+      --petal-mid: oklch(72% 0.19 31);
+      --petal-deep: oklch(52% 0.19 351);
+      --petal-edge: oklch(96% 0.04 39);
+
+      position: relative;
+      width: var(--size);
+      aspect-ratio: 1;
+      transform: rotate(var(--rotate));
+    }
+
+    .flower .petal {
+      position: absolute;
+      inset: calc(var(--i) * 2.65%);
+      border-radius: 36%;
+      background: linear-gradient(142deg,
+        var(--petal-edge) -18%,
+        var(--petal-light) 9%,
+        var(--petal-mid) 49%,
+        var(--petal-deep) 100%);
+      transform: rotate(calc(var(--i) * var(--twist)));
+      box-shadow:
+        inset 2px 3px 3px oklch(100% 0 0 / 0.45),
+        inset -3px -5px 8px oklch(35% 0.1 338 / 0.15),
+        8px 14px 18px oklch(32% 0.08 320 / 0.18);
+    }
+
+    /* Browsers without corner-shape keep the rounded layered look */
+    @supports (corner-shape: superellipse(-0.5)) {
+      .flower .petal {
+        border-radius: 47%;
+        corner-shape: superellipse(var(--curve));
+      }
+    }
+
+    /* Optional color variants */
+    .flower.citrus {
+      --petal-light: oklch(94% 0.14 101);
+      --petal-mid: oklch(81% 0.19 76);
+      --petal-deep: oklch(55% 0.18 36);
+      --petal-edge: oklch(98% 0.06 111);
+    }
+    .flower.tidal {
+      --petal-light: oklch(90% 0.09 173);
+      --petal-mid: oklch(72% 0.13 185);
+      --petal-deep: oklch(42% 0.12 241);
+      --petal-edge: oklch(97% 0.035 166);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="flower" role="img" aria-label="A layered flower sculpture">
+    <div class="petal" style="--i:0"></div>
+    <div class="petal" style="--i:1"></div>
+    <div class="petal" style="--i:2"></div>
+    <div class="petal" style="--i:3"></div>
+    <div class="petal" style="--i:4"></div>
+    <div class="petal" style="--i:5"></div>
+    <div class="petal" style="--i:6"></div>
+    <div class="petal" style="--i:7"></div>
+    <div class="petal" style="--i:8"></div>
+    <div class="petal" style="--i:9"></div>
+    <div class="petal" style="--i:10"></div>
+    <div class="petal" style="--i:11"></div>
+    <div class="petal" style="--i:12"></div>
+    <div class="petal" style="--i:13"></div>
+    <div class="petal" style="--i:14"></div>
+    <div class="petal" style="--i:15"></div>
+  </div>
+
+</body>
+</html>
