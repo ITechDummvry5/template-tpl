@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>83-tpl-wipe-slider</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Newsreader:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    min-height: 100vh; display: grid; place-items: center; padding: 24px;
+    font-family: Inter, system-ui, sans-serif; background: #fff;
+  }
+  button { font: inherit; border: 0; cursor: pointer; }
+
+  /* ===== component: wipe slider ===== */
+  .ws { width: min(490px, 100%); }
+  .ws-arrows { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 12px; }
+  .ws-arrows button { width: 32px; height: 32px; border-radius: 50%; background: #fff; border: 1px solid #ddd; }
+
+  .ws-stage { position: relative; height: 396px; }
+  .ws-media {
+    position: absolute; inset: 0 auto 0 0; width: 67%; overflow: hidden;
+    border-radius: 18px 18px 90px 18px; background: #1a5fb4;
+  }
+  .ws-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+  .ws-card {
+    position: absolute; right: 0; top: 24px; width: 50.5%;
+    padding: 18px 16px 12px; border-radius: 16px; background: #000; color: #ddd; font-size: 11px; line-height: 1.6;
+  }
+  .ws-card > * { animation: ws-up .6s cubic-bezier(.2,.8,.2,1) both; }
+  .ws-kicker { color: #d9c59a; font-weight: 600; }
+  .ws-card h2 { font: 400 22px/1.1 Newsreader, serif; color: #fff; margin: 10px 0; }
+  .ws-card h2 em { display: block; color: #f6e2b3; }
+  .ws-note { margin-top: 10px; padding-bottom: 12px; border-bottom: 1px solid #222; color: #998c7c; }
+  .ws-cta { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; color: #fff; text-decoration: none; }
+  .ws-cta span { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: #f6e2b3; color: #000; }
+  @keyframes ws-up { from { opacity: 0; transform: translateY(12px); } }
+
+  .ws-tabs { display: flex; gap: 6px; margin-top: 18px; }
+  .ws-tab {
+    position: relative; overflow: hidden; flex: 1; min-width: 0;
+    display: flex; align-items: center; gap: 8px; padding: 6px;
+    border-radius: 12px; background: #e4ddd2; color: #222; text-align: left; font-size: 10px;
+    transition: flex-grow .5s, background .3s, color .3s;
+  }
+  .ws-tab img { width: 30px; height: 30px; flex: none; border-radius: 8px; object-fit: cover; }
+  .ws-tab small { display: block; opacity: .5; }
+  .ws-tab.on { flex-grow: 2.2; background: #2a1c24; color: #fff; }
+  .ws-tab i { position: absolute; left: 6px; right: 6px; bottom: 0; height: 2px; background: #f6c98f; transform: scaleX(0); transform-origin: left; }
+
+  @media (max-width: 460px) {
+    .ws-card { width: 62%; }
+    .ws-tab:not(.on) div { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<section class="ws">
+  <div class="ws-arrows">
+    <button data-dir="-1" aria-label="Previous">←</button>
+    <button data-dir="1" aria-label="Next">→</button>
+  </div>
+  <div class="ws-stage">
+    <div class="ws-media"></div>
+    <div class="ws-card"></div>
+  </div>
+  <div class="ws-tabs"></div>
+</section>
+
+<script>
+/* ===== component: wipe slider ===== */
+const TIME = 5000; // loader duration in ms
+const SLIDES = [
+  { tab: 'Overview', head: ['Built around', 'how you work.'], text: 'One flexible space for ideas, projects and the people behind them.', note: 'Available on every plan', img: 'https://picsum.photos/seed/over/700/850' },
+  { tab: 'Features', head: ['Everything', 'in one place.'], text: 'Tasks, files and notes stay together so nothing gets lost.', note: 'No add-ons needed', img: 'https://picsum.photos/seed/feat/700/850' },
+  { tab: 'Process', head: ['From idea', 'to shipped.'], text: 'Plan, build and review with a flow your team can follow.', note: 'Set up in minutes', img: 'https://picsum.photos/seed/proc/700/850' },
+  { tab: 'Results', head: ['Progress', 'you can see.'], text: 'Track what is done, what is next and what is stuck.', note: 'Updated live', img: 'https://picsum.photos/seed/res/700/850' }
+];
+
+const root = document.querySelector('.ws');
+const media = root.querySelector('.ws-media');
+const card = root.querySelector('.ws-card');
+const tabBox = root.querySelector('.ws-tabs');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pad = n => String(n + 1).padStart(2, '0');
+let index = -1, loader;
+
+const tabs = SLIDES.map((s, i) => {
+  const tab = document.createElement('button');
+  tab.className = 'ws-tab';
+  tab.innerHTML = `<img src="${s.img}" alt=""><div><small>${pad(i)}</small>${s.tab}</div><i></i>`;
+  tab.onclick = () => go(i);
+  tabBox.append(tab);
+  return tab;
+});
+
+function go(i) {
+  i = (i + SLIDES.length) % SLIDES.length;
+  if (i === index) return;
+  index = i;
+  const s = SLIDES[i];
+
+  // wipe the new image from bottom to top over the old one
+  const img = Object.assign(new Image(), { src: s.img, alt: s.tab });
+  media.append(img);
+  img.animate(
+    [{ clipPath: 'inset(100% 0 0 0)', transform: 'scale(1.15)' },
+     { clipPath: 'inset(0% 0 0 0)', transform: 'scale(1)' }],
+    { duration: calm ? 0 : 1000, easing: 'cubic-bezier(.76,0,.24,1)', fill: 'both' }
+  ).onfinish = () => { while (img.previousSibling) img.previousSibling.remove(); };
+
+  card.innerHTML = `<div class="ws-kicker">${pad(i)} · ${s.tab.toUpperCase()}</div>
+    <h2>${s.head[0]}<em>${s.head[1]}</em></h2>
+    <p>${s.text}</p>
+    <p class="ws-note">${s.note}</p>
+    <a class="ws-cta" href="#">Get started <span>→</span></a>`;
+
+  // bottom loader: when it runs out, change slide
+  tabs.forEach((t, n) => t.classList.toggle('on', n === i));
+  loader?.cancel();
+  if (calm) return;
+  loader = tabs[i].querySelector('i').animate(
+    [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
+    { duration: TIME, fill: 'forwards' }
+  );
+  loader.onfinish = () => go(index + 1);
+}
+
+root.querySelectorAll('[data-dir]').forEach(b => b.onclick = () => go(index + Number(b.dataset.dir)));
+go(0);
+</script>
+</body>
+</html>

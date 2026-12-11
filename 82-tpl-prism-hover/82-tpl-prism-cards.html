@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>82-tpl-prism-cards</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    min-height: 100vh; display: grid; place-items: center; padding: 40px;
+    font-family: Inter, system-ui, sans-serif;
+    background: radial-gradient(60% 45% at 50% 105%, #1f2c6e, transparent), #151513;
+  }
+
+  /* ===== component: prism cards ===== */
+  .prism-grid {
+    width: min(1280px, 100%); display: grid; gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  }
+  .prism-card {
+    container-type: inline-size; height: 400px; perspective: 1400px;
+    text-decoration: none; border-radius: 12px;
+    opacity: 0; translate: 0 40px;
+    transition: opacity .8s, translate .8s cubic-bezier(.2,.8,.2,1);
+  }
+  .prism-card.in { opacity: 1; translate: 0 0; }
+  .prism-card:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+
+  .strips { --n: 6; --s: calc(100cqw / var(--n)); display: flex; height: 100%; transform-style: preserve-3d; }
+  .strip {
+    position: relative; width: var(--s); height: 100%; flex: none;
+    transform-style: preserve-3d;
+    transform: translateZ(calc(var(--s) / -2)) rotateY(0deg);
+    transition: transform 1.2s cubic-bezier(.45,.05,.15,1) calc(var(--i) * 90ms);
+  }
+  .flipped .strip { transform: translateZ(calc(var(--s) / -2)) rotateY(-90deg); }
+  .face { position: absolute; inset: 0; width: calc(var(--s) + .5px); overflow: hidden; backface-visibility: hidden; }
+  .face.a { transform: translateZ(calc(var(--s) / 2)); }
+  .face.b { transform: rotateY(90deg) translateZ(calc(var(--s) / 2)); }
+
+  /* at rest show one solid piece, so no seams between strips */
+  .prism-card { position: relative; }
+  .flat { position: absolute; inset: 0; }
+  .flat.b, .flipped .flat.a { visibility: hidden; }
+  .flipped .flat.b { visibility: visible; }
+  .prism-card:not(.turning) .strips, .prism-card.turning .flat { visibility: hidden; }
+
+  .content {
+    position: relative; width: 100cqw; height: 100%;
+    margin-left: calc(var(--i) * var(--s) * -1);
+    display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start;
+    padding: 22px; border-radius: 12px; color: var(--ink);
+    background: var(--bg);
+  }
+  .content.photo {
+    color: #fff;
+    background: linear-gradient(transparent 50%, rgba(0,0,0,.65)), var(--img) center / cover, #444;
+  }
+  .num { position: absolute; top: 22px; left: 22px; font-size: 13px; }
+  .arrow {
+    position: absolute; top: 22px; right: 22px; width: 30px; height: 30px;
+    display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--bg);
+  }
+  .photo .arrow { background: #fff; color: #111; }
+  .content h3 { font-size: 26px; letter-spacing: -.02em; margin-bottom: 8px; }
+  .content p { font-size: 14px; line-height: 1.5; opacity: .8; }
+  .more { padding: 8px 14px; border-radius: 99px; background: #fff; color: #111; font-size: 13px; font-weight: 600; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .strip, .prism-card { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="prism-grid"></div>
+
+<script>
+/* ===== component: prism cards ===== */
+// photoFirst: true = shows image first, hover reveals color
+const CARDS = [
+  { title: 'Brand Identity', text: 'Names, logos and guidelines that give your company a voice.',
+    bg: '#d6f36b', ink: '#161610', img: 'https://picsum.photos/seed/brand/600/800', link: '#', photoFirst: false },
+  { title: 'Web Design', text: 'Fast, clear websites designed around what visitors need.',
+    bg: '#c9b6ff', ink: '#1a1230', img: 'https://picsum.photos/seed/web/600/800', link: '#', photoFirst: true },
+  { title: 'Motion', text: 'Interface animation and social loops that make launches move.',
+    bg: '#f2ab8f', ink: '#22120c', img: 'https://picsum.photos/seed/motion/600/800', link: '#', photoFirst: true },
+  { title: 'Art Direction', text: 'Campaign concepts and visuals that hold together everywhere.',
+    bg: '#2b45f5', ink: '#ffffff', img: 'https://picsum.photos/seed/art/600/800', link: '#', photoFirst: false }
+];
+const STRIPS = 6;
+const AUTOPLAY = true;
+
+const grid = document.querySelector('.prism-grid');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let timer = 0;
+
+// show strips only while the card is turning
+function turn(card) {
+  card.classList.add('turning');
+  card.classList.toggle('flipped');
+  clearTimeout(card.done);
+  const time = calm ? 0 : 1200 + (STRIPS - 1) * 90;
+  card.done = setTimeout(() => card.classList.remove('turning'), time + 50);
+}
+
+const cards = CARDS.map((d, n) => {
+  const num = String(n + 1).padStart(2, '0');
+  const side = photo => `<div class="content ${photo ? 'photo' : ''}">
+    <span class="num">${num}</span><span class="arrow">↗</span>
+    <h3>${d.title}</h3>
+    ${photo ? '<span class="more">Learn more ↗</span>' : `<p>${d.text}</p>`}
+  </div>`;
+
+  const card = document.createElement('a');
+  card.className = 'prism-card';
+  card.href = d.link;
+  card.setAttribute('aria-label', `${d.title}. ${d.text}`);
+  card.style.cssText = `--bg:${d.bg}; --ink:${d.ink}; --img:url('${d.img}')`;
+  card.innerHTML = `<div class="strips" aria-hidden="true" style="--n:${STRIPS}">` +
+    Array.from({ length: STRIPS }, (_, i) => `<div class="strip" style="--i:${i}">
+      <div class="face a">${side(d.photoFirst)}</div>
+      <div class="face b">${side(!d.photoFirst)}</div>
+    </div>`).join('') + '</div>' +
+    `<div class="flat a" aria-hidden="true">${side(d.photoFirst)}</div>
+     <div class="flat b" aria-hidden="true">${side(!d.photoFirst)}</div>`;
+
+  // every new hover swaps the side, and it stays after the mouse leaves
+  const flip = () => {
+    clearInterval(timer); // visitor took over
+    turn(card);
+  };
+  card.addEventListener('pointerenter', flip);
+  card.addEventListener('focus', () => card.matches(':focus-visible') && flip());
+  grid.append(card);
+  return card;
+});
+
+// entrance when scrolled into view
+new IntersectionObserver(([entry], observer) => {
+  if (!entry.isIntersecting) return;
+  observer.disconnect();
+  cards.forEach((c, i) => setTimeout(() => c.classList.add('in'), i * 120));
+}, { threshold: .15 }).observe(grid);
+
+// autoplay until someone interacts
+if (AUTOPLAY && !calm) {
+  let next = 0;
+  timer = setInterval(() => turn(cards[next++ % cards.length]), 2600);
+}
+</script>
+</body>
+</html>

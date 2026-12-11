@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>80-tpl-cloud</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; }
+
+  /* ===== component: tpl-cloud ===== */
+  .tpl-cloud {
+    position: relative;
+    width: 100%;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(var(--top, #668ea9), var(--bottom, #9db6c8));
+  }
+  .tpl-cloud canvas { width: min(900px, 96vw); aspect-ratio: 31 / 22; }
+  .tpl-cloud::after {
+    content: attr(data-weather);
+    position: absolute;
+    left: 24px; bottom: 20px;
+    color: #fff;
+    font-size: 1.5rem;
+    text-transform: capitalize;
+  }
+  .tpl-cloud[data-weather="sunny"]  { --top: #3f93d1; --bottom: #a9d8f2; }
+  .tpl-cloud[data-weather="windy"]  { --top: #5f9a9c; --bottom: #aecfca; }
+  .tpl-cloud[data-weather="rainy"]  { --top: #46627a; --bottom: #7d95a8; }
+  .tpl-cloud[data-weather="cloudy"] { --top: #7b8c9b; --bottom: #b4bfc8; }
+  .tpl-cloud[data-weather="stormy"] { --top: #1d2433; --bottom: #4a536a; }
+</style>
+</head>
+<body>
+
+<div class="tpl-cloud" data-weather="sunny"></div>
+<div class="tpl-cloud" data-weather="windy"></div>
+<div class="tpl-cloud" data-weather="rainy"></div>
+<div class="tpl-cloud" data-weather="cloudy"></div>
+<div class="tpl-cloud" data-weather="stormy"></div>
+
+<script>
+/* ===== component: tpl-cloud ===== */
+function tplCloud(root) {
+  const type = root.dataset.weather || 'cloudy';
+  const SHAPE = [
+    [8,15],[8,18],[7,19],[7,19],[7,19],[4,22],
+    [3,23],[2,24],[0,26],[0,26],[0,26],[1,25]
+  ];
+  const canvas = root.appendChild(document.createElement('canvas'));
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', type + ' cube cloud');
+  const ctx = canvas.getContext('2d');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const mouse = { x: -999, y: -999 };
+  const rand = n => (Math.random() - .5) * n;
+  const cubes = [];
+  let unit = 0, dpr = 1, visible = false, frame = 0;
+
+  // cloud tint: [hue, saturation, lightness shift]
+  const [hue, sat, shift] = {
+    stormy: [225, 12, -40], rainy: [215, 12, -18], sunny: [45, 30, 2]
+  }[type] || [220, 8, 0];
+
+  [0, 1].forEach(layer => {
+    SHAPE.forEach(([from, to], row) => {
+      for (let col = from; col <= to; col++) {
+        let light = layer ? 93 - row * .5 + rand(3) : 74 + rand(8);
+        if (layer && (row === 11 || Math.random() < .06)) light = 75;
+        cubes.push({
+          x: col + 2 + rand(.25) + (layer ? 0 : .35),
+          y: row + 2 + rand(.25) + (layer ? 0 : .45),
+          size: 1.02 + rand(.12),
+          color: `hsl(${hue} ${sat}% ${Math.min(96, light + shift)}%)`,
+          phase: col * .35 + row * .2,
+          dx: 0, dy: 0
+        });
+      }
+    });
+  });
+
+  // rain drops or wind streaks
+  const bits = Array.from({ length: { rainy: 70, stormy: 110, windy: 35 }[type] || 0 }, () => ({
+    x: Math.random() * 31,
+    y: Math.random() * 22,
+    speed: .7 + Math.random() * .6
+  }));
+
+  function cube(x, y, size, color, shadow = true) {
+    const s = size * unit, px = x * unit, py = y * unit;
+    ctx.shadowColor = shadow ? 'rgba(30,40,60,.28)' : 'transparent';
+    ctx.shadowOffsetX = unit * .22 * dpr;
+    ctx.shadowOffsetY = unit * .3 * dpr;
+    ctx.shadowBlur = 2 * dpr;
+    ctx.fillStyle = color;
+    ctx.fillRect(px, py, s, s);
+    ctx.shadowColor = 'transparent';
+    ctx.fillStyle = 'rgba(255,255,255,.4)';
+    ctx.fillRect(px, py, s, 1);
+    ctx.fillRect(px, py, 1, s);
+  }
+
+  function sun(t) {
+    const cx = 24, cy = 5;
+    for (let x = -3; x <= 3; x++)
+      for (let y = -3; y <= 3; y++)
+        if (x * x + y * y <= 11) cube(cx + x, cy + y, 1, `hsl(${44 - y * 2} 100% 60%)`);
+    for (let i = 0; i < 10; i++) {
+      const a = i / 10 * Math.PI * 2 + t * .3;
+      for (const r of [5, 6.1])
+        cube(cx + Math.cos(a) * r + .15, cy + Math.sin(a) * r + .15, .7, '#ffd84a');
+    }
+  }
+
+  function bolt(t) {
+    const beat = t % 3;
+    if (!(beat < .18 || (beat > .3 && beat < .45))) return;
+    ctx.fillStyle = 'rgba(220,230,255,.2)';
+    ctx.fillRect(0, 0, 31 * unit, 22 * unit);
+    [[16,13],[15,14],[14,15],[13,16],[14,16],[15,16],[14,17],[13,18],[12,19],[11,20]]
+      .forEach(([x, y]) => cube(x, y, 1.05, '#ffe45c'));
+  }
+
+  function draw(time) {
+    const t = still ? 0 : time / 1000;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (type === 'sunny') sun(t);
+
+    // small drifting clouds behind
+    if (type === 'cloudy') {
+      [[0, 1, .45], [14, 3, .35], [22, 13, .4]].forEach(([start, y, k], i) => {
+        const x = (start + t * (.6 + i * .3)) % 45 - 12;
+        cubes.forEach((c, n) => {
+          if (n % 2) cube(x + c.x * k, y + c.y * k, c.size * k * 1.5, '#d5dce3', false);
+        });
+      });
+    }
+
+    for (const b of bits) {
+      const move = still ? 0 : b.speed;
+      if (type === 'windy') {
+        b.x = (b.x + move * .22) % 34;
+        for (let i = 0; i < 4; i++)
+          cube(b.x - i * .5 - 1, b.y + Math.sin(b.x * .4) * .6, .4, `rgba(255,255,255,${.7 - i * .16})`, false);
+      } else {
+        b.y += move * (type === 'stormy' ? .35 : .22);
+        if (b.y > 22) { b.y = 13; b.x = 2 + Math.random() * 27; }
+        if (b.y > 13)
+          for (let i = 0; i < 3; i++)
+            cube(b.x - (type === 'stormy' ? i * .15 : 0), b.y + i * .35, .3, '#a8dcff', false);
+      }
+    }
+
+    if (type === 'stormy') bolt(t);
+
+    const gust = type === 'windy';
+    for (const c of cubes) {
+      const ox = c.x - mouse.x, oy = c.y - mouse.y;
+      const dist = Math.hypot(ox, oy) || 1;
+      const force = Math.max(0, 1 - dist / 4) * 1.8;
+      c.dx += (ox / dist * force - c.dx) * .1;
+      c.dy += (oy / dist * force - c.dy) * .1;
+
+      // windy: right side stretches and flutters more
+      const sway = gust ? (Math.sin(t * 4 - c.phase) + 1) * c.x / 40 : 0;
+      const bob = Math.sin(t * (gust ? 3 : 1.4) + c.phase) * .08;
+      cube(c.x + c.dx + sway, c.y + c.dy + bob, c.size, c.color);
+    }
+    frame = visible ? requestAnimationFrame(draw) : 0;
+  }
+
+  function resize() {
+    dpr = window.devicePixelRatio || 1;
+    canvas.width = canvas.clientWidth * dpr;
+    canvas.height = canvas.clientHeight * dpr;
+    unit = canvas.clientWidth / 31;
+  }
+
+  canvas.addEventListener('pointermove', e => {
+    const r = canvas.getBoundingClientRect();
+    mouse.x = (e.clientX - r.left) / unit;
+    mouse.y = (e.clientY - r.top) / unit;
+  });
+  ['pointerleave', 'pointerup', 'pointercancel'].forEach(name =>
+    canvas.addEventListener(name, () => { mouse.x = mouse.y = -999; })
+  );
+
+  new ResizeObserver(resize).observe(canvas);
+  // animate only while on screen
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    if (visible && !frame) frame = requestAnimationFrame(draw);
+  }).observe(root);
+}
+
+document.querySelectorAll('.tpl-cloud').forEach(tplCloud);
+</script>
+</body>
+</html>
