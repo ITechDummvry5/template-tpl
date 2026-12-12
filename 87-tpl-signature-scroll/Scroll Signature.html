@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scroll Signature</title>
+<meta name="claude:search" content="A scroll-driven intro: a light full-screen panel shrinks into a small box while the background fades to dark green, two rows of huge text slide in opposite directions, and a neon-lime signature scribble draws itself stroke by stroke as you scroll. No images.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@800;900&family=Playfair+Display:wght@500&display=swap">
+<style>
+:root{--lime:#d4ff00;--serif-lime:#b9c734;--cream:#dfe0d0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:#fbfbf8;font-family:"Archivo","Helvetica Neue",Arial,sans-serif}
+.track{height:600vh;position:relative}
+.stage{position:sticky;top:0;height:100vh;overflow:hidden}
+.row{position:absolute;left:0;white-space:nowrap;will-change:transform;opacity:0;font-size:clamp(56px,12vw,150px);line-height:1}
+.r1{top:calc(50% - .95em);font-family:"Playfair Display",Georgia,serif;font-weight:500;color:var(--serif-lime);text-transform:uppercase}
+.r2{top:50%;font-weight:800;color:var(--cream);text-transform:uppercase;letter-spacing:-.01em}
+.box{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#e9e9e3;overflow:hidden}
+.shade{position:absolute;inset:0;background:#2b2e22;opacity:0}
+.sig{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.sig path{fill:none;stroke:var(--lime);stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
+.msg{position:absolute;top:calc(env(safe-area-inset-top,0px) + 22px);left:0;right:0;text-align:center;color:var(--cream);font-weight:900;font-size:12px;letter-spacing:.02em;opacity:0}
+.hint{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);left:0;right:0;text-align:center;font-weight:800;font-size:14px;color:#2b2e22}
+</style>
+</head>
+<body>
+<div class="track" id="track">
+<div class="stage">
+ <div class="msg" id="msg">Message</div>
+ <div class="row r1" id="r1"></div>
+ <div class="row r2" id="r2"></div>
+ <div class="box" id="box"><div class="shade" id="shade"></div></div>
+ <svg class="sig" id="svg" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+  <path id="sig" pathLength="1" d="M250 640 L690 90 C780 30 920 90 890 190 C850 320 400 450 90 500 C300 470 800 380 960 350 L420 560 L560 350 L640 520 L710 400 L520 660"/>
+ </svg>
+ <div class="hint" id="hint">Scroll</div>
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const track=$('track'),box=$('box'),shade=$('shade'),r1=$('r1'),r2=$('r2'),sig=$('sig'),msg=$('msg'),hint=$('hint');
+const t1='Back at home we did it at home \u2014 ',t2='and I will remember this forever \u2014 ';
+r1.textContent=t1.repeat(8);r2.textContent=t2.repeat(8);
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t;
+const ease=t=>1-Math.pow(1-t,3),mix=(a,b,t)=>a.map((v,i)=>Math.round(lerp(v,b[i],t)));
+let target=0,cur=0;
+function read(){target=clamp(scrollY/(track.offsetHeight-innerHeight))}
+function frame(){
+ cur+=(target-cur)*.12;if(Math.abs(target-cur)<.0003)cur=target;
+ const p=cur,vw=innerWidth,vh=innerHeight;
+ const bw=Math.min(440,vw*.7),bh=bw*.64;
+ const s=ease(clamp(p/.7));
+ box.style.width=lerp(vw,bw,s)+'px';box.style.height=lerp(vh,bh,s)+'px';
+ const d=clamp(p/.2);
+ document.body.style.background='rgb('+mix([251,251,248],[38,42,30],d)+')';
+ box.style.background='rgb('+mix([233,233,227],[207,208,203],clamp(p/.3))+')';
+ shade.style.opacity=clamp((p-.3)/.5)*.72;
+ const o=clamp((p-.08)/.12);r1.style.opacity=r2.style.opacity=o;
+ const shift=p*vw*3.2;
+ r1.style.transform='translateX('+(-shift-vw*.2)+'px)';
+ r2.style.transform='translateX('+(shift-vw*3.2)+'px)';
+ const sp=clamp((p-.45)/.5);
+ sig.style.strokeDasharray='1 1.05';sig.style.strokeDashoffset=1-sp;sig.style.opacity=sp>0?1:0;
+ msg.style.opacity=clamp((p-.4)/.15);hint.style.opacity=1-clamp(p/.05);
+ requestAnimationFrame(frame);
+}
+addEventListener('scroll',read,{passive:true});addEventListener('resize',read);
+read();cur=target;frame();
+</script>
+</body>
+</html>

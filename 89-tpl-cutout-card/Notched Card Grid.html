@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Notched Card Grid</title>
+<meta name="claude:search" content="A masonry-style grid of empty cards with a rounded outline and a notched bottom-right corner that fits a name and year caption. Layout template only, no images.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f2efe8;--line:#a9a496;--ink:#141414;--acc:#7a9400;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121212;--line:#555;--ink:#f3f3f3;--acc:#c6f000}}
+:root[data-theme="dark"]{--bg:#121212;--line:#555;--ink:#f3f3f3;--acc:#c6f000}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Archivo","Helvetica Neue",Arial,sans-serif}
+main{display:flex;align-items:flex-start;gap:16px;padding:16px}
+.col{flex:1;min-width:0;display:flex;flex-direction:column;gap:16px}
+.card{position:relative;width:100%}
+.card svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.card path{fill:none;stroke:var(--line);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.cap{position:absolute;right:0;bottom:0;height:40px;max-width:calc(100% - 48px);display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px;white-space:nowrap}
+.cap .n{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.cap span{color:var(--acc);flex:none}
+.slot{min-height:var(--h)}
+</style>
+</head>
+<body>
+<main id="grid"></main>
+<script>
+const items=[["Season",2025,300],["Disco ball",2025,430],["Dark glitter",2025,300],["Season",2024,360],
+["Porcelain",2024,430],["Japan",2024,420],["GIF",2024,430],["Dark mode",2024,330],["Chrome",2023,380],["Stickers",2023,300],["Sunset",2023,400],["Night",2022,340]];
+const R=18,NH=40,S=22,GAP=8;
+function draw(card){
+ const w=card.clientWidth,h=card.clientHeight,t=h-NH;
+ const cw=card.querySelector('.cap').offsetWidth;
+ const x=w-cw-S-GAP;
+ card.querySelector('path').setAttribute('d',
+ `M${R},0H${w-R}Q${w},0 ${w},${R}V${t-R}Q${w},${t} ${w-R},${t}H${x+S}C${x+S/2},${t} ${x+S/2},${h} ${x-4},${h}H${R}Q0,${h} 0,${h-R}V${R}Q0,0 ${R},0Z`);
+}
+const ro=new ResizeObserver(es=>es.forEach(e=>draw(e.target.closest('.card'))));
+const grid=document.getElementById('grid');
+let count=0;
+function build(){
+ const n=Math.max(1,Math.min(4,Math.floor(innerWidth/260)));
+ if(n===count)return;
+ count=n;ro.disconnect();grid.innerHTML='';
+ const cols=Array.from({length:n},()=>{const c=document.createElement('div');c.className='col';grid.appendChild(c);return c});
+ items.forEach(([name,y,h],i)=>{
+  const c=document.createElement('div');c.className='card';c.style.setProperty('--h',h+'px');
+  c.innerHTML=`<svg aria-hidden="true"><path/></svg><div class="slot"></div><div class="cap"><div class="n">${name}</div><span>${y}</span></div>`;
+  cols[i%n].appendChild(c);ro.observe(c);ro.observe(c.querySelector('.cap'));
+ });
+}
+build();addEventListener('resize',build);
+if(document.fonts)document.fonts.ready.then(()=>document.querySelectorAll('.card').forEach(draw));
+</script>
+</body>
+</html>

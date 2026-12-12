@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Focus</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@900&display=swap">
+
+    <style>
+      :root {
+        --white: #ffffff;
+        --black: #000000;
+        --font: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+        --ease: cubic-bezier(0.22, 1, 0.36, 1);
+        --flip-duration: 1s;
+        --flip-stagger: 0.14s;   /* delay between each letter: raise for more delay */
+        --bg-duration: 1.2s;
+        --bg-delay: 0.1s;        /* background starts a moment after the first letter */
+      }
+
+      *,
+      *::before,
+      *::after {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        outline: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      /* Default: white background, black text */
+      body {
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        background-color: var(--white);
+        background-image:
+          radial-gradient(rgb(128 128 128 / 0.18) 1px, transparent 0),
+          radial-gradient(rgb(128 128 128 / 0.08) 1px, transparent 0);
+        background-size: 32px 32px, 8px 8px;
+        background-position: center;
+        font-family: var(--font);
+        -webkit-font-smoothing: antialiased;
+        overflow: hidden;
+        transition: background-color var(--bg-duration) var(--ease) var(--bg-delay);
+      }
+
+      /* Active (hover / keyboard focus / tap): black background, white text */
+      body:has(.flip-word:is(:hover, :focus-visible, .is-active)) {
+        background-color: var(--black);
+      }
+
+      .flip-word {
+        display: flex;
+        padding: 0.15em 0.25em;
+        font-size: clamp(3.5rem, 18vw, 9rem);
+        font-weight: 900;
+        letter-spacing: -0.05em;
+        line-height: 1;
+        perspective: 900px;
+        cursor: pointer;
+        user-select: none;
+      }
+
+      /* Whole word flips together, each letter delayed after the previous */
+      .letter {
+        display: inline-grid;
+        transform-style: preserve-3d;
+        transition: transform var(--flip-duration) var(--ease);
+        transition-delay: calc(var(--i) * var(--flip-stagger));
+        will-change: transform;
+      }
+
+      .letter::before,
+      .letter::after {
+        content: attr(data-letter);
+        grid-area: 1 / 1;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+      }
+
+      .letter::before { color: var(--black); }
+      .letter::after  { color: var(--white); transform: rotateX(180deg); }
+
+      @media (hover: hover) {
+        .flip-word:hover .letter { transform: rotateX(180deg); }
+      }
+      .flip-word:focus-visible .letter,
+      .flip-word.is-active .letter {
+        transform: rotateX(180deg);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        body, .letter { transition-duration: 0.01ms; transition-delay: 0s; }
+      }
+    </style>
+  </head>
+
+  <body>
+    <h1 class="flip-word" data-word="FOCUS" aria-label="FOCUS" tabindex="0"></h1>
+
+    <script type="module">
+      const word = document.querySelector('.flip-word');
+
+      const frag = document.createDocumentFragment();
+      [...word.dataset.word].forEach((char, i) => {
+        const span = document.createElement('span');
+        span.className = 'letter';
+        span.dataset.letter = char;
+        span.style.setProperty('--i', i);
+        span.setAttribute('aria-hidden', 'true');
+        frag.append(span);
+      });
+      word.append(frag);
+
+      // Touch devices: tap toggles the whole word
+      if (matchMedia('(hover: none)').matches) {
+        word.addEventListener('click', () => word.classList.toggle('is-active'));
+      }
+    </script>
+  </body>
+</html>

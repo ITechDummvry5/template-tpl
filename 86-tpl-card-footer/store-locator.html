@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Store Locator</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #f5f5f5; color: #000; font-family: Inter, sans-serif; }
+  #stores { padding: 16px 19px 40px; }
+  #stores button, #stores select { font: 500 13px Inter, sans-serif; text-transform: uppercase; background: none; border: 0; color: inherit; cursor: pointer; padding: 8px 0; }
+  #toolbar, #pager { max-width: 434px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+  #toolbar { margin-bottom: 32px; flex-wrap: wrap; gap: 12px; }
+  #tabs { display: flex; gap: 23px; }
+  #tabs button { border-bottom: 1px solid transparent; padding-bottom: 2px; }
+  #tabs button[aria-pressed="true"] { border-bottom-color: #000; }
+  #grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 5px; }
+  #grid a { position: relative; display: block; min-height: 121px; box-sizing: border-box; padding: 18px 44px 18px 19px; background: #fff; border-radius: 4px; color: inherit; text-decoration: none; }
+  #grid h3 { margin: 0 0 8px; font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
+  #grid p { margin: 0; font-size: 13px; line-height: 1.5; }
+  #grid span { position: absolute; top: 15px; right: 18px; transition: transform .2s; }
+  #grid a:hover span { transform: translate(3px, 3px); }
+  #pager { margin-top: 31px; font-size: 13px; font-weight: 500; }
+  #stores #pager button:disabled { opacity: .3; cursor: default; }
+  @media (max-width: 900px) { #grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { #grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <section id="stores">
+    <div id="toolbar">
+      <div id="tabs">
+        <button data-type="all" aria-pressed="true">All</button>
+        <button data-type="museum" aria-pressed="false">Museums</button>
+        <button data-type="store" aria-pressed="false">Stores</button>
+      </div>
+      <select id="country" aria-label="Country"><option value="all">Country</option></select>
+    </div>
+    <div id="grid"></div>
+    <nav id="pager" aria-label="Pages">
+      <button id="prev">Prev</button>
+      <span id="count" aria-live="polite"></span>
+      <button id="next">Next</button>
+    </nav>
+  </section>
+</main>
+
+<script>
+/* ---------- DATA ---------- */
+const places = [
+  ["Little Moose", "store", "Netherlands", "Canal Street 52, Amsterdam"],
+  ["Studio Print", "store", "Netherlands", "Mirror Lane 32, Amsterdam"],
+  ["Tulip Gifts", "store", "Netherlands", "Ring 522, Amsterdam"],
+  ["Light Museum", "museum", "Netherlands", "Harbor Road 37, Amsterdam"],
+  ["Corner Shop", "store", "Netherlands", "Dike 61, Amsterdam"],
+  ["Petal Design", "store", "Netherlands", "Saint Road 53, Amsterdam"],
+  ["Sailor's Goods", "store", "Netherlands", "Old Wall 131, Amsterdam"],
+  ["Art Friends", "museum", "Netherlands", "Emperor Canal 510, Amsterdam"],
+  ["Gadget Corner", "store", "Netherlands", "Mill Street 44, Amsterdam"],
+  ["City Museum", "museum", "Belgium", "Market Square 3, Brussels"],
+  ["Paper Fox", "store", "Belgium", "Station Road 18, Antwerp"],
+  ["Modern Hall", "museum", "Germany", "Park Avenue 9, Berlin"],
+  ["Kiosk Nine", "store", "Germany", "River Street 9, Hamburg"]
+].map(toPlace);
+/* EXPLANATION: Replace with your own list: [name, type, country, address]. */
+
+function toPlace([name, type, country, address]) {
+  return { name, type, country, address };
+}
+
+/* ---------- STATE ---------- */
+const PER_PAGE = 9;
+let type = "all";
+let page = 1;
+const byId = (id) => document.getElementById(id);
+/* EXPLANATION: Current tab and page. Change PER_PAGE for more or fewer cards. */
+
+/* ---------- RENDER ---------- */
+function matches(place) {
+  const country = byId("country").value;
+  return (type === "all" || place.type === type) &&
+         (country === "all" || place.country === country);
+}
+
+function createCard(place) {
+  const card = document.createElement("a");
+  card.href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(place.name + ", " + place.address);
+  card.target = "_blank";
+  card.rel = "noopener";
+  const title = document.createElement("h3");
+  const address = document.createElement("p");
+  const arrow = document.createElement("span");
+  title.textContent = place.name;
+  address.textContent = place.address;
+  arrow.textContent = "↳";
+  card.append(title, address, arrow);
+  return card;
+}
+
+function render() {
+  const list = places.filter(matches);
+  const total = Math.max(1, Math.ceil(list.length / PER_PAGE));
+  const start = (page - 1) * PER_PAGE;
+  byId("grid").replaceChildren(...list.slice(start, start + PER_PAGE).map(createCard));
+  if (!list.length) byId("grid").textContent = "No places match. Try another country or tab.";
+  byId("count").textContent = page + " / " + total;
+  byId("prev").disabled = page === 1;
+  byId("next").disabled = page === total;
+}
+/* EXPLANATION: Filters the list, shows one page of cards, updates the pager. */
+
+/* ---------- EVENTS ---------- */
+function addCountry(name) {
+  byId("country").add(new Option(name, name));
+}
+
+function handleTab(event) {
+  const button = event.target.closest("button");
+  if (!button) return;
+  type = button.dataset.type;
+  page = 1;
+  for (const tab of byId("tabs").children) tab.setAttribute("aria-pressed", tab === button);
+  render();
+}
+
+function handleCountry() { page = 1; render(); }
+function goPrev() { page--; render(); }
+function goNext() { page++; render(); }
+
+new Set(places.map((place) => place.country)).forEach(addCountry);
+byId("tabs").addEventListener("click", handleTab);
+byId("country").addEventListener("change", handleCountry);
+byId("prev").addEventListener("click", goPrev);
+byId("next").addEventListener("click", goNext);
+render();
+/* EXPLANATION: Fills the country dropdown, wires the controls, draws page 1. */
+</script>
+</body>
+</html>
