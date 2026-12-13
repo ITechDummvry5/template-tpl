@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CMS Dial Gallery</title>
+<meta name="claude:search" content="An interactive dial gallery component. A split card shows a large artwork on the left and a curved, scrollable dial of project titles on the right with a rotating Explore badge between them. Scrolling, clicking, arrows or keys rotate the dial and reveal the next image with a circular wipe. Resembles a Framer CMS dial carousel.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--bg:#111;--cream:#f5eee6;--ink:#161412;--mute:#b9b2aa;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);font-family:"Syne","Helvetica Neue",Arial,sans-serif;min-height:100vh;display:grid;place-items:center;padding:24px}
+.card{position:relative;width:min(1200px,100%);height:min(620px,80vh);min-height:420px;display:grid;grid-template-columns:1fr 1fr;border-radius:28px 28px 28px 28px;border-bottom-right-radius:48px;overflow:hidden;background:var(--cream)}
+.stage{position:relative;overflow:hidden;background:#000}
+.layer{position:absolute;inset:0}
+.layer svg{width:100%;height:100%;display:block}
+.panel{position:relative;background:var(--cream);overflow:hidden;outline:none}
+.arc{position:absolute;inset:0;pointer-events:none}
+.item{position:absolute;left:0;top:0;white-space:nowrap;cursor:pointer;transition:transform .8s cubic-bezier(.2,.7,.2,1),opacity .6s,color .5s;will-change:transform;border:0;background:none;padding:0;text-align:left;font:inherit;color:var(--mute)}
+.item .t{display:block;font-weight:700;font-size:26px;letter-spacing:-.01em;transform-origin:left center;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.item .s{display:block;font-size:14px;font-weight:500;margin-top:2px;opacity:0;transition:opacity .5s;color:#3b3631;font-family:"Helvetica Neue",Arial,sans-serif}
+.item.on{color:var(--ink)}
+.item.on .t{transform:scale(1.12)}
+.item.on .s{opacity:1}
+.dot{position:absolute;width:5px;height:5px;border-radius:50%;background:var(--ink);transform:translate(-50%,-50%)}
+.btns{position:absolute;right:28px;bottom:28px;display:flex;gap:8px}
+.btns button{width:40px;height:40px;border-radius:50%;border:1px solid #d9cfc3;background:transparent;color:var(--ink);cursor:pointer;display:grid;place-items:center;transition:background .2s}
+.btns button:hover{background:#ebe1d5}
+.btns button:focus-visible,.item:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.badge{position:absolute;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;z-index:5;box-shadow:0 8px 28px rgba(0,0,0,.28);display:grid;place-items:center;background:linear-gradient(135deg,var(--c1,#b7f23a),var(--c2,#f4ffa8));transition:background .6s}
+.badge svg.ring{position:absolute;inset:0;width:100%;height:100%;animation:spin 16s linear infinite}
+.badge text{font-size:8.4px;fill:var(--ink);font-weight:500;letter-spacing:.6px;font-family:"Helvetica Neue",Arial,sans-serif}
+.badge .go{width:30px;height:30px;border-radius:50%;background:var(--ink);display:grid;place-items:center;color:#fff}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (max-width:700px){.item .t{font-size:18px}.item .s{font-size:12px}.badge{width:76px;height:76px;margin:-38px 0 0 -38px}.btns{right:14px;bottom:14px}body{padding:12px}}
+@media (prefers-reduced-motion:reduce){.badge svg.ring{animation:none}.item{transition:none}}
+</style>
+</head>
+<body>
+<div class="card" id="card">
+  <div class="stage" id="stage"></div>
+  <div class="panel" id="panel" tabindex="0" aria-label="Project dial">
+    <svg class="arc" id="arc"><circle id="arcc" fill="none" stroke="#e2d6c8" stroke-width="1"/></svg>
+    <div class="dot" id="dot"></div>
+    <div id="items"></div>
+    <div class="btns">
+      <button id="up" aria-label="Previous project"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 9l5-5 5 5"/></svg></button>
+      <button id="down" aria-label="Next project"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 5l5 5 5-5"/></svg></button>
+    </div>
+  </div>
+  <div class="badge" id="badge" aria-hidden="true">
+    <svg class="ring" viewBox="0 0 100 100"><defs><path id="c" d="M50 50m-36 0a36 36 0 1 1 72 0a36 36 0 1 1-72 0"/></defs><text><textPath href="#c" textLength="222" lengthAdjust="spacing">Explore • Explore • Explore •</textPath></text></svg>
+    <div class="go"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 9l6-6M4 3h5v5"/></svg></div>
+  </div>
+</div>
+<script>
+var D=[
+{n:"Copperline",s:"Product / Industrial",p:["#d98a4e","#f3c28a","#3a1c0c"],h:0},
+{n:"Saltmarsh",s:"Branding / Packaging",p:["#7fb7a4","#d4efe4","#06231c"],h:0},
+{n:"Long Shadow",s:"Photography / Film",p:["#3d3f9e","#a5a8ff","#07072a"],h:1},
+{n:"Quiet Hours",s:"Hospitality / Interior Design",p:["#050505","#3a3a3a","#ffffff"],h:2,m:1},
+{n:"Verdigris",s:"Editorial / Art Direction",p:["#ff3d1f","#ffb02e","#2a0804"],h:0,sun:1},
+{n:"Atlas Row",s:"Architecture / Residential",p:["#a8f12a","#e6fb7d","#000000"],h:0,g:1},
+{n:"Half Light",s:"Lighting / Objects",p:["#e8c9d8","#fff1f6","#2b1020"],h:1},
+{n:"Ferro",s:"Identity / Metalwork",p:["#5d6670","#c4ccd4","#0a0d10"],h:0},
+{n:"Low Tide",s:"Travel / Documentary",p:["#2c8aa8","#bfeaf5","#031a24"],h:0}
+];
+var N=D.length,cur=4,STEP=.2,lock=false,uid=0;
+function art(d){
+ var id="f"+(uid++),a=d.p[0],b=d.p[1],c=d.p[2],hat=d.h==1?'<path d="M215 175q85-40 170 0l30 22q-115 25-230 0z" fill="'+c+'"/>':d.h==2?'<path d="M190 190q110-14 220 0q-20 24-110 26q-90-2-110-26zM240 175q10-70 60-70t60 70q-60 14-120 0z" fill="'+(d.m?'#fff':c)+'"/>':'';
+ var fil=d.g?'<filter id="'+id+'" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.0 0.045" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="46" xChannelSelector="R" yChannelSelector="G"/></filter>':d.m?'<filter id="'+id+'"><feGaussianBlur stdDeviation="10"/><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" result="n"/><feColorMatrix in="n" type="saturate" values="0"/><feComposite in2="SourceGraphic" operator="in"/></filter>':'<filter id="'+id+'"><feGaussianBlur stdDeviation="'+(d.sun?0:1.2)+'"/></filter>';
+ var bg=d.m?'<rect width="600" height="620" fill="#000"/>':'<rect width="600" height="620" fill="url(#g'+id+')"/>';
+ var sun=d.sun?'<circle cx="420" cy="260" r="150" fill="#ffd36b" opacity=".55"/>':'';
+ var fig='<g filter="url(#'+id+')" fill="'+(d.m?'#fff':c)+'"><ellipse cx="300" cy="230" rx="82" ry="102"/><path d="M80 620q0-190 120-232l60-28h80l60 28q120 42 120 232z"/>'+(d.g?'<rect x="170" y="215" width="260" height="40" fill="#000" opacity=".9"/>':'')+'</g>';
+ var rim=d.sun?'<ellipse cx="300" cy="230" rx="82" ry="102" fill="#ff5a1f" opacity=".35"/>':'';
+ return '<svg viewBox="0 0 600 620" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g'+id+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient>'+fil+'</defs>'+bg+sun+fig+rim+hat+'</svg>';
+}
+var stage=document.getElementById("stage"),items=document.getElementById("items"),panel=document.getElementById("panel"),badge=document.getElementById("badge");
+var els=D.map(function(d,i){var b=document.createElement("button");b.className="item";b.innerHTML='<span class="t">'+d.n+'</span><span class="s">'+d.s+'</span>';b.onclick=function(){go(i)};items.appendChild(b);return b});
+var prevOff=D.map(function(_,i){return 0});
+function off(i){var o=((i-cur)%N+N)%N;return o>N/2?o-N:o}
+function layout(){
+ var W=panel.clientWidth,H=panel.clientHeight,R=H*.54,cx=W*.26-R,cy=H/2;
+ var c=document.getElementById("arcc");c.setAttribute("cx",cx);c.setAttribute("cy",cy);c.setAttribute("r",R);
+ var dot=document.getElementById("dot");dot.style.left=(cx+R-26)+"px";dot.style.top=cy+"px";
+ els.forEach(function(e,i){
+  var o=off(i),a=o*STEP,x=cx+R*Math.cos(a)+(o?0:0),y=cy+R*Math.sin(a);
+  var far=Math.abs(o)>4,jump=Math.abs(o-prevOff[i])>N/2;
+  e.style.transition=jump?"none":"";
+  e.style.transform="translate("+x+"px,"+(y-(o==0?24:15))+"px)";
+  e.style.opacity=far?0:Math.max(0,1-Math.abs(o)*.2);
+  e.style.pointerEvents=far?"none":"auto";
+  e.classList.toggle("on",o==0);e.tabIndex=o==0?0:-1;
+  prevOff[i]=o;
+ });
+ // keep first-paint transition from flying in
+}
+function tint(d){badge.style.setProperty("--c1",d.p[0]);badge.style.setProperty("--c2",d.p[1])}
+function show(i,anim){
+ var d=D[i],l=document.createElement("div");l.className="layer";l.innerHTML=art(d);stage.appendChild(l);tint(d);
+ if(!anim||!l.animate){Array.from(stage.children).forEach(function(k){if(k!==l)k.remove()});return}
+ lock=true;
+ var an=l.animate([{clipPath:"circle(0px at 100% 50%)"},{clipPath:"circle(130% at 100% 50%)"}],{duration:950,easing:"cubic-bezier(.65,0,.25,1)"});
+ an.onfinish=function(){Array.from(stage.children).forEach(function(k){if(k!==l)k.remove()});lock=false};
+}
+function go(i){
+ i=((i%N)+N)%N;if(i===cur||lock)return;
+ cur=i;layout();show(i,true);
+}
+document.getElementById("up").onclick=function(){go(cur-1)};
+document.getElementById("down").onclick=function(){go(cur+1)};
+var wt=0;
+panel.addEventListener("wheel",function(e){e.preventDefault();var t=Date.now();if(t-wt<650||Math.abs(e.deltaY)<8)return;wt=t;go(cur+(e.deltaY>0?1:-1))},{passive:false});
+document.addEventListener("keydown",function(e){if(e.key=="ArrowDown"||e.key=="ArrowRight")go(cur+1);if(e.key=="ArrowUp"||e.key=="ArrowLeft")go(cur-1)});
+var ty=null;panel.addEventListener("touchstart",function(e){ty=e.touches[0].clientY},{passive:true});
+panel.addEventListener("touchend",function(e){if(ty===null)return;var d=ty-e.changedTouches[0].clientY;if(Math.abs(d)>30)go(cur+(d>0?1:-1));ty=null});
+window.addEventListener("resize",layout);
+layout();show(cur,false);
+</script>
+</body>
+</html>

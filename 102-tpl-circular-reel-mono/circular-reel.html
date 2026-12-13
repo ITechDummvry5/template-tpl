@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Circular Reel</title>
+<style>
+html,body{margin:0;height:100%}
+body{background:#121212;padding:20px;box-sizing:border-box}
+.cr{--accent:#ffff2e;--bg:#0b0b0b;position:relative;width:100%;height:100%;min-height:300px;overflow:hidden;border-radius:30px;background:var(--bg);touch-action:none;outline:none}
+.cr:focus-visible{box-shadow:0 0 0 2px var(--accent)}
+.cr-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(1) brightness(.75);opacity:0;transform:scale(1.08);transition:opacity .7s,transform 1.4s cubic-bezier(.2,.7,.2,1)}
+.cr-bg.on{opacity:1;transform:none}
+.cr svg{position:absolute;inset:0;width:100%;height:100%}
+.cr-seg{cursor:pointer}
+.cr-hand{stroke:var(--accent);stroke-width:2.5;stroke-linecap:round}
+.cr-badge{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:4px 9px;background:var(--accent);color:#222;font:12px ui-monospace,Consolas,monospace;text-transform:uppercase}
+</style>
+</head>
+<body>
+
+<div class="cr" id="reel" tabindex="0" aria-label="Circular reel. Scroll or use arrow keys."></div>
+
+<script>
+function circularReel(el, items, { speed = .35, outer = 336, inner = 211 } = {}) {
+  const n = items.length, step = 360 / n;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const half = step * Math.PI / 360;
+  const pt = (r, a) => `${r * Math.sin(a)} ${-r * Math.cos(a)}`;
+  // one segment, drawn at 12 o'clock
+  const big = step > 180 ? 1 : 0;
+  const shape = `M${pt(outer, -half)}A${outer} ${outer} 0 ${big} 1 ${pt(outer, half + .003)}L${pt(inner, half + .003)}A${inner} ${inner} 0 ${big} 0 ${pt(inner, -half)}Z`;
+  const w = 2 * outer * Math.sin(Math.min(half, Math.PI / 2)) + 4;
+  const h = outer - inner * Math.cos(half) + 4;
+
+  el.innerHTML = items.map(i => `<img class="cr-bg" src="${i.image}" alt="">`).join('') +
+    `<svg viewBox="-380 -380 760 760">
+      <defs><clipPath id="cr-clip"><path d="${shape}"/></clipPath></defs>
+      ${items.map(i => `<g class="cr-seg"><g clip-path="url(#cr-clip)"><image href="${i.image}" x="${-w / 2}" y="${-outer - 2}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/></g></g>`).join('')}
+      <line class="cr-hand" x1="${inner - 30}" x2="${outer + 30}" y1="0" y2="0"/>
+    </svg><div class="cr-badge" aria-live="polite"></div>`;
+
+  const bgs = el.querySelectorAll('.cr-bg'), segs = el.querySelectorAll('.cr-seg');
+  const hand = el.querySelector('.cr-hand'), badge = el.querySelector('.cr-badge');
+  const mod = v => ((v % n) + n) % n;
+  let pos = 0, target = 0, active = -1, last = 0, touched = 0, dragY = null, moved = 0;
+
+  const move = d => { target += d; touched = performance.now(); };
+
+  el.addEventListener('wheel', e => {
+    e.preventDefault();
+    move(Math.max(-120, Math.min(120, e.deltaY)) / 160);
+  }, { passive: false });
+  el.addEventListener('pointerdown', e => { dragY = e.clientY; moved = 0; });
+  addEventListener('pointermove', e => {
+    if (dragY === null) return;
+    const d = dragY - e.clientY;
+    moved += Math.abs(d);
+    move(d / 90);
+    dragY = e.clientY;
+  });
+  addEventListener('pointerup', () => dragY = null);
+  addEventListener('pointercancel', () => dragY = null);
+  el.addEventListener('keydown', e => {
+    const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    if (d) { e.preventDefault(); move(Math.round(target) + d - target); }
+  });
+  segs.forEach((s, i) => s.addEventListener('click', () => {
+    if (moved > 5) return;
+    let d = mod(i - target);
+    if (d > n / 2) d -= n;
+    move(d);
+  }));
+
+  function frame(t) {
+    const dt = Math.min((t - last) / 1000, .05);
+    last = t;
+    if (!calm && dragY === null && t - touched > 1500) target += speed * dt;
+    pos += (target - pos) * (calm ? 1 : 1 - Math.pow(.002, dt));
+
+    // hand turns clockwise, ring drifts the other way
+    const turn = pos * step, ring = -turn * .3;
+    segs.forEach((s, i) => s.setAttribute('transform', `rotate(${i * step + ring + 90})`));
+    hand.setAttribute('transform', `rotate(${turn + ring})`);
+
+    const now = mod(Math.round(pos));
+    if (now !== active) {
+      active = now;
+      bgs.forEach((b, i) => b.classList.toggle('on', i === now));
+      badge.textContent = items[now].label;
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+// Add as many items as you like; replace the images with your own
+const names = ['Astra', 'Onyx', 'Lumen', 'Velvet', 'Ember', 'Nova', 'Sable', 'Pulse', 'Aero', 'Cobalt'];
+circularReel(document.getElementById('reel'),
+  names.map((label, i) => ({ label, image: `https://picsum.photos/seed/reel-${i}/1200/800` })));
+</script>
+</body>
+</html>

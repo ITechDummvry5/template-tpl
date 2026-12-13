@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>List Compare Slider</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#e8e8e6}
+.cs-wrap{width:min(720px,92vw);container-type:inline-size}
+.cs{--pos:50%;--radius:16px;--dark:#0e0e0e;--light:#f4f4f2;--pink:#f9c3f3;position:relative;display:grid;border-radius:var(--radius);overflow:hidden;font-family:Inter,Arial,sans-serif;cursor:ew-resize;touch-action:pan-y;user-select:none}
+.cs-layer{grid-area:1/1;padding:32px 0 34px;box-sizing:border-box}
+.cs-with{background:var(--pink);color:var(--dark);padding-left:53.3%;padding-right:33px}
+.cs-without{background:var(--dark);color:var(--light);padding-left:33px;padding-right:53.3%;clip-path:inset(0 calc(100% - var(--pos)) 0 0)}
+.cs h2{margin:0;padding-bottom:18px;font-size:36px;font-weight:600;letter-spacing:-.045em;line-height:1.1;border-bottom:1px solid color-mix(in srgb,currentColor 12%,transparent)}
+.cs ul{list-style:none;margin:18px 0 0;padding:0;font-size:13px;font-weight:500;line-height:1.35}
+.cs li{display:flex;align-items:center;gap:9px;min-height:17px;margin-top:10px}
+.cs svg{flex:none;width:17px;height:17px;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cs-without li svg{background:var(--light);stroke:var(--dark);border-radius:50%}
+.cs-with li svg{background:var(--dark);stroke:var(--pink);border-radius:50%}
+.cs-line{position:absolute;top:0;bottom:0;left:var(--pos);width:2px;margin-left:-1px;background:var(--light)}
+.cs-handle{position:absolute;top:50%;left:var(--pos);width:42px;height:42px;transform:translate(-50%,-50%);box-sizing:border-box;border:2px solid var(--light);border-radius:50%;background:var(--dark);display:grid;place-items:center;cursor:ew-resize}
+.cs-handle svg{stroke:var(--light)}
+.cs-handle:focus-visible{outline:3px solid #7a5cff;outline-offset:2px}
+.cs.smooth .cs-without{transition:clip-path .35s ease}
+.cs.smooth .cs-line,.cs.smooth .cs-handle{transition:left .35s ease}
+@container (max-width:560px){
+ .cs-layer{padding-top:22px;padding-bottom:24px}
+ .cs-with{padding-left:54%;padding-right:14px}
+ .cs-without{padding-left:14px;padding-right:54%}
+ .cs h2{font-size:6cqw;padding-bottom:12px}
+ .cs ul{font-size:max(10px,2.6cqw)}
+ .cs li{gap:6px}
+ .cs li svg{width:14px;height:14px}
+}
+@media(prefers-reduced-motion:reduce){.cs *{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="cs-wrap" id="compare"></div>
+
+<script>
+function compareSlider(el, o) {
+  const icon = d => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>`;
+  const panel = (cls, title, items, d) => `<div class="cs-layer ${cls}"><h2>${title}</h2><ul>${
+    items.trim().split('\n').map(t => `<li>${icon(d)}<span>${t.trim()}</span></li>`).join('')}</ul></div>`;
+
+  el.innerHTML = `<div class="cs">
+    ${panel('cs-with', o.withTitle, o.withItems, 'M4.5 8.3l2.3 2.2 4.7-4.8')}
+    ${panel('cs-without', o.withoutTitle, o.withoutItems, 'M5.3 5.3l5.4 5.4M10.7 5.3l-5.4 5.4')}
+    <div class="cs-line"></div>
+    <div class="cs-handle" role="slider" tabindex="0" aria-label="${o.label}" aria-valuemin="0" aria-valuemax="100">
+      ${icon('M2 8h12M5 5L2 8l3 3M11 5l3 3-3 3')}
+    </div></div>`;
+
+  const cs = el.firstElementChild;
+  const handle = cs.querySelector('.cs-handle');
+  let pos = 0;
+
+  function set(v, smooth) {
+    pos = Math.min(100, Math.max(0, v));
+    cs.classList.toggle('smooth', smooth);
+    cs.style.setProperty('--pos', pos + '%');
+    handle.setAttribute('aria-valuenow', Math.round(pos));
+  }
+  const fromPointer = e => {
+    const r = cs.getBoundingClientRect();
+    return (e.clientX - r.left) / r.width * 100;
+  };
+
+  cs.addEventListener('pointerdown', e => {
+    if (e.button) return;
+    cs.setPointerCapture(e.pointerId);
+    set(fromPointer(e), true);
+  });
+  cs.addEventListener('pointermove', e => {
+    if (cs.hasPointerCapture(e.pointerId)) set(fromPointer(e), false);
+  });
+  handle.addEventListener('keydown', e => {
+    const next = { ArrowLeft: pos - 5, ArrowDown: pos - 5, ArrowRight: pos + 5, ArrowUp: pos + 5, Home: 0, End: 100 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    set(next, true);
+  });
+
+  if (o.radius !== undefined) cs.style.setProperty('--radius', o.radius + 'px');
+  set(o.start ?? 50, false);
+}
+
+// Settings (items: one per line)
+compareSlider(document.getElementById('compare'), {
+  start: 50,
+  radius: 16,
+  label: 'Compare without and with Acme',
+  withoutTitle: 'Without Acme',
+  withoutItems: `Every small change waits on a developer
+Pages load slowly on phones
+The old site is hard to update
+Design drifts with every new page
+Launches keep slipping`,
+  withTitle: 'With Acme',
+  withItems: `Your team edits pages in the CMS
+Fast pages on every device
+Everything in one workspace
+One consistent design system
+New pages ship when you need them`
+});
+</script>
+</body>
+</html>

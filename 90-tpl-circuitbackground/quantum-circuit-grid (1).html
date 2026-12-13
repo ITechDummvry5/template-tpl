@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quantum Circuit Grid</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#050505;font-family:Inter,system-ui,sans-serif;color:#d8d8d8;overflow:hidden}
+/* ===== Component: drop .qcg in any section (position:relative) ===== */
+.qcg{position:absolute;inset:0;overflow:hidden;background:#050505}
+.qcg canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* ===== Demo control panel ===== */
+.panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:250px;padding:6px;background:rgba(14,14,14,.82);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.07);border-radius:12px;font-size:11px;z-index:5}
+.row{display:grid;grid-template-columns:86px 62px 1fr;align-items:center;gap:6px;padding:3px 4px}
+.row label{color:#bbb;font-weight:500}
+.val{background:#1c1c1c;border-radius:7px;padding:6px 8px;color:#fff;font-weight:600;text-align:left;border:0;font:inherit;font-weight:600;font-size:11px;width:100%}
+select.val{grid-column:2/4;appearance:none;cursor:pointer}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:2px;background:#3a3a3a;border-radius:2px;outline:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;border-radius:50%;background:#fff;cursor:pointer}
+input[type=range]::-moz-range-thumb{width:11px;height:11px;border:0;border-radius:50%;background:#fff;cursor:pointer}
+.step{display:flex;background:#1c1c1c;border-radius:7px;overflow:hidden}
+.step button{flex:1;background:0;border:0;color:#aaa;font:inherit;font-size:14px;cursor:pointer;padding:3px 0}
+.step button:hover{color:#fff}
+.seg{grid-column:2/4;display:flex;background:#1c1c1c;border-radius:7px;padding:2px}
+.seg button{flex:1;border:0;background:0;color:#888;font:inherit;font-size:11px;padding:5px 0;border-radius:5px;cursor:pointer}
+.seg button.on{background:#3a3a3a;color:#fff;font-weight:600}
+.hint{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);font-size:11px;color:#666;z-index:5}
+</style>
+</head>
+<body>
+
+<div class="qcg" id="qcg"><canvas id="cv"></canvas></div>
+
+<div class="panel" id="panel">
+  <div class="row"><label>Color Variant</label>
+    <select class="val" id="color"></select></div>
+  <div class="row"><label>Speed</label><input class="val" id="speedV" readonly><input type="range" id="speed" min=".1" max="3" step=".1" value="0.6"></div>
+  <div class="row"><label>Grid Density</label><input class="val" id="densityV" readonly><input type="range" id="density" min=".5" max="3" step=".1" value="1.7"></div>
+  <div class="row"><label>Signal Count</label><input class="val" id="countV" readonly>
+    <div class="step"><button id="cm">−</button><button id="cp">+</button></div></div>
+  <div class="row"><label>Node Spawn Rate</label><input class="val" id="nodesV" readonly><input type="range" id="nodes" min="0" max="3" step=".1" value="1"></div>
+  <div class="row"><label>Glow Intensity</label><input class="val" id="glowV" readonly><input type="range" id="glow" min="0" max="3" step=".1" value="1"></div>
+  <div class="row"><label>Signal Brightness</label><input class="val" id="brightV" readonly><input type="range" id="bright" min=".2" max="2" step=".1" value="1"></div>
+  <div class="row"><label>Path Complexity</label><input class="val" id="complexV" readonly><input type="range" id="complex" min=".5" max="3" step=".1" value="1"></div>
+  <div class="row"><label>Corner Brackets</label><div class="seg" data-k="brackets"><button data-v="1">Show</button><button data-v="0" class="on">Hide</button></div></div>
+  <div class="row"><label>Corner Anchors</label><div class="seg" data-k="anchors"><button data-v="1">Show</button><button data-v="0" class="on">Hide</button></div></div>
+</div>
+<div class="hint">Press H to hide / show panel</div>
+
+<script>
+(() => {
+  const COLORS = {Red:'#ff3b3b',Blue:'#3b82ff',Purple:'#a855f7',Green:'#22e58f',Cyan:'#22d3ee',Orange:'#ff8a1f',Pink:'#ff5fa2',Yellow:'#ffc21a',Teal:'#14b8a6',Magenta:'#ff2bd6'};
+  const S = {color:'Green',speed:.6,density:1.7,count:14,nodes:1,glow:1,bright:1,complex:1,brackets:0,anchors:0};
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  let W,H,DPR,cell,cols,rows,statics=[],pads=[],glyphs=[],signals=[],nodes=[];
+
+  const rgb = h => [1,3,5].map(i => parseInt(h.substr(i,2),16));
+  const col = (a=1) => { const c = rgb(COLORS[S.color]); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; };
+  const rnd = (a,b) => a + Math.random()*(b-a);
+  const ri = (a,b) => Math.floor(rnd(a,b+1));
+
+  function resize(){
+    DPR = Math.min(devicePixelRatio||1,2);
+    const r = cv.parentElement.getBoundingClientRect();
+    W = r.width; H = r.height;
+    cv.width = W*DPR; cv.height = H*DPR;
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+    build();
+  }
+
+  function genPath(minSeg,maxSeg,start){
+    let gx = start?start[0]:ri(0,cols), gy = start?start[1]:ri(0,rows), horiz = Math.random()<.5;
+    const g = [[gx,gy]], n = ri(minSeg,maxSeg);
+    for(let i=0;i<n;i++){
+      const len = Math.random()<.4 ? ri(8,22) : ri(3,8);
+      let sign = Math.random()<.5?1:-1;
+      const cur = horiz?gx:gy, max = horiz?cols:rows;
+      if(cur+sign*len<0 || cur+sign*len>max) sign = -sign;
+      const nv = Math.max(0,Math.min(max,cur+sign*len));
+      if(horiz) gx = nv; else gy = nv;
+      if(nv!==cur) g.push([gx,gy]);
+      horiz = !horiz;
+    }
+    // chamfer corners -> 45deg connectors
+    const out = [g[0]];
+    for(let i=1;i<g.length-1;i++){
+      const a=g[i-1], b=g[i], c=g[i+1];
+      if(Math.random()<.7){
+        out.push([b[0]-Math.sign(b[0]-a[0]), b[1]-Math.sign(b[1]-a[1])]);
+        out.push([b[0]+Math.sign(c[0]-b[0]), b[1]+Math.sign(c[1]-b[1])]);
+      } else out.push(b);
+    }
+    if(g.length>1) out.push(g[g.length-1]);
+    return out.map(q=>[q[0]*cell,q[1]*cell]);
+  }
+  function randStart(){
+    const p = statics[ri(0,statics.length-1)]; if(!p) return;
+    const v = p[ri(0,p.length-1)];
+    return [Math.round(v[0]/cell),Math.round(v[1]/cell)];
+  }
+
+  function mkSignal(initial){
+    const pts = genPath(1, Math.round(2+S.complex*1.5), randStart());
+    const cum=[0];
+    for(let i=1;i<pts.length;i++) cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+    const total = cum[cum.length-1], trail = rnd(60,180);
+    return {pts,cum,total,trail,head: initial ? rnd(-total,total) : -rnd(0,100), v: rnd(.7,1.3), flashed:false};
+  }
+
+  function build(){
+    cell = 44/S.density*1.7*.8;
+    cols = Math.ceil(W/cell); rows = Math.ceil(H/cell);
+    const base = Array.from({length:Math.round(14*S.complex)},()=>genPath(2,Math.round(3+S.complex*2)));
+    const stubs = [];
+    base.forEach(p => { for(let k=0;k<2;k++) if(Math.random()<.6){ const v=p[ri(0,p.length-1)]; stubs.push(genPath(1,2,[Math.round(v[0]/cell),Math.round(v[1]/cell)])); } });
+    statics = base.concat(stubs);
+    pads = []; statics.forEach(p => p.forEach(v => { if(Math.random()<.1) pads.push(v); }));
+    const T = ['88','iii','000','::','##'];
+    glyphs = Array.from({length:6},()=>({x:ri(2,cols-2)*cell,y:ri(2,rows-2)*cell,t:T[ri(0,T.length-1)]}));
+    signals = Array.from({length:S.count},()=>mkSignal(true));
+    nodes = [];
+  }
+
+  function pointAt(s,d){
+    d = Math.max(0,Math.min(s.total,d));
+    for(let i=1;i<s.cum.length;i++) if(d<=s.cum[i]){
+      const t = (d-s.cum[i-1])/((s.cum[i]-s.cum[i-1])||1), a=s.pts[i-1], b=s.pts[i];
+      return [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t];
+    }
+    return s.pts[s.pts.length-1];
+  }
+  function sub(s,d0,d1){
+    d0 = Math.max(0,d0); d1 = Math.min(s.total,d1);
+    if(d1<=d0) return null;
+    const out=[pointAt(s,d0)];
+    for(let i=1;i<s.cum.length-1;i++) if(s.cum[i]>d0 && s.cum[i]<d1) out.push(s.pts[i]);
+    out.push(pointAt(s,d1)); return out;
+  }
+  const line = pts => { ctx.beginPath(); pts.forEach((p,i)=> i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.stroke(); };
+
+  function drawStar(x,y,a){
+    const r = 26*(.5+S.glow*.5);
+    const g = ctx.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0,col(.85*a)); g.addColorStop(.25,col(.28*a*S.glow)); g.addColorStop(1,col(0));
+    ctx.fillStyle = g; ctx.fillRect(x-r,y-r,r*2,r*2);
+    ctx.strokeStyle = `rgba(255,255,255,${.9*a})`; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x-5,y); ctx.lineTo(x+5,y); ctx.moveTo(x,y-5); ctx.lineTo(x,y+5); ctx.stroke();
+  }
+
+  function drawFrame(dt){
+    ctx.clearRect(0,0,W,H);
+    // ambient glow
+    const bg = ctx.createRadialGradient(W*.25,0,0,W*.25,0,Math.max(W,H)*.8);
+    bg.addColorStop(0,col(.13)); bg.addColorStop(1,col(0));
+    ctx.fillStyle = bg; ctx.fillRect(0,0,W,H);
+
+    // grid
+    ctx.lineWidth = 1; ctx.strokeStyle = col(.05); ctx.beginPath();
+    for(let x=0;x<=W;x+=cell){ctx.moveTo(x+.5,0);ctx.lineTo(x+.5,H);}
+    for(let y=0;y<=H;y+=cell){ctx.moveTo(0,y+.5);ctx.lineTo(W,y+.5);}
+    ctx.stroke();
+
+    // faint circuit traces
+    ctx.strokeStyle = col(.1);
+    statics.forEach(line);
+    ctx.strokeStyle = col(.3); ctx.fillStyle = col(.3); ctx.font = '8px monospace';
+    pads.forEach(v => { ctx.beginPath(); ctx.arc(v[0],v[1],2.5,0,6.283); ctx.stroke(); });
+    glyphs.forEach(g => ctx.fillText(g.t,g.x,g.y));
+
+    // signals
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const K = 12;
+    signals.forEach((s,idx) => {
+      s.head += dt*140*S.speed*s.v;
+      const tail = s.head - s.trail;
+      for(let i=0;i<K;i++){
+        const p = sub(s, tail+s.trail*i/K, tail+s.trail*(i+1)/K);
+        if(!p) continue;
+        const a = Math.pow((i+1)/K,2)*S.bright;
+        ctx.strokeStyle = col(Math.min(1,a)); ctx.lineWidth = 1.5;
+        if(i===K-1){ ctx.shadowColor = col(1); ctx.shadowBlur = 12*S.glow; ctx.strokeStyle = col(Math.min(1,.5+a*.5)); ctx.lineWidth = 2; }
+        line(p); ctx.shadowBlur = 0;
+      }
+      if(!s.flashed && s.head>=s.total){
+        s.flashed = true;
+        if(Math.random() < Math.min(1,S.nodes*.5)){ const e=s.pts[s.pts.length-1]; nodes.push({x:e[0],y:e[1],t:0,life:2}); }
+      }
+      if(tail > s.total) signals[idx] = mkSignal(false);
+    });
+
+    // ambient nodes
+    if(Math.random() < dt*S.nodes*.6){ nodes.push({x:ri(0,cols)*cell,y:ri(0,rows)*cell,t:0,life:rnd(2,4)}); }
+    nodes = nodes.filter(n => (n.t += dt) < n.life);
+    nodes.forEach(n => drawStar(n.x,n.y,Math.sin(Math.PI*n.t/n.life)));
+
+    // corner brackets / anchors
+    const m=22,L=22;
+    if(S.brackets){
+      ctx.strokeStyle = col(.55); ctx.lineWidth = 1.5; ctx.lineCap='butt';
+      [[m,m,1,1],[W-m,m,-1,1],[m,H-m,1,-1],[W-m,H-m,-1,-1]].forEach(([x,y,sx,sy])=>{
+        ctx.beginPath(); ctx.moveTo(x+sx*L,y); ctx.lineTo(x,y); ctx.lineTo(x,y+sy*L); ctx.stroke();
+      });
+    }
+    if(S.anchors){
+      ctx.fillStyle = col(.9); ctx.shadowColor = col(1); ctx.shadowBlur = 8*S.glow;
+      [[m,m],[W-m,m],[m,H-m],[W-m,H-m]].forEach(([x,y])=>{ctx.fillRect(x-2.5,y-2.5,5,5);});
+      ctx.shadowBlur = 0;
+    }
+  }
+
+  resize();
+  let last = performance.now();
+  (function loop(now){
+    const dt = Math.min(.05,(now-last)/1000); last = now;
+    drawFrame(dt); requestAnimationFrame(loop);
+  })(last);
+
+  // ---- panel wiring ----
+  const $ = id => document.getElementById(id);
+  const sel = $('color');
+  Object.keys(COLORS).forEach(k => sel.add(new Option(k,k)));
+  sel.value = S.color; sel.onchange = () => S.color = sel.value;
+
+  const fmt = (k,v) => k==='count' ? v : (+v).toFixed(v%1?1:0)+'x';
+  ['speed','density','nodes','glow','bright','complex'].forEach(k => {
+    const r=$(k), o=$(k+'V');
+    const sync = () => { S[k]=+r.value; o.value=fmt(k,r.value); };
+    r.oninput = () => { sync(); if(k==='density'||k==='complex') build(); };
+    sync();
+  });
+  const setCount = n => { S.count = Math.max(1,Math.min(40,n)); $('countV').value = S.count;
+    while(signals.length<S.count) signals.push(mkSignal(true)); signals.length = S.count; };
+  $('countV').value = S.count;
+  $('cm').onclick = () => setCount(S.count-1);
+  $('cp').onclick = () => setCount(S.count+1);
+
+  document.querySelectorAll('.seg').forEach(g => g.addEventListener('click', e => {
+    const b = e.target.closest('button'); if(!b) return;
+    g.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on');
+    S[g.dataset.k] = +b.dataset.v;
+  }));
+
+  addEventListener('keydown', e => { if(e.key.toLowerCase()==='h'){ const p=$('panel'); p.style.display = p.style.display==='none'?'':'none'; } });
+  addEventListener('resize', resize);
+})();
+</script>
+</body>
+</html>

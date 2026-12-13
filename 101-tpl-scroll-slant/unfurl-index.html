@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unfurl Index</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f2efe9;color:#14130f;font-family:Inter,Arial,sans-serif}
+main{width:min(930px,92vw);margin:auto;padding:80px 0 30vh}
+h1{font-size:clamp(48px,9vw,96px);line-height:.92;letter-spacing:-.05em;margin:0 0 48px;max-width:5em}
+h2{font-size:clamp(32px,5vw,52px);letter-spacing:-.04em;margin:140px 0 30px}
+.uf{--open:414px;--closed:50px;--gap:14px;--angle:28deg;--depth:30px;--lens:700px;--speed:.7s;--ease:cubic-bezier(.7,0,.2,1)}
+.uf-row{display:block;position:relative;height:var(--closed);margin-bottom:var(--gap);color:#fff;text-decoration:none;cursor:pointer;outline:none;transform:perspective(var(--lens)) translateZ(calc(var(--d) * var(--depth) * -1)) rotateX(calc(var(--side) * var(--angle)));transition:height var(--speed) var(--ease),transform var(--speed) var(--ease),opacity .6s}
+.uf-row:last-child{margin-bottom:0}
+.uf-row.open{height:var(--open);z-index:1;transform:perspective(var(--lens)) rotateX(var(--tx,0deg)) rotateY(var(--ty,0deg))}
+.uf-face{position:absolute;inset:0;overflow:hidden;border-radius:14px;background:#333;transition:box-shadow var(--speed)}
+.uf-row.open .uf-face{box-shadow:0 24px 50px rgba(0,0,0,.28)}
+.uf-row:focus-visible .uf-face{outline:3px solid #2f5cff;outline-offset:3px}
+.uf-media{position:absolute;left:-2%;width:104%;top:50%;height:calc(var(--open) + 20px);object-fit:cover;translate:var(--px,0) calc(-50% + var(--py,0px))}
+.uf-face::before{content:"";position:absolute;inset:0;z-index:1;background:rgba(0,0,0,.45);transition:background var(--speed)}
+.uf-row.open .uf-face::before{background:linear-gradient(transparent 45%,rgba(0,0,0,.6))}
+.uf-face::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.22) 50%,transparent 60%);translate:-100% 0}
+.uf-row.open .uf-face::after{translate:100% 0;transition:translate 1.1s ease .3s}
+.uf-bar,.uf-info{position:absolute;z-index:2;left:22px;right:22px;transition:opacity .3s}
+.uf-bar{top:0;height:var(--closed);display:flex;align-items:center;gap:16px;font-size:17px;font-weight:500}
+.uf-bar small{font-size:10px;opacity:.7}
+.uf-bar em{margin-left:auto;font-size:10px}
+.uf-info{bottom:22px;opacity:0}
+.uf-info span{display:inline-block;padding:4px 10px;border-radius:20px;background:rgba(255,255,255,.2);font-size:11px;font-weight:600}
+.uf-info h3{margin:8px 0 4px;font-size:clamp(30px,6vw,52px);letter-spacing:-.035em;line-height:1.05}
+.uf-info p{margin:0;font-size:13px}
+.open .uf-bar{opacity:0}
+.open .uf-info{opacity:1;transition-delay:.3s}
+.uf-row.wait{opacity:0;transform:perspective(var(--lens)) rotateX(-80deg)}
+.uf.text{--gap:0px;--closed:68px;--angle:0deg;--depth:0px}
+.text .uf-row:not(.open){color:#14130f;border-bottom:1px solid #0002}
+.text .uf-row:not(.open) .uf-face{background:none}
+.text .uf-row:not(.open) .uf-media,.text .uf-row:not(.open) .uf-face::before{opacity:0}
+.text .uf-bar{left:8px;right:8px;font-size:26px}
+.uf-cursor{position:fixed;left:0;top:0;width:64px;height:64px;margin:-32px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;font-size:12px;font-weight:600;pointer-events:none;opacity:0;scale:.4;transition:opacity .2s,scale .2s;z-index:9}
+.uf-cursor.show{opacity:1;scale:1}
+.uf-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:600px){.uf{--open:300px;--angle:18deg;--depth:14px}}
+@media(prefers-reduced-motion:reduce){.uf,.uf *{--speed:0s;transition:none!important}.uf-face::after{display:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Selected work</h1>
+  <div id="work"></div>
+  <h2>Or keep it quiet.</h2>
+  <div id="quiet"></div>
+</main>
+
+<script>
+function unfurlIndex(root, items, o = {}) {
+  const { trigger = 'hover', rows = 'image', start = 0, tilt = true, parallax = true, unfurl = true, viewCursor = true } = o;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  root.className = 'uf' + (rows === 'text' ? ' text' : '');
+  root.innerHTML = items.map((p, i) => `<a class="uf-row" tabindex="0" ${p.link ? `href="${p.link}"` : ''}>
+    <div class="uf-face">
+      ${p.video ? `<video class="uf-media" src="${p.video}" poster="${p.image}" muted loop playsinline preload="none"></video>` : `<img class="uf-media" src="${p.image}" alt="">`}
+      <div class="uf-bar"><small>${String(i + 1).padStart(2, '0')}</small>${p.title}<em>${p.tag} · ${p.year}</em></div>
+      <div class="uf-info"><span>${p.tag} · ${p.year}</span><h3>${p.title}</h3><p>${p.text}</p></div>
+    </div></a>`).join('') + '<div class="uf-sr" aria-live="polite"></div><div class="uf-cursor" aria-hidden="true">View</div>';
+
+  const els = [...root.querySelectorAll('.uf-row')];
+  const live = root.querySelector('.uf-sr'), cursor = root.querySelector('.uf-cursor');
+  let current = -1, lock = 0, wasOpen = false;
+
+  function open(i) {
+    if (i === current) return;
+    current = i;
+    lock = performance.now() + 300; // ignore rows sliding under a still-moving pointer
+    els.forEach((el, k) => {
+      const on = k === i, video = el.querySelector('video');
+      el.classList.toggle('open', on);
+      el.setAttribute('aria-expanded', on);
+      el.style.setProperty('--d', Math.abs(k - i));
+      el.style.setProperty('--side', Math.sign(i - k));
+      ['--tx', '--ty', '--px', '--py'].forEach(v => el.style.removeProperty(v));
+      if (video) on && !calm ? video.play().catch(() => {}) : video.pause();
+    });
+    live.textContent = `${items[i].title}, ${i + 1} of ${items.length}`;
+  }
+
+  els.forEach((el, i) => {
+    el.addEventListener('pointerdown', () => wasOpen = current === i);
+    el.addEventListener('click', e => {
+      if (e.detail && !wasOpen) e.preventDefault(); // first tap opens, second visits
+      open(i);
+    });
+    el.addEventListener('focus', () => el.matches(':focus-visible') && open(i));
+    el.addEventListener('keydown', e => {
+      const next = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: els.length - 1 }[e.key];
+      if (next === undefined) return;
+      e.preventDefault();
+      const k = Math.max(0, Math.min(els.length - 1, next));
+      open(k); els[k].focus({ preventScroll: true });
+    });
+    el.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch') return;
+      if (trigger === 'hover' && performance.now() > lock) open(i);
+      const on = current === i;
+      cursor.classList.toggle('show', viewCursor && on && !!items[i].link);
+      cursor.style.translate = `${e.clientX}px ${e.clientY}px`;
+      if (!on || calm) return;
+      const r = el.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      if (tilt) { el.style.setProperty('--tx', `${-y * 5}deg`); el.style.setProperty('--ty', `${x * 4}deg`); }
+      if (parallax) { el.style.setProperty('--px', `${-x * 14}px`); el.style.setProperty('--py', `${-y * 14}px`); }
+    });
+    el.addEventListener('pointerleave', () => {
+      cursor.classList.remove('show');
+      ['--tx', '--ty', '--px', '--py'].forEach(v => el.style.removeProperty(v));
+    });
+  });
+
+  open(start);
+
+  if (trigger === 'scroll') addEventListener('scroll', () => {
+    const r = root.getBoundingClientRect();
+    open(Math.max(0, Math.min(els.length - 1, Math.floor((innerHeight / 2 - r.top) / r.height * els.length))));
+  }, { passive: true });
+
+  if (unfurl && !calm) {
+    els.forEach(el => el.classList.add('wait'));
+    const seen = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      els.forEach((el, k) => setTimeout(() => el.classList.remove('wait'), k * 90));
+      seen.disconnect();
+    }, { threshold: .15 });
+    seen.observe(root);
+  }
+}
+
+// Items: title, tag, year, text, image, and optionally link and video
+const make = (list) => list.map(([title, tag, year, text]) => ({
+  title, tag, year, text, link: '#', image: `https://picsum.photos/seed/${title.replace(' ', '')}/1400/900`
+}));
+
+// Options: trigger 'hover' | 'click' | 'scroll' (tap works in all), rows 'image' | 'text'
+unfurlIndex(document.getElementById('work'), make([
+  ['Candy', 'Campaign', 2026, 'A sweet print story for a summer drop.'],
+  ['Daylight', 'Editorial', 2026, 'Street portraits in hard midday sun.'],
+  ['Heatwave', 'Brand identity', 2025, 'A warm identity for a new studio.'],
+  ['Altitude', 'Campaign', 2025, 'Red against open sky for an outdoor label.'],
+  ['Blue Hour', 'Art direction', 2025, 'Quiet frames shot after sunset.'],
+  ['Fuchsia', 'Lookbook', 2024, 'One colour, head to toe.'],
+  ['Neon', 'Music', 2024, 'Cover art lit by signs.'],
+  ['Bloom', 'Beauty', 2024, 'Soft focus for a skincare launch.']
+]), { start: 3 });
+
+unfurlIndex(document.getElementById('quiet'), make([
+  ['Linea', 'Architecture', 2026, 'A striped facade, photographed for a city guide.'],
+  ['Stools', 'Interior', 2025, 'Seating for a small cafe.'],
+  ['Ribbon', 'Motion', 2025, 'Looping titles for a festival.'],
+  ['Terrace', 'Architecture', 2024, 'Stepped gardens above the street.'],
+  ['Pedestal', 'Product launch', 2024, 'Objects given room to breathe.']
+]), { rows: 'text' });
+</script>
+</body>
+</html>

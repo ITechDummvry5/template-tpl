@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FAQ</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;800&display=swap">
+<style>
+:root{--bg:#000;--fg:#fff;--line:rgba(255,255,255,.28);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:Inter,system-ui,sans-serif;font-size:13px;line-height:1.35;overflow-x:hidden}
+svg.defs{position:absolute;width:0;height:0}
+
+/* Hero: three oversized letters, faded + grainy */
+.hero{position:relative;height:min(100vh,820px);min-height:560px;overflow:hidden}
+.L{position:absolute;font-weight:800;line-height:.8;color:transparent;user-select:none;
+  background:linear-gradient(var(--a,160deg),#fff 15%,rgba(255,255,255,0) 85%);
+  -webkit-background-clip:text;background-clip:text;filter:url(#grain)}
+.L.f{font-size:clamp(280px,48vw,520px);left:12%;top:-6%;--a:170deg;transform:rotate(-8deg)}
+.L.a{font-size:clamp(280px,48vw,520px);right:8%;top:6%;--a:15deg;transform:rotate(12deg)}
+.L.q{font-size:clamp(300px,52vw,560px);left:24%;top:46%;--a:200deg;transform:rotate(-14deg)}
+.hero p{position:absolute;margin:0;max-width:19ch;font-size:12px}
+.hero .p1{left:1%;top:44%}
+.hero .p2{left:56%;top:73%;max-width:34ch}
+
+/* List */
+.list{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:0 4vw;padding:12vh 0 14vh}
+.list .tag{padding-left:1%;max-width:20ch;font-size:12px;font-weight:500}
+.faq{list-style:none;margin:0;padding:0;max-width:720px;width:100%}
+.faq li{border-top:1px solid var(--line)}
+.faq li:first-child{border-top:0}
+.faq button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;gap:24px;width:100%;padding:14px 0;cursor:pointer;font-size:15px;font-weight:400}
+.faq button:focus-visible{outline:1px solid #fff;outline-offset:4px}
+.dot{flex:none;width:8px;height:8px;border-radius:50%;background:#fff;transition:transform .3s,opacity .3s}
+.faq li.open .dot{opacity:.45;transform:scale(.6)}
+.ans{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s ease}
+.ans>div{overflow:hidden}
+.ans p{margin:0;padding:2px 24px 20px 0;font-size:11.5px;line-height:1.7;color:rgba(255,255,255,.85);max-width:90ch}
+li.open .ans{grid-template-rows:1fr}
+
+@media(max-width:720px){
+  .hero{height:auto;min-height:0;padding:0 5vw 8vh}
+  .hero{display:flex;flex-direction:column;gap:24px;padding-top:0}
+  .L{position:relative;inset:auto}
+  .hero .p1,.hero .p2{position:static;max-width:none}
+  .hero{height:140vh}
+  .hero .p1{position:absolute;left:5vw;top:46%;max-width:24ch}
+  .hero .p2{position:absolute;left:30%;right:5vw;top:82%;max-width:none}
+  .L.f{left:-4%;top:-4%}.L.a{right:-8%;top:10%}.L.q{left:14%;top:48%}
+  .list{grid-template-columns:1fr;padding:6vh 5vw 12vh;gap:32px}
+}
+@media(prefers-reduced-motion:reduce){.ans,.dot{transition:none}}
+</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true"><filter id="grain" x="0" y="0" width="100%" height="100%">
+  <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" result="n"/>
+  <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 2.2 -.6" result="m"/>
+  <feComposite in="SourceGraphic" in2="m" operator="in" result="g"/>
+  <feBlend in="g" in2="SourceGraphic" mode="normal"/>
+</filter></svg>
+
+<header class="hero">
+  <span class="L f" aria-hidden="true">F</span>
+  <span class="L a" aria-hidden="true">A</span>
+  <span class="L q" aria-hidden="true">Q</span>
+  <h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">FAQ</h1>
+  <p class="p1">Welcome to our FAQ section, where we address the most common inquiries about our premium dental services.</p>
+  <p class="p2">We understand that choosing the right dental care can be filled with questions, and we're here to provide the answers. Dive into our comprehensive list to better understand our offerings, our approach, and our commitment to excellence.</p>
+</header>
+
+<main class="list">
+  <div class="tag">Your smile and well-being are our top priorities.</div>
+  <ul class="faq" id="faq">
+    <li class="open"><button aria-expanded="true">Do you offer sedation dentistry for anxious patients?<span class="dot"></span></button>
+      <div class="ans"><div><p>Yes, we understand that dental procedures can be daunting for some patients. To ensure a comfortable and stress-free experience, we offer sedation dentistry options for those who experience anxiety or fear. Our trained professionals prioritize your safety and well-being, ensuring that the sedation process is both effective and secure. Please discuss any concerns or questions with our team, and we'll be happy to accommodate your needs.</p></div></div></li>
+    <li><button aria-expanded="false">How long will my treatment take?<span class="dot"></span></button>
+      <div class="ans"><div><p>It depends on the procedure. A check-up or cleaning usually takes under an hour, while restorative or cosmetic work may need several visits. After your consultation we'll give you a clear timeline.</p></div></div></li>
+    <li><button aria-expanded="false">How can I maintain my dental health post-treatment?<span class="dot"></span></button>
+      <div class="ans"><div><p>Brush twice daily, floss once a day, and keep your regular check-ups. We'll also give you aftercare instructions specific to your treatment.</p></div></div></li>
+    <li><button aria-expanded="false">Do you have in-house dental specialists for complex procedures?<span class="dot"></span></button>
+      <div class="ans"><div><p>Yes. Our team includes specialists, so most complex procedures can be done under one roof without referrals.</p></div></div></li>
+    <li><button aria-expanded="false">What measures are you taking to ensure safety amid COVID-19?<span class="dot"></span></button>
+      <div class="ans"><div><p>We follow strict sterilization and sanitation protocols, use protective equipment, and space appointments to limit waiting-room contact.</p></div></div></li>
+    <li><button aria-expanded="false">Can I have a virtual consultation before coming in?<span class="dot"></span></button>
+      <div class="ans"><div><p>Yes. Book a video consultation to discuss your concerns, review options, and plan next steps before your first visit.</p></div></div></li>
+  </ul>
+</main>
+
+<script>
+document.getElementById('faq').addEventListener('click',function(e){
+  var b=e.target.closest('button'); if(!b) return;
+  var li=b.parentElement, open=li.classList.contains('open');
+  this.querySelectorAll('li').forEach(function(x){x.classList.remove('open');x.firstElementChild.setAttribute('aria-expanded','false')});
+  if(!open){li.classList.add('open');b.setAttribute('aria-expanded','true')}
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Transition section</title>
+<meta name="claude:search" content="A full-screen image and stats slideshow. Three white rounded cards glide to new positions on every slide while two image panels reshape around them and the picture crossfades. Resembles a Framer transition section template.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--ink:#0d0d0d;--muted:#555;--r:24px;--t:1.1s;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){background:#fff}}
+html,body{height:100%;margin:0;background:#fff}
+body{color:var(--ink);font-family:"Instrument Sans","Helvetica Neue",Arial,sans-serif;overflow:hidden}
+.stage{position:relative;height:100%;width:100%;overflow:hidden;background:#fff}
+.pic{position:absolute;inset:0;opacity:0;transition:opacity var(--t) ease}
+.pic.on{opacity:1}
+.pic i{position:absolute;inset:0;transition:clip-path var(--t) cubic-bezier(.65,0,.25,1)}
+.tile{position:absolute;background:#fff;box-shadow:0 0 0 1px #fff;border-radius:var(--r);display:flex;flex-direction:column;justify-content:center;padding:0 clamp(14px,1.6vw,22px);box-sizing:border-box;transition:border-radius var(--t) ease,left var(--t) cubic-bezier(.65,0,.25,1),top var(--t) cubic-bezier(.65,0,.25,1),width var(--t) cubic-bezier(.65,0,.25,1),height var(--t) cubic-bezier(.65,0,.25,1)}
+.in{transition:opacity .4s ease,transform .4s ease}
+.swap .in{opacity:0;transform:translateY(14px)}
+.num{font-size:clamp(30px,4.2vw,58px);line-height:1;letter-spacing:-.02em}
+.num small{font-size:.62em;color:var(--muted);margin-right:.06em}
+.lab{margin-top:8px;font-size:clamp(12px,1.35vw,19px);letter-spacing:.03em;text-transform:uppercase}
+.best{display:flex;align-items:center;gap:clamp(12px,3vw,48px);flex-wrap:wrap}
+.best h2{margin:0;font-weight:400;font-size:clamp(26px,3.6vw,48px);line-height:.95;letter-spacing:-.02em}
+.best span{font-size:clamp(14px,1.7vw,22px)}
+@media (prefers-reduced-motion:reduce){.pic,.pic i,.tile,.in{transition:none}}
+</style>
+</head>
+<body>
+<main class="stage" id="stage"></main>
+<script>
+// geometry in % of the stage: tiles [left,top,width,height]; panels as clip insets [top,right,bottom,left]
+var S=[
+ {r:[[1,1,0,1],[0,1,0,1],[0,1,1,1]],
+  t:[[0,0,41.6,37.5],[41.6,37.5,25,37.5],[66.7,62.5,33.3,37.5]],
+  p:[[0,0,37.5,41.6],[37.5,33.3,0,0]],
+  c:[["+","1k","Artboards"],["%","98","Satisfaction"],["+","10","Specialists"]],
+  g:"radial-gradient(circle at 70% 30%,#ffb02e 0,#e8530f 35%,#8a1608 70%,#2a0a05 100%)"},
+ {r:[[1,1,1,0],[1,0,1,0],[1,0,1,1]],
+  t:[[75,0,25,37.5],[50,37.5,25,37.5],[0,62.5,50,37.5]],
+  p:[[0,25,37.5,0],[37.5,0,0,50]],
+  c:[["+","1K","Artboards"],["+","15","Years"],"best"],
+  g:"radial-gradient(circle at 30% 35%,#e9a46a 0,#c8642c 20%,#2f7274 50%,#194a4d 100%)"},
+ {r:[[1,1,0,1],[0,1,0,1],[0,1,1,1]],
+  t:[[0,0,25,37.5],[25,37.5,25,37.5],[50,62.5,50,37.5]],
+  p:[[0,0,37.5,25],[37.5,50,0,0]],
+  c:[["+","200","Complete projects"],["","98 %","Distribution"],["$","5.3M","Revenue generated"]],
+  g:"radial-gradient(circle at 25% 75%,#e00000 0,#a80000 30%,#3a0000 65%,#0a0000 100%)"}
+];
+var st=document.getElementById("stage"),pics=[],tiles=[],cur=0;
+S.forEach(function(s,i){
+  var d=document.createElement("div");d.className="pic"+(i?"":" on");
+  for(var k=0;k<2;k++){var e=document.createElement("i");e.style.background=s.g;d.appendChild(e)}
+  st.appendChild(d);pics.push(d);
+});
+for(var k=0;k<3;k++){var t=document.createElement("div");t.className="tile";t.innerHTML='<div class="in"></div>';st.appendChild(t);tiles.push(t)}
+function html(c){
+  if(c==="best")return '<div class="best"><h2>OUR<br>PERSONAL<br>BEST</h2><span>Forbes &nbsp; intel &nbsp; llc</span></div>';
+  return '<div class="num">'+(c[0]?'<small>'+c[0]+'</small>':'')+c[1]+'</div><div class="lab">'+c[2]+'</div>';
+}
+function place(i){
+  var s=S[i];
+  tiles.forEach(function(t,k){var g=s.t[k];
+    t.style.left=g[0]+"%";t.style.top=g[1]+"%";t.style.width=g[2]+"%";t.style.height=g[3]+"%";
+    t.style.borderRadius=s.r[k].map(function(v){return v?"24px":"0"}).join(" ");});
+  pics.forEach(function(d,j){d.classList.toggle("on",j===i);
+    [].forEach.call(d.children,function(e,k){var p=[0,0,0,0];
+      e.style.clipPath="inset("+p[0]+"% "+p[1]+"% "+p[2]+"% "+p[3]+"% round 0px)"});});
+}
+function text(i){tiles.forEach(function(t,k){t.firstChild.innerHTML=html(S[i].c[k])})}
+function go(i){
+  st.classList.add("swap");
+  place(i);
+  setTimeout(function(){text(i);st.classList.remove("swap")},450);
+  cur=i;
+}
+place(0);text(0);
+setInterval(function(){go((cur+1)%S.length)},4500);
+</script>
+</body>
+</html>

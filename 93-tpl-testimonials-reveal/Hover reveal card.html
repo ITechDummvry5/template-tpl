@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hover reveal card</title>
+<meta name="claude:search" content="A team member card that sits flat and light by default. On hover or focus the card turns dark, tilts, and slides aside to reveal a portrait photo card behind it. Looks like a profile or testimonial card with a reveal effect.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --page:#ffffff; --card:#f8f4f1; --card-line:#e4dfda; --ink:#161616; --muted:#4a4744;
+  --dark:#1a1a1a; --dark-ink:#ffffff; --dark-muted:#bdbab6;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --page:#0e0e0e; --card:#f8f4f1; --card-line:#d6d0ca; }
+}
+:root[data-theme="dark"]{ --page:#0e0e0e; --card:#f8f4f1; --card-line:#d6d0ca; }
+html{ scroll-padding-top:env(safe-area-inset-top,0px); height:100%; }
+body{
+  margin:0; height:100%; background:var(--page);
+  display:grid; place-items:center;
+  font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+.stage{ position:relative; width:270px; height:330px; outline:none; cursor:pointer; }
+
+.photo,.card{ position:absolute; inset:0; border-radius:14px; }
+.photo{
+  opacity:0; transform:translate(0,0) rotate(0deg) scale(.96);
+  transition:transform .6s cubic-bezier(.2,.8,.2,1), opacity .4s ease;
+  overflow:hidden;
+  background:linear-gradient(#d9d3cc,#c9c1b8);
+}
+.photo svg{ width:100%; height:100%; display:block; }
+
+.card{
+  box-sizing:border-box; padding:18px 18px 20px;
+  display:flex; flex-direction:column; justify-content:space-between;
+  background:var(--card); border:1px solid var(--card-line); color:var(--ink);
+  transition:transform .6s cubic-bezier(.2,.8,.2,1), background-color .4s ease, color .4s ease, border-color .4s ease;
+}
+.card h2{ margin:0; font-size:21px; font-weight:650; letter-spacing:-.01em; }
+.card .role{ margin:4px 0 0; font-size:10.5px; font-weight:500; }
+.card .bio{ margin:0; font-size:14px; line-height:1.3; color:var(--muted); transition:color .4s ease; }
+
+.stage:hover .photo,.stage:focus-visible .photo{
+  opacity:1; transform:translate(-26px,-34px) rotate(3.5deg) scale(1);
+}
+.stage:hover .card,.stage:focus-visible .card{
+  background:var(--dark); border-color:var(--dark); color:var(--dark-ink);
+  transform:translate(24px,30px) rotate(-8deg);
+}
+.stage:hover .bio,.stage:focus-visible .bio{ color:var(--dark-muted); }
+.stage:focus-visible{ outline:2px solid #6b8cff; outline-offset:14px; border-radius:14px; }
+
+@media (prefers-reduced-motion: reduce){
+  .photo,.card,.bio{ transition-duration:.01s; }
+}
+</style>
+</head>
+<body>
+<div class="stage" tabindex="0" role="group" aria-label="Edgar po, Co-Founder and Senior Designer">
+  <div class="photo" aria-hidden="true">
+    <!-- Placeholder portrait. Replace the <svg> with <img src="your-photo.jpg" style="width:100%;height:100%;object-fit:cover"> -->
+    <svg viewBox="0 0 270 330" preserveAspectRatio="xMidYMid slice">
+      <rect width="270" height="330" fill="#d4cdc5"/>
+      <path d="M40 330c0-60 45-95 95-95s95 35 95 95z" fill="#2b2522"/>
+      <rect x="118" y="165" width="34" height="80" rx="14" fill="#6b4a3a"/>
+      <ellipse cx="135" cy="125" rx="40" ry="50" fill="#7a5644"/>
+      <path d="M92 118c-4-45 30-68 60-62 30 5 46 32 38 62-8-22-24-30-44-30s-40 8-54 30z" fill="#e8c26a"/>
+    </svg>
+  </div>
+  <div class="card">
+    <div>
+      <h2>Edgar po</h2>
+      <p class="role">Co-Founder &amp; Senior Designer</p>
+    </div>
+    <p class="bio">Niklas worked as a designer for 14 years, primarily creating digital experiences. He currently lives and works in Vällingby, Sweden.</p>
+  </div>
+</div>
+</body>
+</html>
