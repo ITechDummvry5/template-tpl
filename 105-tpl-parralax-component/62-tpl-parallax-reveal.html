@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parallax Reveal · Component Collection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<!-- ============================================================
+  PARALLAX REVEAL · visual collection (one file, no dependencies)
+  To reuse a section: copy #pr-css, #pr-kit-css and #pr-js once,
+  then copy that section's markup and set your own image.
+  Options are data-attributes on each .pr (data-reveal, data-depth,
+  data-radius, data-bg, data-ratio, data-duration, data-delay ...).
+============================================================= -->
+
+<style id="pr-css">
+  /* ===== CORE CSS ===== */
+  .pr {
+    --pr-bg: #e9e9e9;
+    --pr-r: 24px;
+    --pr-depth: 60px;
+    --pr-dur: 1200ms;
+    --pr-delay: 0ms;
+    --pr-ease: cubic-bezier(.77, 0, .18, 1);
+    --pr-ratio: 16 / 9;
+    --pr-from: 100% 0 0 0;               /* mask start: top right bottom left */
+    position: relative;
+    margin: 0;
+    overflow: hidden;
+    isolation: isolate;
+    aspect-ratio: var(--pr-ratio);
+    background: var(--pr-bg);
+    border-radius: var(--pr-r);
+  }
+  @media (max-width: 640px) { .pr { aspect-ratio: var(--pr-ratio-m, var(--pr-ratio)); } }
+  .pr.fill { aspect-ratio: auto; height: 100%; }       /* fill a sized parent (bento grids) */
+
+  .pr-mask { position: absolute; inset: 0; }
+  .pr.is-ready .pr-mask {
+    clip-path: inset(var(--pr-from) round var(--pr-r));
+    transition: clip-path var(--pr-dur) var(--pr-ease) var(--pr-delay);
+  }
+  .pr.is-ready.is-in .pr-mask { clip-path: inset(0 0 0 0 round var(--pr-r)); }
+  .pr[data-reveal="none"] .pr-mask { clip-path: none !important; transition: none !important; }
+
+  .pr-layer {
+    position: absolute; left: 0; right: 0;
+    top: calc(var(--pr-depth) * -1); bottom: calc(var(--pr-depth) * -1);
+    will-change: transform; transform: translate3d(0, 0, 0);
+  }
+  .pr-layer picture, .pr-layer img { display: block; width: 100%; height: 100%; }
+  .pr-layer img { object-fit: cover; }
+
+  /* optional text on top of the image: fades up after the reveal */
+  .pr-over {
+    position: absolute; inset: 0; z-index: 2;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    padding: var(--pr-pad, 28px); color: #fff;
+    background: linear-gradient(to top, rgb(0 0 0 / .68), rgb(0 0 0 / 0) 62%);
+  }
+  .pr.is-ready .pr-over {
+    opacity: 0; transform: translateY(10px);
+    transition: opacity .7s ease, transform .7s ease;
+    transition-delay: calc(var(--pr-delay) + var(--pr-dur) * .6);
+  }
+  .pr.is-ready.is-in .pr-over { opacity: 1; transform: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pr .pr-mask { clip-path: none !important; transition: none !important; }
+    .pr .pr-layer { top: 0; bottom: 0; transform: none !important; will-change: auto; }
+    .pr .pr-over { opacity: 1 !important; transform: none !important; transition: none !important; }
+  }
+</style>
+
+<style id="pr-kit-css">
+  /* ===== LAYOUT CSS (ready-made components, optional) ===== */
+  .prk-tag { display: inline-block; font-size: 11px; font-weight: 500; opacity: .75; margin-bottom: 8px; }
+  .pr-over h3 { margin: 0; font-size: clamp(20px, 3.2vw, 34px); line-height: 1.1; font-weight: 600; letter-spacing: -.02em; }
+  .pr-over p  { margin: 8px 0 0; max-width: 44ch; font-size: 13px; line-height: 1.5; opacity: .85; }
+  .pr-over.center { align-items: center; justify-content: center; text-align: center; background: rgb(0 0 0 / .32); }
+  .prk-btn { align-self: flex-start; display: inline-block; margin-top: 16px; padding: 8px 14px; border-radius: 99px;
+             background: #fff; color: #000; font-size: 12px; font-weight: 600; text-decoration: none; }
+  .pr-over.center .prk-btn { align-self: center; }
+
+  .prk-split { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+  .prk-split + .prk-split { margin-top: 40px; }
+  .prk-split.rev .pr { order: 2; }
+  .prk-text .prk-btn { background: #000; color: #fff; }
+  .prk-text h3 { margin: 0; font-size: 24px; line-height: 1.15; letter-spacing: -.02em; }
+  .prk-text p { margin: 10px 0 0; max-width: 42ch; color: #6b6b6b; font-size: 13px; line-height: 1.6; }
+
+  .prk-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .prk-card h4 { margin: 12px 0 2px; font-size: 14px; font-weight: 600; }
+  .prk-card p { margin: 0; color: #6b6b6b; font-size: 12px; }
+
+  .prk-bento { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 190px; gap: 12px; }
+  .prk-bento .a { grid-column: span 2; grid-row: span 2; }
+  .prk-bento .d { grid-column: span 2; }
+
+  .prk-team { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px; }
+  .prk-person { width: 132px; text-align: center; }
+  .prk-person h4 { margin: 10px 0 0; font-size: 13px; font-weight: 600; }
+  .prk-person p { margin: 0; color: #6b6b6b; font-size: 12px; }
+
+  .prk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+  .prk-grid p { margin: 6px 0 0; font-size: 12px; font-weight: 500; }
+
+  @media (max-width: 760px) {
+    .prk-split { grid-template-columns: 1fr; gap: 20px; }
+    .prk-split.rev .pr { order: 0; }
+    .prk-cards { grid-template-columns: 1fr; }
+    .prk-bento { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 150px; }
+    .prk-bento .a { grid-row: span 1; }
+  }
+</style>
+
+<style>
+  /* ===== PAGE STYLES ONLY (not part of the components) ===== */
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #0a0a0a; font: 400 13px/1.55 Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  .page { max-width: 1080px; margin: 0 auto; padding: 72px 24px 160px; }
+  .intro h1 { margin: 0; font-size: 34px; line-height: 1.05; letter-spacing: -.035em; }
+  .lead { max-width: 46ch; margin: 12px 0 0; color: #6b6b6b; font-size: 14px; }
+  .sec { margin-top: 120px; }
+  .intro + .sec { margin-top: 48px; }
+  .sec-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 16px; }
+  .sec-head h2 { margin: 0; font-size: 13px; font-weight: 600; }
+  .sec-head p { margin: 0; color: #8a8a8a; font-size: 12px; }
+  @media (max-width: 640px) { .page { padding: 40px 18px 120px; } .sec { margin-top: 88px; } }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="intro">
+    <h1>Parallax Reveal</h1>
+    <p class="lead">Images that open from 11 directions and drift at their own pace as you scroll.</p>
+  </header>
+
+  <section class="sec" id="hero">
+    <div class="sec-head"><h2>Hero banner</h2><p>Text fades up once the image has opened.</p></div>
+        <figure class="pr" data-reveal="center-x" data-ratio="21/9" data-ratio-mobile="4/5" data-radius="20" data-depth="80" data-bg="#ececec" data-duration="1500" data-easing="cubic-bezier(.22,1,.36,1)">
+          <div class="pr-mask"><div class="pr-layer">
+            <picture>
+              <source media="(max-width: 640px)" data-demo-m="q">
+              <img data-demo="b" alt="Dark mountain silhouettes under a gray sky" width="1600" height="1000" decoding="async">
+            </picture>
+          </div></div>
+          <figcaption class="pr-over">
+            <span class="prk-tag">Collection 01</span>
+            <h3>Quiet landscapes</h3>
+            <p>A short line that sits on the image and fades in after the reveal finishes.</p>
+            <a class="prk-btn" href="#">Explore</a>
+          </figcaption>
+        </figure>
+      
+  </section>
+
+  <section class="sec" id="split">
+    <div class="sec-head"><h2>Split feature</h2><p>Each image enters from the side it sits on.</p></div>
+        <div class="prk-split">
+          <figure class="pr" data-reveal="left" data-ratio="4/5" data-radius="16" data-depth="50" data-bg="#ececec">
+            <div class="pr-mask"><div class="pr-layer"><img data-demo="c" alt="Soft gray hills in morning haze" width="1600" height="1000" decoding="async"></div></div>
+          </figure>
+          <div class="prk-text">
+            <span class="prk-tag">Feature</span>
+            <h3>Depth you can feel while scrolling</h3>
+            <p>The image drifts slower than the page, so a flat photo gains a sense of space without any library.</p>
+            <a class="prk-btn" href="#">Read more</a>
+          </div>
+        </div>
+        <div class="prk-split rev">
+          <figure class="pr" data-reveal="right" data-ratio="4/5" data-radius="16" data-depth="50" data-reverse="true" data-bg="#ececec">
+            <div class="pr-mask"><div class="pr-layer"><img data-demo="d" alt="Light gray peaks with a faint sun at the left" width="1600" height="1000" decoding="async"></div></div>
+          </figure>
+          <div class="prk-text">
+            <span class="prk-tag">Feature</span>
+            <h3>Flip the layout, reverse the drift</h3>
+            <p>This one sits on the right, enters from the right, and moves the other way as you scroll.</p>
+            <a class="prk-btn" href="#">Read more</a>
+          </div>
+        </div>
+      
+  </section>
+
+  <section class="sec" id="cards">
+    <div class="sec-head"><h2>Card row</h2><p>Cards enter one after another.</p></div>
+        <div class="prk-cards">
+          <article class="prk-card">
+            <figure class="pr" data-reveal="bottom" data-ratio="4/5" data-radius="14" data-depth="30" data-delay="0" data-duration="1000" data-bg="#ececec">
+              <div class="pr-mask"><div class="pr-layer"><img data-demo="e" alt="Dark ridge lines against a graduated sky" width="1600" height="1000" decoding="async"></div></div>
+            </figure>
+            <h4>North ridge</h4><p>Sunrise · 6 min read</p>
+          </article>
+          <article class="prk-card">
+            <figure class="pr" data-reveal="bottom" data-ratio="4/5" data-radius="14" data-depth="30" data-delay="140" data-duration="1000" data-bg="#ececec">
+              <div class="pr-mask"><div class="pr-layer"><img data-demo="f" alt="Pale hills fading into fog" width="1600" height="1000" decoding="async"></div></div>
+            </figure>
+            <h4>Fog valley</h4><p>Morning · 4 min read</p>
+          </article>
+          <article class="prk-card">
+            <figure class="pr" data-reveal="bottom" data-ratio="4/5" data-radius="14" data-depth="30" data-delay="280" data-duration="1000" data-bg="#ececec">
+              <div class="pr-mask"><div class="pr-layer"><img data-demo="c" alt="Layered gray mountains with a bright sun" width="1600" height="1000" decoding="async"></div></div>
+            </figure>
+            <h4>Still water</h4><p>Midday · 5 min read</p>
+          </article>
+        </div>
+      
+  </section>
+
+  <section class="sec" id="strip">
+    <div class="sec-head"><h2>Parallax strip</h2><p>No entrance, only depth.</p></div>
+        <figure class="pr" data-reveal="none" data-ratio="32/9" data-ratio-mobile="16/9" data-radius="12" data-depth="150" data-reverse="true" data-bg="#ececec">
+          <div class="pr-mask"><div class="pr-layer"><img data-demo="e" alt="Dark mountain ridges used as a decorative divider" width="1600" height="1000" decoding="async"></div></div>
+          <figcaption class="pr-over center">
+            <h3>Depth without the entrance</h3>
+          </figcaption>
+        </figure>
+      
+  </section>
+
+  <section class="sec" id="bento">
+    <div class="sec-head"><h2>Bento gallery</h2><p>Every tile opens from a different corner.</p></div>
+        <div class="prk-bento">
+          <figure class="pr fill a" data-reveal="bottom-left" data-radius="14" data-depth="28" data-bg="#ececec" data-duration="1200">
+            <div class="pr-mask"><div class="pr-layer"><img data-demo="b" alt="Large dark mountain range" width="1600" height="1000" decoding="async"></div></div>
+          </figure>
+          <figure class="pr fill b" data-reveal="top-right" data-radius="14" data-depth="18" data-delay="120" data-bg="#ececec" data-duration="1000">
+            <div class="pr-mask"><div class="pr-layer"><img data-demo="a" alt="Bright peaks with a white sun" width="1600" height="1000" decoding="async"></div></div>
+          </figure>
+          <figure class="pr fill c" data-reveal="bottom-right" data-radius="14" data-depth="18" data-delay="240" data-bg="#ececec" data-duration="1000">
+            <div class="pr-mask"><div class="pr-layer"><img data-demo="e" alt="Dusk ridges in dark gray" width="1600" height="1000" decoding="async"></div></div>
+          </figure>
+          <figure class="pr fill d" data-reveal="top-left" data-radius="14" data-depth="18" data-delay="360" data-bg="#ececec" data-duration="1000">
+            <div class="pr-mask"><div class="pr-layer"><img data-demo="d" alt="Wide pale landscape with soft hills" width="1600" height="1000" decoding="async"></div></div>
+          </figure>
+        </div>
+      
+  </section>
+
+  <section class="sec" id="portraits">
+    <div class="sec-head"><h2>Circle portraits</h2><p>Frames that open from the center.</p></div>
+        <div class="prk-team">
+          <div class="prk-person">
+            <figure class="pr" data-reveal="center" data-ratio="1" data-radius="999" data-depth="14" data-delay="0" data-duration="1000" data-bg="#ececec">
+              <div class="pr-mask"><div class="pr-layer"><img data-demo="a" alt="Portrait placeholder, light gray landscape" width="400" height="400" decoding="async"></div></div>
+            </figure>
+            <h4>Ada Reyes</h4><p>Design</p>
+          </div>
+          <div class="prk-person">
+            <figure class="pr" data-reveal="center" data-ratio="1" data-radius="999" data-depth="14" data-delay="120" data-duration="1000" data-bg="#ececec">
+              <div class="pr-mask"><div class="pr-layer"><img data-demo="b" alt="Portrait placeholder, dark gray landscape" width="400" height="400" decoding="async"></div></div>
+            </figure>
+            <h4>Ben Cruz</h4><p>Engineering</p>
+          </div>
+          <div class="prk-person">
+            <figure class="pr" data-reveal="center" data-ratio="1" data-radius="999" data-depth="14" data-delay="240" data-duration="1000" data-bg="#ececec">
+              <div class="pr-mask"><div class="pr-layer"><img data-demo="c" alt="Portrait placeholder, mid gray landscape" width="400" height="400" decoding="async"></div></div>
+            </figure>
+            <h4>Cora Lim</h4><p>Product</p>
+          </div>
+          <div class="prk-person">
+            <figure class="pr" data-reveal="center" data-ratio="1" data-radius="999" data-depth="14" data-delay="360" data-duration="1000" data-bg="#ececec">
+              <div class="pr-mask"><div class="pr-layer"><img data-demo="e" alt="Portrait placeholder, charcoal landscape" width="400" height="400" decoding="async"></div></div>
+            </figure>
+            <h4>Dan Ortiz</h4><p>Support</p>
+          </div>
+        </div>
+      
+  </section>
+
+  <section class="sec" id="frame">
+    <div class="sec-head"><h2>Image frame</h2><p>The base component, with a portrait crop on phones.</p></div>
+        <figure class="pr" data-reveal="bottom-left" data-ratio="16/9" data-ratio-mobile="4/5" data-radius="20" data-depth="70" data-bg="#ececec" data-duration="1400" data-threshold="0.3">
+          <div class="pr-mask"><div class="pr-layer">
+            <picture>
+              <source media="(max-width: 640px)" data-demo-m="p">
+              <img data-demo="a" alt="Layered gray mountain ridges with a pale sun behind the nearest peak" width="1600" height="1000" decoding="async">
+            </picture>
+          </div></div>
+        </figure>
+      
+  </section>
+
+  <section class="sec" id="origins">
+    <div class="sec-head"><h2>All 11 origins</h2><p>Every direction side by side. They replay when they re-enter.</p></div>
+<div id="origins-grid"></div>
+  </section>
+</main>
+
+<script id="pr-js">
+  /* ===== CORE JS ===== */
+  (function () {
+    "use strict";
+
+    // mask start for each origin: inset(top right bottom left), fully collapsed at that edge, corner or center
+    var ORIGINS = {
+      "top": "0 0 100% 0",            "bottom": "100% 0 0 0",
+      "left": "0 100% 0 0",           "right": "0 0 0 100%",
+      "top-left": "0 100% 100% 0",    "top-right": "0 0 100% 100%",
+      "bottom-left": "100% 100% 0 0", "bottom-right": "100% 0 0 100%",
+      "center": "50% 50% 50% 50%",    "center-x": "50% 0 50% 0",    "center-y": "0 50% 0 50%"
+    };
+
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+    var active = new Set();   // frames near the viewport, the only ones tracked on scroll
+    var ticking = false;
+
+    function num(v, d) { var n = parseFloat(v); return isFinite(n) ? n : d; }
+    function clamp(n, a, b) { return Math.min(b, Math.max(a, n)); }
+
+    // one frame per scroll tick: read every rect first, then write every transform
+    function frame() {
+      ticking = false;
+      if (reduce.matches) return;
+      var vh = window.innerHeight, batch = [];
+      active.forEach(function (it) { if (it.depth) batch.push([it, it.el.getBoundingClientRect()]); });
+      batch.forEach(function (b) {
+        var it = b[0], r = b[1];
+        var p = clamp((vh - r.top) / (vh + r.height), 0, 1);          // 0 = entering at the bottom, 1 = leaving at the top
+        var y = (p - 0.5) * 2 * it.depth * (it.reverse ? -1 : 1);
+        it.layer.style.transform = "translate3d(0," + y.toFixed(2) + "px,0)";
+      });
+    }
+    function request() { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }
+
+    var near = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        var it = e.target._pr;
+        if (!it) return;
+        if (e.isIntersecting) active.add(it); else active.delete(it);
+      });
+      request();
+    }, { rootMargin: "150px 0px" });
+
+    function setup(el) {
+      if (el.hasAttribute("data-pr-ready")) return;
+      var layer = el.querySelector(".pr-layer");
+      if (!layer) return;
+      var d = el.dataset, s = el.style;
+      var reveal = (d.reveal || "bottom").toLowerCase();
+      if (reveal !== "none" && !(reveal in ORIGINS)) reveal = "bottom";
+
+      var it = { el: el, layer: layer, depth: Math.max(0, num(d.depth, 60)), reverse: d.reverse === "true" };
+      el._pr = it;
+      el.setAttribute("data-reveal", reveal);
+      el.setAttribute("data-pr-ready", "");
+
+      s.setProperty("--pr-depth", it.depth + "px");
+      s.setProperty("--pr-dur", num(d.duration, 1200) + "ms");
+      if (d.delay) s.setProperty("--pr-delay", Math.max(0, num(d.delay, 0)) + "ms");
+      if (d.easing) s.setProperty("--pr-ease", d.easing);
+      if (d.radius != null) s.setProperty("--pr-r", Math.max(0, num(d.radius, 24)) + "px");
+      if (d.bg) s.setProperty("--pr-bg", d.bg);
+      if (d.ratio) s.setProperty("--pr-ratio", d.ratio);
+      if (d.ratioMobile) s.setProperty("--pr-ratio-m", d.ratioMobile);
+
+      near.observe(el);
+
+      if (reveal === "none") return;
+      s.setProperty("--pr-from", ORIGINS[reveal]);
+      el.classList.add("is-ready");
+
+      var once = d.once !== "false";
+      // a frame taller than the viewport can never reach a high threshold, so cap it
+      var t = clamp(num(d.threshold, 0.25), 0, 1);
+      t = Math.min(t, 0.85 * window.innerHeight / Math.max(el.offsetHeight, 1));
+      var opts = { threshold: t > 0 ? [0, t] : [0], rootMargin: d.margin || "0px" };
+      var io;
+      function onHit(entries) {
+        entries.forEach(function (e) {
+          if (e.isIntersecting && e.intersectionRatio >= t - 0.001) {
+            el.classList.add("is-in");
+            if (once) io.disconnect();
+          } else if (!e.isIntersecting && !once) {
+            el.classList.remove("is-in");
+          }
+        });
+      }
+      try { io = new IntersectionObserver(onHit, opts); }
+      catch (err) { opts.rootMargin = "0px"; io = new IntersectionObserver(onHit, opts); }  // bad data-margin
+      io.observe(el);
+    }
+
+    function init(root) {
+      (root || document).querySelectorAll(".pr").forEach(setup);
+      request();
+    }
+
+    window.addEventListener("scroll", request, { passive: true });
+    window.addEventListener("resize", request);
+    window.addEventListener("load", request);
+    reduce.addEventListener("change", function () {
+      if (reduce.matches) active.forEach(function (it) { it.layer.style.transform = ""; });
+      request();
+    });
+
+    window.ParallaxReveal = { init: init, refresh: request };   // call init(container) after adding frames dynamically
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { init(); });
+    else init();
+  })();
+</script>
+
+<script>
+  /* ===== PAGE ONLY: fills in the demo images and builds the origin grid ===== */
+  (function () {
+    var IMG = {"a": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAwIDEwMDAiIHByZXNlcnZlQXNwZWN0UmF0aW89InhNaWRZTWlkIHNsaWNlIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9InMiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNlZmVmZWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmYWZhZmEiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTYwMCIgaGVpZ2h0PSIxMDAwIiBmaWxsPSJ1cmwoI3MpIi8+PGNpcmNsZSBjeD0iMTE1MiIgY3k9IjMwMCIgcj0iMTAwIiBmaWxsPSIjZmZmZmZmIi8+PHBvbHlnb24gcG9pbnRzPSIwLDEwMDAgMCwyNjggMTE0LDI0NiAyMjksMjk1IDM0MywzNjQgNDU3LDM5MyA1NzEsMzk2IDY4NiwzNTYgODAwLDI5NCA5MTQsMjk0IDEwMjksMjUxIDExNDMsMjM1IDEyNTcsMzEwIDEzNzEsMzI2IDE0ODYsMzgxIDE2MDAsNDAwIDE3MTQsMzc5IDE2MDAsMTAwMCIgZmlsbD0iI2QyZDJkMiIvPjxwb2x5Z29uIHBvaW50cz0iMCwxMDAwIDAsNTQ2IDExNCw1NDAgMjI5LDQ3NiAzNDMsNDExIDQ1NywzNzEgNTcxLDQ0MCA2ODYsNTA1IDgwMCw1NDQgOTE0LDU0MiAxMDI5LDQ3MSAxMTQzLDQzNCAxMjU3LDQwOSAxMzcxLDQzMSAxNDg2LDQ4OSAxNjAwLDU0NSAxNzE0LDU0MCAxNjAwLDEwMDAiIGZpbGw9IiNhYWFhYWEiLz48cG9seWdvbiBwb2ludHM9IjAsMTAwMCAwLDY4MiAxMTQsNjk1IDIyOSw2NTEgMzQzLDU3MiA0NTcsNjA2IDU3MSw2NDEgNjg2LDY5NyA4MDAsNjgzIDkxNCw2MjkgMTAyOSw1NTAgMTE0Myw1OTkgMTI1Nyw2NjUgMTM3MSw2OTkgMTQ4Niw2NTYgMTYwMCw2MDUgMTcxNCw1OTggMTYwMCwxMDAwIiBmaWxsPSIjNzY3Njc2Ii8+PHBvbHlnb24gcG9pbnRzPSIwLDEwMDAgMCw4MTIgMTE0LDg1MCAyMjksODA5IDM0Myw3MzMgNDU3LDc4MCA1NzEsODI0IDY4Niw4NDYgODAwLDc4MCA5MTQsNzUwIDEwMjksNzk5IDExNDMsODQ0IDEyNTcsODM2IDEzNzEsNzUyIDE0ODYsNzQ4IDE2MDAsODAxIDE3MTQsODUwIDE2MDAsMTAwMCIgZmlsbD0iIzNmM2YzZiIvPjwvc3ZnPg==", "b": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAwIDEwMDAiIHByZXNlcnZlQXNwZWN0UmF0aW89InhNaWRZTWlkIHNsaWNlIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9InMiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMxYzFjMWMiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM5YTlhOWEiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTYwMCIgaGVpZ2h0PSIxMDAwIiBmaWxsPSJ1cmwoI3MpIi8+PGNpcmNsZSBjeD0iNDgwIiBjeT0iMzYwIiByPSIxMTAiIGZpbGw9IiNmMmYyZjIiLz48cG9seWdvbiBwb2ludHM9IjAsMTAwMCAwLDM5NSAxMTQsMzk2IDIyOSwzNTkgMzQzLDI5NyA0NTcsMjU0IDU3MSwyMjEgNjg2LDIyNiA4MDAsMjk5IDkxNCwzNTEgMTAyOSwzODQgMTE0Myw0MDAgMTI1NywzODEgMTM3MSwzMTEgMTQ4NiwyNDggMTYwMCwyNjYgMTcxNCwyMjEgMTYwMCwxMDAwIiBmaWxsPSIjNmQ2ZDZkIi8+PHBvbHlnb24gcG9pbnRzPSIwLDEwMDAgMCwzOTMgMTE0LDQ3NyAyMjksNTM0IDM0Myw1NDggNDU3LDQ5OSA1NzEsNDM0IDY4NiwzODEgODAwLDM5NSA5MTQsNDY5IDEwMjksNTM5IDExNDMsNTQ3IDEyNTcsNTE0IDEzNzEsNDY0IDE0ODYsNDIzIDE2MDAsNDM0IDE3MTQsNDY0IDE2MDAsMTAwMCIgZmlsbD0iIzQ3NDc0NyIvPjxwb2x5Z29uIHBvaW50cz0iMCwxMDAwIDAsNjE5IDExNCw2NTYgMjI5LDcwMCAzNDMsNjU5IDQ1Nyw1NzkgNTcxLDU5OSA2ODYsNjA5IDgwMCw2ODUgOTE0LDY5NiAxMDI5LDY1MyAxMTQzLDYwNyAxMjU3LDYxMiAxMzcxLDY0NSAxNDg2LDY5OCAxNjAwLDY3NCAxNzE0LDYwMyAxNjAwLDEwMDAiIGZpbGw9IiMyYjJiMmIiLz48cG9seWdvbiBwb2ludHM9IjAsMTAwMCAwLDc3NiAxMTQsODQ2IDIyOSw4MjYgMzQzLDc3MiA0NTcsNzU3IDU3MSw4MTEgNjg2LDg1MCA4MDAsODA0IDkxNCw3NTcgMTAyOSw3NTggMTE0Myw4MzUgMTI1Nyw4NDUgMTM3MSw3ODEgMTQ4Niw3NTMgMTYwMCw3OTMgMTcxNCw4NDYgMTYwMCwxMDAwIiBmaWxsPSIjMTIxMjEyIi8+PC9zdmc+", "c": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAwIDEwMDAiIHByZXNlcnZlQXNwZWN0UmF0aW89InhNaWRZTWlkIHNsaWNlIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9InMiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNiY2JjYmMiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmMWYxZjEiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTYwMCIgaGVpZ2h0PSIxMDAwIiBmaWxsPSJ1cmwoI3MpIi8+PGNpcmNsZSBjeD0iODgwIiBjeT0iMjgwIiByPSI4MCIgZmlsbD0iI2ZmZmZmZiIvPjxwb2x5Z29uIHBvaW50cz0iMCwxMDAwIDAsMzE5IDExNCwzNjUgMjI5LDM5MiAzNDMsMzk3IDQ1NywzNjEgNTcxLDMzMiA2ODYsMjc2IDgwMCwyNjEgOTE0LDI1NiAxMDI5LDI3MCAxMTQzLDMyOCAxMjU3LDM4NSAxMzcxLDQwMCAxNDg2LDM4MiAxNjAwLDMyMiAxNzE0LDI4MiAxNjAwLDEwMDAiIGZpbGw9IiNjZmNmY2YiLz48cG9seWdvbiBwb2ludHM9IjAsMTAwMCAwLDU0MSAxMTQsNTQ0IDIyOSw1MDMgMzQzLDQyMSA0NTcsMzc2IDU3MSw0MzQgNjg2LDQ4MSA4MDAsNTQwIDkxNCw1NDQgMTAyOSw1MDEgMTE0Myw0MTQgMTI1NywzOTMgMTM3MSw0MzMgMTQ4Niw0NzkgMTYwMCw1MzkgMTcxNCw1NDUgMTYwMCwxMDAwIiBmaWxsPSIjOWM5YzljIi8+PHBvbHlnb24gcG9pbnRzPSIwLDEwMDAgMCw1NjkgMTE0LDY1NSAyMjksNjk5IDM0Myw2NzAgNDU3LDYwOCA1NzEsNTgxIDY4Niw2MjEgODAwLDY3MyA5MTQsNjk5IDEwMjksNjU4IDExNDMsNjA0IDEyNTcsNjEwIDEzNzEsNjQ0IDE0ODYsNjk1IDE2MDAsNjgyIDE3MTQsNjE2IDE2MDAsMTAwMCIgZmlsbD0iIzY2NjY2NiIvPjxwb2x5Z29uIHBvaW50cz0iMCwxMDAwIDAsODM2IDExNCw3NzYgMjI5LDc0OCAzNDMsNzk0IDQ1Nyw4NDkgNTcxLDgxOSA2ODYsNzYzIDgwMCw3NTEgOTE0LDgyNCAxMDI5LDg0OCAxMTQzLDc4MyAxMjU3LDczNyAxMzcxLDc5MiAxNDg2LDg0MCAxNjAwLDgzNiAxNzE0LDc1OCAxNjAwLDEwMDAiIGZpbGw9IiMzMDMwMzAiLz48L3N2Zz4=", "d": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAwIDEwMDAiIHByZXNlcnZlQXNwZWN0UmF0aW89InhNaWRZTWlkIHNsaWNlIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9InMiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNkOGQ4ZDgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmZmZmZmYiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTYwMCIgaGVpZ2h0PSIxMDAwIiBmaWxsPSJ1cmwoI3MpIi8+PGNpcmNsZSBjeD0iMzIwIiBjeT0iMzAwIiByPSI5MCIgZmlsbD0iI2Y1ZjVmNSIvPjxwb2x5Z29uIHBvaW50cz0iMCwxMDAwIDAsMjY4IDExNCwyODcgMjI5LDM2MCAzNDMsMzk0IDQ1NywzOTUgNTcxLDM1NyA2ODYsMzA0IDgwMCwyMjQgOTE0LDI1MiAxMDI5LDI0MCAxMTQzLDMwNiAxMjU3LDMzNSAxMzcxLDM5MCAxNDg2LDM5OSAxNjAwLDM3MyAxNzE0LDMxMCAxNjAwLDEwMDAiIGZpbGw9IiNjNGM0YzQiLz48cG9seWdvbiBwb2ludHM9IjAsMTAwMCAwLDU0NyAxMTQsNTExIDIyOSw0NDUgMzQzLDQxNSA0NTcsNDAwIDU3MSw0OTYgNjg2LDUzNCA4MDAsNTQ3IDkxNCw0OTggMTAyOSw0MTkgMTE0Myw0MjMgMTI1Nyw0MTYgMTM3MSw0ODEgMTQ4Niw1MzcgMTYwMCw1NDcgMTcxNCw1MDggMTYwMCwxMDAwIiBmaWxsPSIjOGY4ZjhmIi8+PHBvbHlnb24gcG9pbnRzPSIwLDEwMDAgMCw2ODYgMTE0LDYxMSAyMjksNTc5IDM0Myw1OTcgNDU3LDY3MiA1NzEsNzAwIDY4Niw2NTggODAwLDU4OCA5MTQsNTgyIDEwMjksNjM2IDExNDMsNjg5IDEyNTcsNjkyIDEzNzEsNjIzIDE0ODYsNTkzIDE2MDAsNTY4IDE3MTQsNjYwIDE2MDAsMTAwMCIgZmlsbD0iIzVhNWE1YSIvPjxwb2x5Z29uIHBvaW50cz0iMCwxMDAwIDAsNzkxIDExNCw3NjkgMjI5LDgwNSAzNDMsODQ5IDQ1Nyw4MjYgNTcxLDc1NyA2ODYsNzc1IDgwMCw4MjEgOTE0LDg0OCAxMDI5LDc4NyAxMTQzLDczNSAxMjU3LDc2MiAxMzcxLDgzOSAxNDg2LDgzOSAxNjAwLDc1OSAxNzE0LDczNCAxNjAwLDEwMDAiIGZpbGw9IiMyMjIyMjIiLz48L3N2Zz4=", "e": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAwIDEwMDAiIHByZXNlcnZlQXNwZWN0UmF0aW89InhNaWRZTWlkIHNsaWNlIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9InMiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMyZTJlMmUiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNjMmMyYzIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTYwMCIgaGVpZ2h0PSIxMDAwIiBmaWxsPSJ1cmwoI3MpIi8+PGNpcmNsZSBjeD0iMTI0OCIgY3k9IjQyMCIgcj0iMTIwIiBmaWxsPSIjZmZmZmZmIi8+PHBvbHlnb24gcG9pbnRzPSIwLDEwMDAgMCwzMzIgMTE0LDM4NyAyMjksNDAwIDM0MywzNzUgNDU3LDMyNyA1NzEsMjQ2IDY4NiwxOTkgODAwLDI1MiA5MTQsMjc0IDEwMjksMzM0IDExNDMsMzY3IDEyNTcsMzk5IDEzNzEsMzg5IDE0ODYsMzQ2IDE2MDAsMjk0IDE3MTQsMjQ4IDE2MDAsMTAwMCIgZmlsbD0iIzg1ODU4NSIvPjxwb2x5Z29uIHBvaW50cz0iMCwxMDAwIDAsNTQ2IDExNCw0OTMgMjI5LDQ1NiAzNDMsMzg1IDQ1NywzOTYgNTcxLDQ4NyA2ODYsNTQxIDgwMCw1NDYgOTE0LDQ5NCAxMDI5LDQ1MSAxMTQzLDQxNSAxMjU3LDQyNyAxMzcxLDQ3OCAxNDg2LDUzOSAxNjAwLDU0NSAxNzE0LDQ5MyAxNjAwLDEwMDAiIGZpbGw9IiM1YTVhNWEiLz48cG9seWdvbiBwb2ludHM9IjAsMTAwMCAwLDYwNyAxMTQsNjgyIDIyOSw2OTYgMzQzLDY1NyA0NTcsNTcyIDU3MSw1NjIgNjg2LDY0OSA4MDAsNjk3IDkxNCw2ODUgMTAyOSw2MTAgMTE0Myw1NjcgMTI1Nyw1ODMgMTM3MSw2NjYgMTQ4Niw3MDAgMTYwMCw2NjAgMTcxNCw2MTAgMTYwMCwxMDAwIiBmaWxsPSIjMzgzODM4Ii8+PHBvbHlnb24gcG9pbnRzPSIwLDEwMDAgMCw3ODEgMTE0LDc1MyAyMjksODA5IDM0Myw4NDkgNDU3LDgyMiA1NzEsNzgxIDY4Niw3NDkgODAwLDgyNiA5MTQsODQ5IDEwMjksODAyIDExNDMsNzQzIDEyNTcsNzY3IDEzNzEsODM2IDE0ODYsODM3IDE2MDAsNzY2IDE3MTQsNzM5IDE2MDAsMTAwMCIgZmlsbD0iIzE3MTcxNyIvPjwvc3ZnPg==", "f": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAwIDEwMDAiIHByZXNlcnZlQXNwZWN0UmF0aW89InhNaWRZTWlkIHNsaWNlIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9InMiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNlNGU0ZTQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmOGY4ZjgiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTYwMCIgaGVpZ2h0PSIxMDAwIiBmaWxsPSJ1cmwoI3MpIi8+PGNpcmNsZSBjeD0iNzIwIiBjeT0iMzQwIiByPSI3MCIgZmlsbD0iI2ZmZmZmZiIvPjxwb2x5Z29uIHBvaW50cz0iMCwxMDAwIDAsMjQ0IDExNCwzMTcgMjI5LDM2NiAzNDMsMzk5IDQ1NywzODkgNTcxLDM1OSA2ODYsMzE0IDgwMCwyMjEgOTE0LDIwMiAxMDI5LDIyMyAxMTQzLDMxOSAxMjU3LDM1OCAxMzcxLDM5NCAxNDg2LDM5NiAxNjAwLDM2NSAxNzE0LDMwOCAxNjAwLDEwMDAiIGZpbGw9IiNiZGJkYmQiLz48cG9seWdvbiBwb2ludHM9IjAsMTAwMCAwLDU0NyAxMTQsNDg4IDIyOSw0NDIgMzQzLDQzOCA0NTcsNDMyIDU3MSw0OTUgNjg2LDUzNyA4MDAsNTQ2IDkxNCw1MDAgMTAyOSw0MjUgMTE0Myw0MDYgMTI1Nyw0NDEgMTM3MSw0NzkgMTQ4Niw1MzcgMTYwMCw1NDYgMTcxNCw1MDggMTYwMCwxMDAwIiBmaWxsPSIjOGE4YThhIi8+PHBvbHlnb24gcG9pbnRzPSIwLDEwMDAgMCw2OTUgMTE0LDY1MCAyMjksNTUzIDM0Myw2MDUgNDU3LDY0NiA1NzEsNjk5IDY4Niw2NzEgODAwLDU5NCA5MTQsNTk4IDEwMjksNjIzIDExNDMsNjcxIDEyNTcsNjk4IDEzNzEsNjUzIDE0ODYsNTk2IDE2MDAsNTkyIDE3MTQsNjM0IDE2MDAsMTAwMCIgZmlsbD0iIzU0NTQ1NCIvPjxwb2x5Z29uIHBvaW50cz0iMCwxMDAwIDAsODI4IDExNCw3NzggMjI5LDc1OSAzNDMsODA2IDQ1Nyw4NTAgNTcxLDgxMyA2ODYsNzc0IDgwMCw3NjIgOTE0LDgzMyAxMDI5LDg0MyAxMTQzLDc3MSAxMjU3LDcyOSAxMzcxLDc4MCAxNDg2LDg0NiAxNjAwLDgyNyAxNzE0LDc1MSAxNjAwLDEwMDAiIGZpbGw9IiMyNjI2MjYiLz48L3N2Zz4=", "p": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4MDAgMTEwMCIgcHJlc2VydmVBc3BlY3RSYXRpbz0ieE1pZFlNaWQgc2xpY2UiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0icyIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzFjMWMxYyIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzlhOWE5YSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSI4MDAiIGhlaWdodD0iMTEwMCIgZmlsbD0idXJsKCNzKSIvPjxjaXJjbGUgY3g9IjI0MCIgY3k9IjM5NiIgcj0iMTIxIiBmaWxsPSIjZjJmMmYyIi8+PHBvbHlnb24gcG9pbnRzPSIwLDExMDAgMCwzNTkgNTcsNDEyIDExNCw0MzkgMTcxLDQyNyAyMjksMzgyIDI4NiwzMTcgMzQzLDI5MyA0MDAsMjExIDQ1NywyNjggNTE0LDMzMyA1NzEsMzg5IDYyOSw0MzUgNjg2LDQzNSA3NDMsMzkzIDgwMCwzNjQgODU3LDI1MSA4MDAsMTEwMCIgZmlsbD0iIzZkNmQ2ZCIvPjxwb2x5Z29uIHBvaW50cz0iMCwxMTAwIDAsNDgwIDU3LDQyOCAxMTQsNTAxIDE3MSw1NTYgMjI5LDU5OSAyODYsNTk1IDM0Myw1NDEgNDAwLDQ4MCA0NTcsNDc3IDUxNCw0NjIgNTcxLDU1NSA2MjksNTk4IDY4Niw1OTggNzQzLDU0MiA4MDAsNDg1IDg1Nyw0NjYgODAwLDExMDAiIGZpbGw9IiM0NzQ3NDciLz48cG9seWdvbiBwb2ludHM9IjAsMTEwMCAwLDYzOSA1Nyw3MTIgMTE0LDc2NyAxNzEsNzUwIDIyOSw2NzcgMjg2LDY2MiAzNDMsNjU4IDQwMCw3NDUgNDU3LDc3MCA1MTQsNzMyIDU3MSw2NjcgNjI5LDY0MCA2ODYsNjkyIDc0Myw3NTcgODAwLDc2MSA4NTcsNzEyIDgwMCwxMTAwIiBmaWxsPSIjMmIyYjJiIi8+PHBvbHlnb24gcG9pbnRzPSIwLDExMDAgMCw5MTkgNTcsOTIwIDExNCw4NzMgMTcxLDc5NiAyMjksODkxIDI4Niw5MzMgMzQzLDg5OCA0MDAsODUwIDQ1Nyw4NDMgNTE0LDkwMSA1NzEsOTM0IDYyOSw4NzEgNjg2LDgyNyA3NDMsODQ1IDgwMCw5MjQgODU3LDkyMSA4MDAsMTEwMCIgZmlsbD0iIzEyMTIxMiIvPjwvc3ZnPg==", "q": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4MDAgMTEwMCIgcHJlc2VydmVBc3BlY3RSYXRpbz0ieE1pZFlNaWQgc2xpY2UiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0icyIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2VmZWZlZiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2ZhZmFmYSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSI4MDAiIGhlaWdodD0iMTEwMCIgZmlsbD0idXJsKCNzKSIvPjxjaXJjbGUgY3g9IjU3NiIgY3k9IjMzMCIgcj0iMTEwIiBmaWxsPSIjZmZmZmZmIi8+PHBvbHlnb24gcG9pbnRzPSIwLDExMDAgMCw0MTYgNTcsNDQwIDExNCw0MjAgMTcxLDM2OSAyMjksMzMyIDI4NiwyNjYgMzQzLDI5NCA0MDAsMzA3IDQ1NywzNDcgNTE0LDQxMCA1NzEsNDM2IDYyOSw0MzIgNjg2LDM4MSA3NDMsMzQzIDgwMCwyNDkgODU3LDI5MyA4MDAsMTEwMCIgZmlsbD0iI2QyZDJkMiIvPjxwb2x5Z29uIHBvaW50cz0iMCwxMTAwIDAsNDk5IDU3LDU4MiAxMTQsNjA0IDE3MSw1NjUgMjI5LDQ3MSAyODYsNDU3IDM0Myw0NTMgNDAwLDUzMiA0NTcsNTg3IDUxNCw2MDQgNTcxLDU2NyA2MjksNDg1IDY4Niw0MTkgNzQzLDQ1NiA4MDAsNDk2IDg1Nyw1ODcgODAwLDExMDAiIGZpbGw9IiNhYWFhYWEiLz48cG9seWdvbiBwb2ludHM9IjAsMTEwMCAwLDYzMCA1Nyw2NjUgMTE0LDc0OSAxNzEsNzY4IDIyOSw3MjYgMjg2LDY0MiAzNDMsNjU1IDQwMCw3MDkgNDU3LDc2NSA1MTQsNzUyIDU3MSw2ODMgNjI5LDY2MyA2ODYsNjc1IDc0Myw3MjkgODAwLDc3MCA4NTcsNzI1IDgwMCwxMTAwIiBmaWxsPSIjNzY3Njc2Ii8+PHBvbHlnb24gcG9pbnRzPSIwLDExMDAgMCw5MTggNTcsODY0IDExNCw3OTkgMTcxLDg3NCAyMjksOTM0IDI4Niw5MDEgMzQzLDgyMiA0MDAsODQ5IDQ1Nyw5MTEgNTE0LDkzMyA1NzEsODgxIDYyOSw4MjMgNjg2LDg2OCA3NDMsOTIzIDgwMCw5MTggODU3LDg1MyA4MDAsMTEwMCIgZmlsbD0iIzNmM2YzZiIvPjwvc3ZnPg=="};
+    var names = ["top", "bottom", "left", "right", "top-left", "top-right", "bottom-left", "bottom-right", "center", "center-x", "center-y"];
+    document.getElementById("origins-grid").innerHTML = '<div class="prk-grid">' + names.map(function (n, i) {
+      return '<div><figure class="pr" data-reveal="' + n + '" data-ratio="4/3" data-radius="12" data-depth="20" data-once="false" data-duration="1000" data-threshold="0.4" data-bg="#ececec">' +
+        '<div class="pr-mask"><div class="pr-layer"><img data-demo="' + "abcdef"[i % 6] + '" alt="Landscape revealing from ' + n + '" width="1600" height="1000" decoding="async"></div></div></figure><p>' + n + '</p></div>';
+    }).join("") + "</div>";
+    document.querySelectorAll("img[data-demo]").forEach(function (i) { i.src = IMG[i.dataset.demo]; });
+    document.querySelectorAll("source[data-demo-m]").forEach(function (s) { s.srcset = IMG[s.dataset.demoM]; });
+  })();
+</script>
+</body>
+</html>

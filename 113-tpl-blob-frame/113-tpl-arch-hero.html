@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>113-tpl-arch-hero</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Inter Tight','Inter',system-ui,sans-serif;background:#eceeed}
+
+  /* ============ 113-tpl-arch-hero ============ */
+  .oh-wrap{
+    --oh-bg:#eceeed;
+    --oh-ink:#14211f;
+    --oh-muted:#52605c;
+    --oh-line:#c9d0cd;
+    --oh-btn-bg:#14211f;
+    --oh-btn-ink:#f2f5f4;
+    --oh-soft:#f4f6f5;
+    --oh-shadow:rgba(20,33,31,.22);
+    width:100%;background:var(--oh-bg);color:var(--oh-ink);
+    display:flex;justify-content:center;overflow:hidden;
+    transition:background .5s ease,color .5s ease;
+  }
+  .oh-wrap[data-theme="dark"]{
+    --oh-bg:#0f1514;--oh-ink:#e8efec;--oh-muted:#98a7a2;--oh-line:#2c3835;
+    --oh-btn-bg:#e8efec;--oh-btn-ink:#0f1514;--oh-soft:#18201e;--oh-shadow:rgba(0,0,0,.6);
+  }
+  .oh-box{container-type:inline-size;width:min(100%,1600px)}
+  .oh-stage{position:relative;width:100%;aspect-ratio:1062/723}
+
+  /* artwork (SVG) */
+  .oh-svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .oh-blobmask{fill:var(--oh-bg);transition:fill .5s ease}
+  .oh-tile{animation:oh-in 1.1s cubic-bezier(.2,.7,.2,1) both;animation-delay:var(--d,0s)}
+  @keyframes oh-in{from{opacity:0;transform:translateY(24px) scale(.98)}}
+  .oh-art{transform-box:fill-box;transform-origin:center;animation:oh-drift var(--t,16s) ease-in-out var(--dl,0s) infinite alternate}
+  @keyframes oh-drift{from{transform:translate(0,0) scale(1.02)}to{transform:translate(10px,-8px) scale(1.12)}}
+  .oh-sway{transform-box:fill-box;transform-origin:center;animation:oh-sway var(--t,11s) ease-in-out infinite alternate}
+  @keyframes oh-sway{from{transform:translate(-10px,6px) rotate(-3deg)}to{transform:translate(12px,-8px) rotate(4deg)}}
+  .oh-paused .oh-art,.oh-paused .oh-sway,.oh-paused .oh-tile{animation-play-state:paused}
+
+  /* copy */
+  .oh-copy{position:absolute;left:50%;top:28.2cqw;width:62cqw;transform:translateX(-50%);z-index:4;text-align:center;display:flex;flex-direction:column;align-items:center}
+  .oh-title{font-size:6.9cqw;line-height:1.05;font-weight:500;letter-spacing:-.045em;text-wrap:balance}
+  .oh-sub{margin-top:2.1cqw;font-size:max(14px,1.62cqw);line-height:1.5;color:var(--oh-ink);opacity:.9;max-width:38em}
+  .oh-btns{margin-top:2.8cqw;display:flex;gap:.9cqw}
+  .oh-btn{
+    display:inline-flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer;white-space:nowrap;
+    font:inherit;font-size:max(13px,1.35cqw);font-weight:500;height:max(40px,3.9cqw);padding:0 2.1cqw;border-radius:99px;
+    background:var(--oh-btn-bg);color:var(--oh-btn-ink);border:1px solid var(--oh-btn-bg);transition:transform .25s,box-shadow .25s;
+  }
+  .oh-btn.ghost{background:var(--oh-soft);color:var(--oh-ink);border-color:var(--oh-line)}
+  .oh-btn:hover{transform:translateY(-2px);box-shadow:0 .8cqw 1.6cqw var(--oh-shadow)}
+
+  /* pause button */
+  .oh-pause{
+    position:absolute;left:50%;top:60.6cqw;width:max(44px,5.5cqw);height:max(44px,5.5cqw);transform:translateX(-50%);z-index:5;
+    border:0;border-radius:50%;cursor:pointer;display:grid;place-items:center;color:var(--oh-ink);
+    background:radial-gradient(circle at 35% 25%,var(--oh-soft),var(--oh-line));
+    box-shadow:0 .8cqw 1.8cqw var(--oh-shadow),inset 0 2px 3px rgba(255,255,255,.6),inset 0 -3px 5px rgba(0,0,0,.12);
+    transition:transform .2s;
+  }
+  .oh-pause:active{transform:translateX(-50%) scale(.94)}
+  .oh-pause svg{width:38%;height:38%;fill:currentColor}
+  .oh-pause .i-play{display:none}
+  .oh-paused .oh-pause .i-play{display:block}
+  .oh-paused .oh-pause .i-pause{display:none}
+
+  /* ---------- phones: crop the gallery to its center and stack the content ---------- */
+  @container (max-width:760px){
+    .oh-stage{aspect-ratio:auto;padding:calc(24px + 60cqw) 6cqw 48px;display:flex;flex-direction:column;align-items:center}
+    .oh-svg{inset:auto;top:24px;left:50%;width:210cqw;height:auto;transform:translateX(-50%)}
+    .oh-copy{position:static;transform:none;width:100%}
+    .oh-title{font-size:clamp(40px,12cqw,76px)}
+    .oh-sub{margin-top:18px;font-size:16px;max-width:30em}
+    .oh-br{display:none}
+    .oh-btns{margin-top:24px;gap:10px;flex-wrap:wrap;justify-content:center}
+    .oh-btn{font-size:14px;height:46px;padding:0 24px}
+    .oh-pause{position:static;transform:none;margin-top:34px;width:52px;height:52px}
+    .oh-pause:active{transform:scale(.94)}
+  }
+  @media (prefers-reduced-motion:reduce){.oh-art,.oh-sway,.oh-tile{animation:none!important}}
+</style>
+</head>
+<body>
+
+<div class="oh-wrap" id="ohWrap" data-theme="light">
+ <div class="oh-box">
+  <section class="oh-stage" id="ohStage">
+
+    <!-- ===== gallery: all shapes live in one scalable SVG ===== -->
+    <svg class="oh-svg" viewBox="0 0 1062 723" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+      <defs>
+        <clipPath id="cA"><path d="M72 226C100 142 215 82 330 80H383V300H240Z"/></clipPath>
+        <clipPath id="cB"><rect x="394" y="80" width="274" height="220"/></clipPath>
+        <clipPath id="cC"><path d="M680 80H760C900 82 985 135 1009 222L850 300H680Z"/></clipPath>
+        <clipPath id="cD"><path d="M66 238L240 312H300V552H38C28 500 40 440 52 390C60 345 60 300 66 238Z"/></clipPath>
+        <clipPath id="cE"><path d="M1011 237L830 312H760V552H1022C1040 500 1036 420 1018 370C1004 330 1008 290 1011 237Z"/></clipPath>
+        <clipPath id="cF"><path d="M25 562H206C215 600 245 640 250 705H25Z"/></clipPath>
+        <clipPath id="cG"><path d="M868 562H1017C1022 610 1018 660 1010 705H880C872 650 860 600 868 562Z"/></clipPath>
+
+        <linearGradient id="gWood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a4a31"/><stop offset="1" stop-color="#c8967a"/></linearGradient>
+        <linearGradient id="gCabin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a281c"/><stop offset="1" stop-color="#6b4a33"/></linearGradient>
+        <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9c9e8"/><stop offset=".48" stop-color="#eef3f8"/><stop offset=".5" stop-color="#7fa5c6"/><stop offset="1" stop-color="#4f7aa3"/></linearGradient>
+        <linearGradient id="gOrange" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3964a"/><stop offset="1" stop-color="#f6c78c"/></linearGradient>
+        <linearGradient id="gBlue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f7be0"/><stop offset=".6" stop-color="#9dbdee"/><stop offset="1" stop-color="#e2ecf8"/></linearGradient>
+        <linearGradient id="gSmoke" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f3a55"/><stop offset="1" stop-color="#a3aec4"/></linearGradient>
+        <linearGradient id="gFluid" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3f7a"/><stop offset="1" stop-color="#1f35ff"/></linearGradient>
+        <linearGradient id="gFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--oh-bg);stop-opacity:0"/><stop offset=".85" style="stop-color:var(--oh-bg);stop-opacity:1"/></linearGradient>
+
+        <filter id="b14" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="14"/></filter>
+        <filter id="b22" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="22"/></filter>
+        <filter id="fluid" x="-30%" y="-30%" width="160%" height="160%">
+          <feTurbulence type="fractalNoise" baseFrequency=".012 .02" numOctaves="2" seed="7" result="n"/>
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="70" result="d"/><feGaussianBlur in="d" stdDeviation="9"/>
+        </filter>
+      </defs>
+
+      <!-- A : curved wood -->
+      <g class="oh-tile" style="--d:.05s"><g clip-path="url(#cA)">
+        <g class="oh-art" style="--t:18s">
+          <rect x="50" y="60" width="360" height="260" fill="url(#gWood)"/>
+          <g fill="none" stroke="rgba(70,35,18,.35)" stroke-width="1.4">
+            <path d="M70 250C130 150 250 100 410 96"/><path d="M85 280C150 175 270 118 410 122"/><path d="M100 310C170 200 280 140 410 152"/>
+            <path d="M170 80C195 140 205 210 190 310"/><path d="M230 80C250 140 255 210 245 310"/><path d="M300 80C310 140 312 210 305 310"/>
+          </g>
+          <path d="M150 205C150 150 232 140 262 176C292 212 252 254 212 242C172 230 166 190 202 180" fill="none" stroke="#4a2a18" stroke-width="28" stroke-linecap="round" opacity=".85"/>
+          <path d="M150 205C150 150 232 140 262 176C292 212 252 254 212 242C172 230 166 190 202 180" fill="none" stroke="#9a6644" stroke-width="10" stroke-linecap="round" opacity=".7"/>
+        </g>
+        <image class="oh-img" data-src="" x="50" y="60" width="360" height="260" preserveAspectRatio="xMidYMid slice"/>
+      </g></g>
+
+      <!-- B : window -->
+      <g class="oh-tile" style="--d:.15s"><g clip-path="url(#cB)">
+        <g class="oh-art" style="--t:20s;--dl:-4s">
+          <rect x="380" y="70" width="300" height="240" fill="url(#gCabin)"/>
+          <ellipse cx="531" cy="152" rx="112" ry="58" fill="#2a1c14" stroke="#7a5238" stroke-width="12"/>
+          <ellipse cx="531" cy="152" rx="98" ry="45" fill="url(#gSky)"/>
+          <ellipse cx="500" cy="136" rx="44" ry="9" fill="#fff" opacity=".6"/><ellipse cx="575" cy="122" rx="34" ry="7" fill="#fff" opacity=".5"/>
+          <ellipse cx="468" cy="262" rx="86" ry="52" fill="#d8c29d"/><ellipse cx="468" cy="262" rx="62" ry="36" fill="none" stroke="#a98f68" stroke-width="3"/>
+          <ellipse cx="612" cy="246" rx="74" ry="50" fill="#e4d1b0"/><ellipse cx="612" cy="246" rx="52" ry="34" fill="none" stroke="#b49b74" stroke-width="3"/>
+        </g>
+        <image class="oh-img" data-src="" x="380" y="70" width="300" height="240" preserveAspectRatio="xMidYMid slice"/>
+      </g></g>
+
+      <!-- C : orange room -->
+      <g class="oh-tile" style="--d:.25s"><g clip-path="url(#cC)">
+        <g class="oh-art" style="--t:17s;--dl:-8s">
+          <rect x="670" y="70" width="350" height="240" fill="url(#gOrange)"/>
+          <ellipse cx="880" cy="305" rx="210" ry="76" fill="#f8d19c" opacity=".75"/>
+          <path d="M838 128C826 140 828 172 842 192L852 236H874L882 192C894 166 890 136 878 126Z" fill="#5d6431"/>
+          <path d="M905 238L914 266H928L934 240Z" fill="#6c7438"/>
+          <ellipse cx="870" cy="272" rx="46" ry="8" fill="#c9792e" opacity=".35"/>
+        </g>
+        <image class="oh-img" data-src="" x="670" y="70" width="350" height="240" preserveAspectRatio="xMidYMid slice"/>
+      </g></g>
+
+      <!-- D : dark light flare -->
+      <g class="oh-tile" style="--d:.35s"><g clip-path="url(#cD)">
+        <g class="oh-art" style="--t:15s">
+          <rect x="20" y="225" width="300" height="340" fill="#0b0b0c"/>
+          <g filter="url(#b14)" class="oh-sway" style="--t:9s">
+            <ellipse cx="150" cy="380" rx="34" ry="112" fill="#f0a030" transform="rotate(18 150 380)"/>
+            <ellipse cx="186" cy="330" rx="26" ry="70" fill="#ff7a45" opacity=".85" transform="rotate(25 186 330)"/>
+            <ellipse cx="120" cy="436" rx="22" ry="82" fill="#3a7bff" opacity=".85" transform="rotate(15 120 436)"/>
+            <ellipse cx="204" cy="470" rx="16" ry="64" fill="#fff" opacity=".55"/>
+            <ellipse cx="92" cy="520" rx="30" ry="26" fill="#ffd9a0" opacity=".45"/>
+          </g>
+        </g>
+        <image class="oh-img" data-src="" x="20" y="225" width="300" height="340" preserveAspectRatio="xMidYMid slice"/>
+      </g></g>
+
+      <!-- E : colorful fluid -->
+      <g class="oh-tile" style="--d:.45s"><g clip-path="url(#cE)">
+        <g class="oh-art" style="--t:14s;--dl:-3s">
+          <rect x="750" y="225" width="300" height="340" fill="url(#gFluid)"/>
+          <g filter="url(#fluid)" class="oh-sway" style="--t:10s">
+            <ellipse cx="930" cy="340" rx="95" ry="70" fill="#ff2d7a"/>
+            <ellipse cx="905" cy="430" rx="70" ry="60" fill="#ff3b30"/>
+            <ellipse cx="855" cy="440" rx="62" ry="70" fill="#1c2cff"/>
+            <ellipse cx="965" cy="520" rx="80" ry="46" fill="#12c8ff"/>
+            <ellipse cx="1005" cy="385" rx="46" ry="62" fill="#7a1cff"/>
+            <ellipse cx="880" cy="345" rx="40" ry="30" fill="#ff9be0"/>
+            <ellipse cx="820" cy="395" rx="34" ry="46" fill="#101036"/>
+          </g>
+        </g>
+        <image class="oh-img" data-src="" x="750" y="225" width="300" height="340" preserveAspectRatio="xMidYMid slice"/>
+      </g></g>
+
+      <!-- F : blue blur -->
+      <g class="oh-tile" style="--d:.55s"><g clip-path="url(#cF)">
+        <g class="oh-art" style="--t:13s">
+          <rect x="15" y="555" width="245" height="160" fill="url(#gBlue)"/>
+          <g filter="url(#b14)" class="oh-sway" style="--t:8s">
+            <ellipse cx="120" cy="620" rx="16" ry="60" fill="#ff9ac8" opacity=".7" transform="rotate(20 120 620)"/>
+            <ellipse cx="160" cy="650" rx="12" ry="50" fill="#ffb66b" opacity=".7" transform="rotate(12 160 650)"/>
+            <ellipse cx="90" cy="640" rx="14" ry="46" fill="#fff" opacity=".7"/>
+          </g>
+        </g>
+        <image class="oh-img" data-src="" x="15" y="555" width="245" height="160" preserveAspectRatio="xMidYMid slice"/>
+      </g></g>
+
+      <!-- G : smoky gray -->
+      <g class="oh-tile" style="--d:.65s"><g clip-path="url(#cG)">
+        <g class="oh-art" style="--t:15s;--dl:-6s">
+          <rect x="855" y="555" width="175" height="160" fill="url(#gSmoke)"/>
+          <g filter="url(#b14)" class="oh-sway" style="--t:9s">
+            <ellipse cx="930" cy="610" rx="14" ry="62" fill="#fff" opacity=".55" transform="rotate(14 930 610)"/>
+            <ellipse cx="975" cy="640" rx="11" ry="52" fill="#d9e1f1" opacity=".6" transform="rotate(8 975 640)"/>
+          </g>
+        </g>
+        <image class="oh-img" data-src="" x="855" y="555" width="175" height="160" preserveAspectRatio="xMidYMid slice"/>
+      </g></g>
+
+      <!-- center blob (same color as the page) masks the tiles -->
+      <path class="oh-blobmask" d="M262 263H812C835 263 848 280 848 305C848 340 832 360 830 400C828 445 840 490 832 540C826 590 824 640 826 723H216C214 640 218 590 202 540C190 500 182 450 186 400C190 350 205 335 220 300C232 275 245 263 262 263Z"/>
+      <!-- bottom fade -->
+      <rect x="0" y="585" width="1062" height="140" fill="url(#gFade)"/>
+    </svg>
+
+    <!-- ===== copy ===== -->
+    <div class="oh-copy">
+      <h1 class="oh-title">Design that finds its own course</h1>
+      <p class="oh-sub">Oxbow is the independent practice of Ines Varga.<br class="oh-br"> Brands and websites for people with something to say.</p>
+      <div class="oh-btns">
+        <a class="oh-btn" href="#">See all projects</a>
+        <a class="oh-btn ghost" href="#">Start a project</a>
+      </div>
+    </div>
+
+    <button class="oh-pause" id="ohPause" type="button" aria-label="Pause animation" aria-pressed="false">
+      <svg class="i-pause" viewBox="0 0 24 24"><rect x="5" y="3" width="5" height="18" rx="1.2"/><rect x="14" y="3" width="5" height="18" rx="1.2"/></svg>
+      <svg class="i-play" viewBox="0 0 24 24"><path d="M7 3.5v17a1 1 0 0 0 1.5.9l14-8.5a1 1 0 0 0 0-1.8l-14-8.5A1 1 0 0 0 7 3.5z"/></svg>
+    </button>
+  </section>
+ </div>
+</div>
+
+<script>
+(() => {
+  const wrap = document.getElementById('ohWrap');
+
+  /* optional photos: put a URL in a tile's data-src (e.g. an Unsplash link) and it covers the drawn artwork */
+  document.querySelectorAll('.oh-img').forEach(img => {
+    const src = img.dataset.src;
+    if (src) img.setAttribute('href', src);
+  });
+
+  /* pause / play the motion */
+  const pause = document.getElementById('ohPause');
+  const setPaused = on => {
+    wrap.classList.toggle('oh-paused', on);
+    pause.setAttribute('aria-pressed', on);
+    pause.setAttribute('aria-label', on ? 'Play animation' : 'Pause animation');
+  };
+  pause.addEventListener('click', () => setPaused(!wrap.classList.contains('oh-paused')));
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) setPaused(true);
+
+})();
+</script>
+</body>
+</html>

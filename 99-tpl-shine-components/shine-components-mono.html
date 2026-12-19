@@ -3,13 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>20 Mono Shine Components</title>
+<title>28 Mono Shine Components</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body { background: #000; color: #999; font: 400 11px Inter, system-ui, sans-serif; padding: 24px 14px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
     gap: 14px 12px; max-width: 760px; margin: auto; }
+  h2 { grid-column: 1 / -1; color: #fff; font: 600 12px Inter, sans-serif; letter-spacing: .08em;
+    text-transform: uppercase; padding-top: 14px; border-bottom: 1px solid #222; padding-bottom: 6px; }
   figcaption { margin-top: 6px; text-align: center; }
 
   /* BASE: needed by every component. Picture: style="--img: url('img/1.jpg')" */
@@ -21,83 +23,85 @@
   }
   .shine::before, .shine::after { content: ""; position: absolute; pointer-events: none; }
 
-  /* 1-3 sweeps */
-  .s1::after, .s2::after, .s3::after, .s18::after { inset: -50%; transform: translateX(-70%);
+  @keyframes sweep { 0% { transform: translateX(-70%); } 60%, 100% { transform: translateX(70%); } }
+  @keyframes spin { to { transform: rotate(1turn); } }
+
+  /* ---------- SWEEPS (1-5) ---------- */
+  .s1::after, .s2::after, .s3::after { inset: -50%; transform: translateX(-70%);
     background: linear-gradient(115deg, #0000 42%, #fff8 50%, #0000 58%); }
   .s1::after { transition: transform .7s; }
   .s1:hover::after { transform: translateX(70%); }
-  .s2::after, .s18::after { animation: sweep 2.8s ease-in-out infinite; }
+  .s2::after { animation: sweep 2.8s ease-in-out infinite; }
   .s3::after { animation: sweep 3s infinite;
     background: linear-gradient(115deg, #0000 38%, #fff7 43%, #0000 47% 50%, #fffa 52%, #0000 54%); }
-  @keyframes sweep { 0% { transform: translateX(-70%); } 60%, 100% { transform: translateX(70%); } }
-
-  /* 4 glossy top */
-  .s4::after { inset: 0 0 46% 0; border-radius: 0 0 50% 50% / 0 0 30% 30%; background: linear-gradient(#fff5, #fff0); }
-  /* 5 mouse glare */
-  .s5::after { inset: 0; background: radial-gradient(circle at var(--x, 30%) var(--y, 25%), #fff9, #0000 50%); }
-  /* 6 silver foil */
-  .s6::after { inset: 0; background: linear-gradient(115deg, #0000 20%, #fff2, #fff9, #7773, #fff6, #0000 80%);
-    background-size: 250% 250%; animation: foil 4s linear infinite alternate; }
-  @keyframes foil { to { background-position: 100% 100%; } }
-  /* 7 border light */
-  .s7::before { inset: -50%; background: conic-gradient(#0000 75%, #fff, #0000); animation: spin 3s linear infinite; }
-  .s7::after { inset: 1px; border-radius: 9px; background: var(--img) center / cover; }
-  @keyframes spin { to { transform: rotate(1turn); } }
-  /* 8 triangle */
-  .s8 { border: 0; border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
-  .s8::after { inset: 0; background: linear-gradient(125deg, #0000 30%, #fff9 46%, #0000 62%) 100% 0 / 300% 100%;
+  .s4::after { inset: 0; background: linear-gradient(125deg, #0000 30%, #fff9 46%, #0000 62%) 100% 0 / 300% 100%;
     animation: glide 3s ease-in-out infinite; }
   @keyframes glide { to { background-position: 0 0; } }
-  /* 9 sparkle */
-  .s9::before, .s9::after { width: 22px; height: 22px; top: 18%; left: 62%; background: #fff; scale: 1;
-    clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%);
-    animation: twinkle 1.8s ease-in-out infinite; }
-  .s9::after { top: 62%; left: 22%; scale: .6; animation-delay: .9s; }
-  @keyframes twinkle { 0%, 100% { transform: scale(0); } 50% { transform: scale(1) rotate(45deg); } }
-  /* 10 breathing */
-  .s10::after { inset: 0; background: radial-gradient(circle at 35% 30%, #fff9, #0000 60%);
-    animation: breathe 2.4s ease-in-out infinite; }
-  @keyframes breathe { 0%, 100% { opacity: .1; } 50% { opacity: 1; } }
-
-  /* 11 moving stripes */
-  .s11::after { inset: -50%; background: repeating-linear-gradient(115deg, #0000 0 14px, #fff2 14px 18px);
+  .s5::after { inset: -50%; background: repeating-linear-gradient(115deg, #0000 0 14px, #fff2 14px 18px);
     animation: slide 3s linear infinite; }
   @keyframes slide { to { transform: translateX(40px); } }
-  /* 12 scan down */
-  .s12::after { left: 0; right: 0; height: 40%; top: -40%; background: linear-gradient(#0000, #fff6, #0000);
+
+  /* ---------- SCANS (6-7) ---------- */
+  .s6::after { left: 0; right: 0; height: 40%; top: -40%; background: linear-gradient(#0000, #fff6, #0000);
     animation: down 2.2s linear infinite; }
   @keyframes down { to { top: 100%; } }
-  /* 13 scan across */
-  .s13::after { top: 0; bottom: 0; width: 2px; left: 0; background: #fff; box-shadow: 0 0 18px 6px #fff8;
+  .s7::after { top: 0; bottom: 0; width: 2px; left: 0; background: #fff; box-shadow: 0 0 18px 6px #fff8;
     animation: across 2s ease-in-out infinite alternate; }
   @keyframes across { to { left: 100%; } }
-  /* 14 ripple */
-  .s14::after { inset: 25%; border: 2px solid #fff; border-radius: 50%; animation: ripple 2s ease-out infinite; }
-  @keyframes ripple { from { transform: scale(0); opacity: 1; } to { transform: scale(2.4); opacity: 0; } }
-  /* 15 corner flare */
-  .s15::after { width: 90%; height: 90%; top: -45%; right: -45%; border-radius: 50%;
-    background: radial-gradient(#fff, #fff3 30%, #0000 70%); transition: transform .5s; }
-  .s15:hover::after { transform: scale(1.8); }
-  /* 16 brushed metal */
+
+  /* ---------- GLOSSY (8-13), GLOWS (14-16), MOUSE (18) ---------- */
+  .s8::after { inset: 0 0 46% 0; border-radius: 0 0 50% 50% / 0 0 30% 30%; background: linear-gradient(#fff5, #fff0); }
+  .s9::after { inset: 46% 0 0 0; border-radius: 50% 50% 0 0 / 30% 30% 0 0; background: linear-gradient(#fff0, #fff5); }
+  .s10::after { inset: 0 0 46% 0; border-radius: 0 0 50% 50% / 0 0 30% 30%; background: linear-gradient(#fff5, #fff0); }
+  .s10::before { inset: 46% 0 0 0; border-radius: 50% 50% 0 0 / 30% 30% 0 0; background: linear-gradient(#fff0, #fff5); }
+  /* 11 glossy left, 12 glossy right (same shape as top and bottom, turned sideways) */
+  .s11::after { inset: 0 46% 0 0; border-radius: 0 30% 30% 0 / 0 50% 50% 0; background: linear-gradient(90deg, #fff5, #fff0); }
+  .s12::after { inset: 0 0 0 46%; border-radius: 30% 0 0 30% / 50% 0 0 50%; background: linear-gradient(90deg, #fff0, #fff5); }
+  /* 13 glossy left and right together */
+  .s13::after { inset: 0 46% 0 0; border-radius: 0 30% 30% 0 / 0 50% 50% 0; background: linear-gradient(90deg, #fff5, #fff0); }
+  .s13::before { inset: 0 0 0 46%; border-radius: 30% 0 0 30% / 50% 0 0 50%; background: linear-gradient(90deg, #fff0, #fff5); }
+  .s18::after { inset: 0; background: radial-gradient(circle at var(--x, 30%) var(--y, 25%), #fff9, #0000 50%); }
+  .s14::after { inset: 0; background: radial-gradient(circle at 35% 30%, #fff9, #0000 60%);
+    animation: breathe 2.4s ease-in-out infinite; }
+  @keyframes breathe { 0%, 100% { opacity: .1; } 50% { opacity: 1; } }
+  .s15::after { inset: 0; background: linear-gradient(115deg, #0000 20%, #fff2, #fff9, #7773, #fff6, #0000 80%);
+    background-size: 250% 250%; animation: foil 4s linear infinite alternate; }
+  @keyframes foil { to { background-position: 100% 100%; } }
   .s16::after { inset: -25%; background: conic-gradient(#0000, #fff6, #0000 25%, #0000 50%, #fff6, #0000 75%);
     animation: spin 6s linear infinite; }
-  /* 17 shine text */
-  .s17 { display: grid; place-items: center; }
-  .s17 span { font: 800 22px Inter, sans-serif; color: transparent; -webkit-background-clip: text; background-clip: text;
-    background-image: linear-gradient(110deg, #555 40%, #fff 50%, #555 60%); background-size: 250% 100%;
-    animation: text 2.5s linear infinite; }
-  @keyframes text { from { background-position: 100% 0; } to { background-position: 0 0; } }
-  /* 18 pill button (uses the sweep above) */
-  .s18 { aspect-ratio: auto; height: 34px; margin: calc(50% - 17px) 0; border-radius: 99px;
-    display: grid; place-items: center; color: #fff; font-weight: 600; }
-  /* 19 hover flash */
-  .s19::after { inset: 0; background: #fff; opacity: 0; }
-  .s19:hover::after { animation: flash .6s ease-out; }
-  @keyframes flash { from { opacity: .9; } to { opacity: 0; } }
-  /* 20 dot reveal */
-  .s20::after { inset: 0; background: radial-gradient(#fff 1px, #0000 1.5px) 0 0 / 9px 9px;
+
+  /* ---------- CORNER FLARES (21-24): top right, top left, bottom left, bottom right ---------- */
+  @property --r { syntax: "<percentage>"; inherits: false; initial-value: 30%; }
+  .s21, .s22, .s23, .s24 { --c: 100% 0; }            /* change --c to move the flare */
+  .s22 { --c: 0 0; } .s23 { --c: 0 100%; } .s24 { --c: 100% 100%; }
+  .s21::after, .s22::after, .s23::after, .s24::after { inset: 0; --r: 30%; transition: --r .5s;
+    background: radial-gradient(circle at var(--c), #fff, #fff3 calc(var(--r) * .4), #0000 var(--r)); }
+  .s21:hover::after, .s22:hover::after, .s23:hover::after, .s24:hover::after { --r: 55%; }
+
+  /* ---------- RIPPLES (25-27): outward, inward, back and forth ---------- */
+  .s25::after, .s26::after, .s27::after { inset: 25%; border: 2px solid #fff; border-radius: 50%; }
+  .s26::after, .s27::after { border-color: #8a8a8a; }   /* softer gray ring, change to taste */
+  .s25::after { animation: ripple-out 2s ease-out infinite; }
+  @keyframes ripple-out { from { transform: scale(0); opacity: 1; } to { transform: scale(2.4); opacity: 0; } }
+  .s26::after { animation: ripple-in 2s ease-in infinite; }
+  @keyframes ripple-in { from { transform: scale(1.9); opacity: 0; } 12% { opacity: 1; } to { transform: scale(0); opacity: 0; } }
+  .s27::after { animation: ripple-alt 1.6s ease-in-out infinite alternate; }
+  @keyframes ripple-alt { from { transform: scale(1.9); } to { transform: scale(.15); } }
+
+  /* ---------- SPARKLE 17, DOT REVEAL 19, HOVER FLASH 20, BORDER LIGHT 28 ---------- */
+  .s28::before { inset: -50%; background: conic-gradient(#0000 75%, #fff, #0000); animation: spin 3s linear infinite; }
+  .s28::after { inset: 1px; border-radius: 9px; background: var(--img) center / cover; }
+  .s17::before, .s17::after { width: 22px; height: 22px; top: 18%; left: 62%; background: #fff;
+    clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%);
+    animation: twinkle 1.8s ease-in-out infinite; }
+  .s17::after { top: 62%; left: 22%; scale: .6; animation-delay: .9s; }
+  @keyframes twinkle { 0%, 100% { transform: scale(0); } 50% { transform: scale(1) rotate(45deg); } }
+  .s19::after { inset: 0; background: radial-gradient(#fff 1px, #0000 1.5px) 0 0 / 9px 9px;
     -webkit-mask: radial-gradient(circle at var(--x, 50%) var(--y, 50%), #000, #0000 55%);
     mask: radial-gradient(circle at var(--x, 50%) var(--y, 50%), #000, #0000 55%); }
+  .s20::after { inset: 0; background: #fff; opacity: 0; }
+  .s20:hover::after { animation: flash .6s ease-out; }
+  @keyframes flash { from { opacity: .9; } to { opacity: 0; } }
 
   @media (prefers-reduced-motion: reduce) { .shine, .shine *, .shine::before, .shine::after { animation: none !important; } }
 </style>
@@ -105,17 +109,27 @@
 <body>
 <main class="grid" id="grid"></main>
 <script>
-const names = ["Hover sweep","Auto sweep","Double streak","Glossy top","Mouse glare","Silver foil",
-  "Border light","Triangle","Sparkle","Breathing","Stripes","Scan down","Scan across","Ripple",
-  "Corner flare","Brushed metal","Shine text","Button","Hover flash","Dot reveal"];
-const inner = { 17: "<span>Shine</span>", 18: "Explore" };
+const groups = [
+  ["Sweeps", ["Hover sweep", "Auto sweep", "Double streak", "Soft glide", "Stripes"]],
+  ["Scans", ["Scan down", "Scan across"]],
+  ["Glossy", ["Glossy top", "Glossy bottom", "Glossy top & bottom", "Glossy left", "Glossy right", "Glossy left & right"]],
+  ["Glows", ["Breathing", "Silver foil", "Brushed metal", "Sparkle"]],
+  ["Mouse & hover", ["Mouse glare", "Dot reveal", "Hover flash"]],
+  ["Corner flares", ["Top right", "Top left", "Bottom left", "Bottom right"]],
+  ["Ripples", ["Ripple +", "Ripple −", "Ripple alternate"]],
+  ["Border", ["Border light"]],
+];
 
-document.getElementById("grid").innerHTML = names.map((name, i) =>
-  `<figure><div class="shine s${i + 1}">${inner[i + 1] || ""}</div><figcaption>${i + 1}. ${name}</figcaption></figure>`
+let n = 0;
+document.getElementById("grid").innerHTML = groups.map(([title, items]) =>
+  `<h2>${title}</h2>` + items.map(name => {
+    n++;
+    return `<figure><div class="shine s${n}"></div><figcaption>${n}. ${name}</figcaption></figure>`;
+  }).join("")
 ).join("");
 
-// Numbers 5 and 20 follow the mouse
-document.querySelectorAll(".s5, .s20").forEach(el => {
+// Numbers 9 and 22 follow the mouse
+document.querySelectorAll(".s18, .s19").forEach(el => {
   el.addEventListener("pointermove", e => {
     const r = el.getBoundingClientRect();
     el.style.setProperty("--x", (e.clientX - r.left) / r.width * 100 + "%");

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>112-tpl-tape-hero</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#161616;font-family:'Inter',system-ui,sans-serif;overflow-x:hidden}
+
+  /* ============ 112-tpl-tape-hero ============ */
+  .tp-wrap{container-type:inline-size;width:100%;overflow:hidden}
+  .tape-hero{
+    --red:#e5251d;
+    --dark:#161616;
+    --light:#f4efe9;
+    /* background photo (Unsplash). Swap the url to change it; the gray placeholder shows if it can't load */
+    --tp-img:url('https://images.unsplash.com/photo-1621511075938-f03482369feb?auto=format&fit=crop&w=2000&q=80');
+    --speed-a:46s;                       /* red tape speed  */
+    --speed-b:38s;                       /* black tape speed */
+    --cut:3.8cqw;                        /* how far the red block's bottom edge slants */
+    --x:3.6cqw;                          /* how far the tapes area reaches up under the block */
+    --ha:6.8cqw;                         /* red tape height */
+    position:relative;isolation:isolate;overflow:hidden;color:var(--dark);
+  }
+
+  /* photo layer (placeholder concrete site + optional real photo) */
+  .th-photo{position:absolute;inset:0;z-index:0;background:linear-gradient(#4b4b48,#8f8d86 52%,#b8b6ae)}
+  .th-photo::before{
+    content:"";position:absolute;inset:0;
+    background:
+      linear-gradient(#c6c4bc,#a9a7a0) 21cqw 100%/17cqw 26cqw no-repeat,
+      linear-gradient(#c6c4bc,#a9a7a0) 52cqw 100%/13cqw 24cqw no-repeat,
+      linear-gradient(#bdbbb3,#a2a099) 62cqw 100%/38cqw 20cqw no-repeat,
+      repeating-linear-gradient(90deg,rgba(120,72,42,.55) 0 2px,transparent 2px 9px) 0 60%/100% 14cqw no-repeat;
+  }
+  .th-photo::after{content:"";position:absolute;inset:0;background:var(--tp-img) center/cover no-repeat}
+
+  /* top bar */
+  .th-bar{
+    position:relative;z-index:5;display:flex;align-items:center;gap:3cqw;
+    height:6cqw;padding:0 3.3cqw;background:var(--dark);color:#fff;
+  }
+  .th-logo{display:flex;align-items:center;gap:.9cqw;text-decoration:none;color:#fff;
+    font-family:'Anton',Impact,sans-serif;font-size:max(20px,2.35cqw);letter-spacing:.02em;line-height:1}
+  .th-logo svg{width:max(26px,2.7cqw);height:auto;fill:var(--red)}
+  .th-nav{display:flex;gap:max(18px,2.7cqw);margin-left:2cqw}
+  .th-nav a{color:#e9e5df;text-decoration:none;font-weight:600;font-size:max(12px,1.2cqw);letter-spacing:.09em;text-transform:uppercase;transition:color .2s}
+  .th-nav a:hover{color:var(--red)}
+  .th-bar .th-cta{margin-left:auto}
+  .th-menu{display:none}
+
+  .th-cta{
+    display:inline-flex;align-items:center;gap:.8cqw;text-decoration:none;cursor:pointer;border:0;
+    font:inherit;font-weight:700;white-space:nowrap;font-size:max(12px,1.2cqw);letter-spacing:.09em;text-transform:uppercase;
+    background:var(--red);color:var(--dark);padding:1.55cqw 2.4cqw;transition:transform .2s,background .2s,color .2s;
+  }
+  .th-cta::before{content:"";width:.7cqw;height:.7cqw;min-width:7px;min-height:7px;background:currentColor}
+  .th-cta:hover{transform:translateY(-.2cqw);background:#fff}
+  .th-cta.dark{background:var(--dark);color:#fff}
+  .th-cta.dark::before{background:var(--red)}
+  .th-cta.dark:hover{background:#000;color:#fff}
+
+  /* red block */
+  .th-block{
+    position:relative;z-index:3;height:29.4cqw;background:var(--red);
+    clip-path:polygon(0 0,100% 0,calc(100% - 0px) calc(100% - var(--cut)),0 100%);
+  }
+  .th-title{
+    position:absolute;left:3.3cqw;top:3cqw;
+    font-family:'Anton',Impact,sans-serif;font-weight:400;text-transform:uppercase;
+    font-size:11.6cqw;line-height:.94;letter-spacing:.012em;
+  }
+  .th-actions{position:absolute;left:71.5cqw;top:16.2cqw;display:flex;flex-direction:column;align-items:flex-start;gap:1.5cqw}
+  .th-link{font-weight:700;font-size:max(14px,1.5cqw);color:var(--dark);text-decoration:none;letter-spacing:-.01em;border-bottom:2px solid transparent;transition:border-color .2s}
+  .th-link:hover{border-color:var(--dark)}
+
+  /* tapes */
+  .th-stage{position:relative;z-index:4;height:40cqw;margin-top:calc(var(--x) * -1);padding-top:var(--x);pointer-events:none}
+  .th-tape{position:absolute;left:-8%;width:116%;overflow:hidden;display:flex;align-items:center;white-space:nowrap}
+  .th-tape.a{top:calc(var(--x) - var(--cut) / 2 + var(--ha) / 2);height:var(--ha);transform:translateY(-50%) rotate(-3.6deg);background:var(--red);color:var(--dark)}
+  .th-tape.b{top:calc(var(--x) + 15.4cqw);height:8.4cqw;transform:translateY(-50%) rotate(1.4deg);background:var(--dark);color:var(--red);box-shadow:0 .6cqw 1.6cqw rgba(0,0,0,.35);z-index:2}
+  .th-tape.b .th-item{font-size:max(19px,3cqw)}
+  .th-track{display:flex;width:max-content;will-change:transform;animation:th-run var(--speed-a) linear infinite}
+  .th-tape.b .th-track{animation-duration:var(--speed-b);animation-direction:reverse}
+  @keyframes th-run{to{transform:translateX(-50%)}}
+  .th-set{display:flex;align-items:center;list-style:none}
+  .th-item{
+    display:flex;align-items:center;gap:max(22px,3.2cqw);padding-right:max(22px,3.2cqw);
+    font-family:'Anton',Impact,sans-serif;font-size:max(16px,2.6cqw);text-transform:uppercase;letter-spacing:.015em;
+    transform:skewX(-4deg);
+  }
+  .th-item svg{width:max(24px,3.2cqw);height:auto;flex:none;fill:currentColor}
+
+  /* ---------- tablets + phones ---------- */
+  @container (max-width:900px){
+    .th-bar{height:60px;padding:0 20px;gap:12px}
+    .th-logo{font-size:24px;gap:8px}.th-logo svg{width:30px}
+    .th-cta{padding:0 16px;font-size:12px;gap:8px;height:44px}
+    .th-link{padding:10px 0}
+    .th-cta::before{width:7px;height:7px}
+    .th-menu{display:grid;place-items:center;width:44px;height:44px;margin-left:auto;background:transparent;border:2px solid #444;color:#fff;cursor:pointer}
+    .th-menu svg{width:20px;height:20px}
+    .th-bar .th-cta{margin-left:0}
+    .th-nav{
+      position:absolute;left:0;right:0;top:100%;margin:0;flex-direction:column;gap:0;
+      background:var(--dark);border-top:1px solid #333;display:none;
+    }
+    .th-nav.open{display:flex}
+    .th-nav a{padding:16px 20px;font-size:14px;border-bottom:1px solid #2b2b2b}
+
+    .tape-hero{--x:9cqw;--ha:max(46px,9.5cqw)}
+    .th-block{height:auto;padding:26px 20px 11cqw}
+    .th-title{position:static;font-size:clamp(52px,15.6cqw,120px)}
+    .th-actions{position:static;margin-top:26px;flex-direction:row;align-items:center;gap:22px;flex-wrap:wrap}
+    .th-link{font-size:16px}
+
+    .th-stage{height:78cqw}
+    .th-tape.b{top:calc(var(--x) + 28cqw);height:max(58px,12cqw)}
+    .th-tape.b .th-item{font-size:max(21px,4.6cqw)}
+    .th-item{font-size:max(18px,4cqw)}
+    .th-photo::before{background:
+      linear-gradient(#c6c4bc,#a9a7a0) 8cqw 100%/28cqw 34cqw no-repeat,
+      linear-gradient(#c6c4bc,#a9a7a0) 52cqw 100%/22cqw 30cqw no-repeat,
+      repeating-linear-gradient(90deg,rgba(120,72,42,.55) 0 2px,transparent 2px 9px) 0 70%/100% 20cqw no-repeat}
+  }
+  @media (prefers-reduced-motion:reduce){.th-track{animation:none}}
+</style>
+</head>
+<body>
+
+<div class="tp-wrap">
+<section class="tape-hero" id="tapeHero">
+  <div class="th-photo" aria-hidden="true"></div>
+
+  <header class="th-bar">
+    <a class="th-logo" href="#">
+      <svg viewBox="0 0 44 22" aria-hidden="true"><path d="M10 0h34L34 22H0z"/></svg>
+      IRONCLAD
+    </a>
+    <nav class="th-nav" id="thNav" aria-label="Main">
+      <a href="#">Projects</a><a href="#">Services</a><a href="#">About</a>
+      <a href="#">Safety</a><a href="#">Journal</a><a href="#">Contact</a>
+    </nav>
+    <a class="th-cta" href="#">Request a bid</a>
+    <button class="th-menu" id="thMenu" type="button" aria-label="Menu" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M3 7h18M3 12h18M3 17h18"/></svg>
+    </button>
+  </header>
+
+  <div class="th-block">
+    <h1 class="th-title">Built to outlast<br>the drawings</h1>
+    <div class="th-actions">
+      <a class="th-cta dark" href="#">Request a bid</a>
+      <a class="th-link" href="#">See projects</a>
+    </div>
+  </div>
+
+  <div class="th-stage">
+    <!-- tape 1: red -->
+    <div class="th-tape a" aria-hidden="true">
+      <div class="th-track" data-marquee>
+        <ul class="th-set">
+          <li class="th-item">Design-build<svg viewBox="0 0 40 30"><path d="M2 16 18 0h9L11 16zM14 30 32 12h9L23 30z"/></svg></li>
+          <li class="th-item">Preconstruction<svg viewBox="0 0 40 30"><path d="M2 16 18 0h9L11 16zM14 30 32 12h9L23 30z"/></svg></li>
+          <li class="th-item">Steel and concrete<svg viewBox="0 0 40 30"><path d="M2 16 18 0h9L11 16zM14 30 32 12h9L23 30z"/></svg></li>
+          <li class="th-item">Tenant improvements<svg viewBox="0 0 40 30"><path d="M2 16 18 0h9L11 16zM14 30 32 12h9L23 30z"/></svg></li>
+          <li class="th-item">Ground-up<svg viewBox="0 0 40 30"><path d="M2 16 18 0h9L11 16zM14 30 32 12h9L23 30z"/></svg></li>
+        </ul>
+      </div>
+    </div>
+    <!-- tape 2: black -->
+    <div class="th-tape b" aria-hidden="true">
+      <div class="th-track" data-marquee>
+        <ul class="th-set">
+          <li class="th-item"><svg viewBox="0 0 40 30"><path d="M2 16 18 0h9L11 16zM14 30 32 12h9L23 30z"/></svg>CA License #000000</li>
+          <li class="th-item"><svg viewBox="0 0 40 30"><path d="M2 16 18 0h9L11 16zM14 30 32 12h9L23 30z"/></svg>0.62 EMR</li>
+          <li class="th-item"><svg viewBox="0 0 40 30"><path d="M2 16 18 0h9L11 16zM14 30 32 12h9L23 30z"/></svg>Union and open shop</li>
+          <li class="th-item"><svg viewBox="0 0 40 30"><path d="M2 16 18 0h9L11 16zM14 30 32 12h9L23 30z"/></svg>Building safe since 1998</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<script>
+(() => {
+  /* make each marquee loop seamlessly: fill the first half past the tape width, then duplicate it */
+  document.querySelectorAll('[data-marquee]').forEach(track => {
+    const set = track.querySelector('.th-set');
+    const tape = track.parentElement;
+    const clone = () => set.insertAdjacentHTML('beforeend', set.dataset.src);
+    set.dataset.src = set.innerHTML;
+    const build = () => {
+      set.innerHTML = set.dataset.src;
+      let guard = 0;
+      while (set.scrollWidth < tape.clientWidth * 1.2 && guard++ < 8) clone();
+      track.querySelectorAll('.th-set + .th-set').forEach(n => n.remove());
+      track.appendChild(set.cloneNode(true));
+    };
+    build();
+  });
+
+  /* mobile menu */
+  const btn = document.getElementById('thMenu'), nav = document.getElementById('thNav');
+  btn.addEventListener('click', () => {
+    const open = nav.classList.toggle('open');
+    btn.setAttribute('aria-expanded', open);
+  });
+})();
+</script>
+</body>
+</html>
