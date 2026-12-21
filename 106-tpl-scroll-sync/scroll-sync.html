@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scroll Sync Showcase</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Inter,system-ui,sans-serif;background:#fff;color:#111;-webkit-font-smoothing:antialiased}
+
+.intro{display:grid;grid-template-columns:1fr 2fr;gap:24px;padding:32vh 40px 10vh}
+.intro small{font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+.intro h1{font-size:clamp(22px,2.7vw,40px);font-weight:400;letter-spacing:-.02em;line-height:1.15}
+
+/* section height is set by JS from item count */
+.sync{position:relative}
+.sync-stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;
+  display:grid;grid-template-columns:1fr auto;grid-template-rows:100%;gap:24px;padding:0 40px}
+
+.sync-list{list-style:none;will-change:transform}
+.sync-list button{display:block;border:0;background:none;cursor:pointer;font:inherit;text-align:left;
+  font-size:clamp(40px,6.6vw,96px);letter-spacing:-.045em;line-height:1;
+  height:1.05em;color:#e4e4e4;transition:color .35s}
+.sync-list button[aria-current="true"]{color:#111}
+.sync-list button:focus-visible{outline:2px solid #111}
+
+.sync-side{--size:clamp(130px,22vw,300px);align-self:start;margin-top:max(16px,calc(40vh - var(--size) / 2));width:var(--size)}
+.sync-media{position:relative;aspect-ratio:1}
+.sync-media>*{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
+  opacity:0;transform:translateY(24px) scale(.94);transition:opacity .4s,transform .5s cubic-bezier(.2,.8,.2,1)}
+.sync-media>.on{opacity:1;transform:none}
+.sync-count{display:flex;gap:12px;margin-top:24px;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+
+.outro{height:60vh}
+
+.sync-list button{transform-origin:left;transition:color .35s,transform .5s cubic-bezier(.16,1,.3,1)}
+.sync-list button:hover{color:#999}
+.sync-list button[data-near]{color:#c4c4c4}
+.sync-list button[aria-current="true"]{color:#111;transform:translateX(12px)}
+.sync-media>*{transform:translateY(32px) scale(.9);filter:blur(10px);transition:opacity .3s,transform .7s cubic-bezier(.16,1,.3,1),filter .4s}
+.sync-media>.on{filter:none}
+.sync-media>img{object-fit:cover;border-radius:12px}
+.sync-count{font-variant-numeric:tabular-nums}
+.sync-bar{height:1px;background:#eee;margin-top:12px}
+.sync-bar i{display:block;height:100%;background:#111;transform-origin:left;transform:scaleX(0);transition:transform .6s cubic-bezier(.16,1,.3,1)}
+@media(max-width:640px){
+  .intro{grid-template-columns:1fr;padding:20vh 20px 8vh}
+  .sync-stage{padding:0 20px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="intro">
+  <small>Scroll down</small>
+  <h1>A scroll-synced showcase for brands, products, and teams.</h1>
+</header>
+
+<section class="sync" id="sync">
+  <div class="sync-stage">
+    <ul class="sync-list"></ul>
+    <div class="sync-side">
+      <div class="sync-media"></div>
+      <p class="sync-count" aria-live="polite"><span></span><span></span></p>
+      <div class="sync-bar"><i></i></div>
+    </div>
+  </div>
+</section>
+
+<div class="outro"></div>
+
+<script>
+/* EDIT HERE. Use img:'images/photo.jpg' to replace a shape. */
+const ITEMS = [
+  {name:'Lumen',  color:'#111111', shape:'<path d="M10 5H90V35H40ZM10 35H50L90 75H50V95L10 55Z"/>'},
+  {name:'Orbit',  color:'#4285f4', shape:'<circle cx="50" cy="50" r="34" fill="none" stroke="currentColor" stroke-width="16"/><circle cx="82" cy="18" r="11"/>'},
+  {name:'Vertex', color:'#ff0074', shape:'<path d="M50 6L95 90H5Z"/>'},
+  {name:'Mosaic', color:'#111111', shape:'<path d="M8 8h40v40H8zM52 52h40v40H52z"/><circle cx="72" cy="28" r="20"/><circle cx="28" cy="72" r="20"/>'},
+  {name:'Cobalt', color:'#1d0a3d', shape:'<path d="M50 4L92 27V73L50 96L8 73V27Z"/>'},
+  {name:'Ember',  color:'#f2541b', shape:'<path d="M5 80a45 45 0 0 1 90 0zM28 24a22 22 0 0 1 44 0z"/>'},
+  {name:'Tidal',  color:'#00a884', shape:'<path d="M5 30q22-24 45 0t45 0M5 55q22-24 45 0t45 0M5 80q22-24 45 0t45 0" fill="none" stroke="currentColor" stroke-width="10"/>'},
+  {name:'Nova',   color:'#7a3cff', shape:'<path d="M50 2L61 39L98 50L61 61L50 98L39 61L2 50L39 39Z"/>'}
+];
+const STEP = 0.6; // scroll distance per item, in screen heights
+
+const $ = s => document.querySelector(s);
+const sync = $('#sync'), stage = $('.sync-stage'), list = $('.sync-list'), media = $('.sync-media');
+const [num, label] = document.querySelectorAll('.sync-count span');
+const pad = n => String(n).padStart(2,'0');
+let active = -1, y = null;
+
+ITEMS.forEach((item,i) => {
+  const li = document.createElement('li');
+  li.innerHTML = `<button type="button">${item.name}</button>`;
+  li.firstChild.onclick = () => scrollTo({
+    top: sync.offsetTop + (i + .5) * innerHeight * STEP, behavior:'smooth'});
+  list.append(li);
+  media.insertAdjacentHTML('beforeend', item.img
+    ? `<img src="${item.img}" alt="${item.name}" decoding="async" loading="lazy">`
+    : `<svg viewBox="0 0 100 100" fill="currentColor" style="color:${item.color}" aria-hidden="true">${item.shape}</svg>`);
+});
+
+const buttons = [...list.querySelectorAll('button')], visuals = [...media.children], bar = $('.sync-bar i');
+let syncTop = 0, row = 0, anchor = 0, raf = 0;
+
+function measure(){
+  sync.style.height = `${(ITEMS.length * STEP + 1) * innerHeight}px`;
+  syncTop = sync.getBoundingClientRect().top + scrollY;
+  row = list.firstElementChild.offsetHeight;
+  anchor = $('.sync-side').offsetTop + media.offsetHeight / 2; // image center
+  y = null;
+  request();
+}
+
+function tick(){
+  raf = 0;
+  const i = Math.max(0, Math.min(ITEMS.length - 1, Math.floor((scrollY - syncTop) / (innerHeight * STEP))));
+  if (i !== active){
+    active = i;
+    buttons.forEach((el,n) => {
+      el.setAttribute('aria-current', n === i);
+      el.toggleAttribute('data-near', Math.abs(n - i) === 1);
+    });
+    visuals.forEach((el,n) => el.classList.toggle('on', n === i));
+    num.textContent = `${pad(i+1)} / ${pad(ITEMS.length)}`;
+    label.textContent = ITEMS[i].name;
+    bar.style.transform = `scaleX(${(i+1) / ITEMS.length})`;
+  }
+  const target = anchor - (active + .5) * row;
+  y = y === null || Math.abs(target - y) < .5 ? target : y + (target - y) * .14;
+  list.style.transform = `translate3d(0,${y}px,0)`;
+  if (y !== target) request(); // sleep once settled
+}
+function request(){ if (!raf) raf = requestAnimationFrame(tick); }
+
+addEventListener('scroll', request, {passive:true});
+addEventListener('resize', measure);
+document.fonts.ready.then(measure);
+measure();
+</script>
+</body>
+</html>

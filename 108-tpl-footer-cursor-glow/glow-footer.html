@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glow Footer Dark and Light</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0;font-family:Inter,system-ui,sans-serif;background:#0b0a0a;color:#888}glow-footer+glow-footer{margin-top:40px}</style>
+</head>
+<body>
+
+  <glow-footer brand="Nimbus"></glow-footer>
+  <glow-footer brand="Nimbus" theme="light"></glow-footer>
+
+
+<!-- COMPONENT: copy this script + the Inter link -->
+<script>
+customElements.define('glow-footer', class extends HTMLElement {
+  connectedCallback(){
+    if (this.shadowRoot) return this.watch();
+    const brand = this.getAttribute('brand') || 'Brand';
+    const links = {
+      Product:['Overview','Features','Pricing','Changelog'],
+      Company:['About','Careers','Press','Contact'],
+      Resources:['Blog','Guides','Templates','Support'],
+      Legal:['Privacy','Terms','Cookies','Licenses'],
+      Social:['X','Instagram','LinkedIn','YouTube']
+    };
+    const root = this.attachShadow({mode:'open'});
+    root.innerHTML = `
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:host{display:block;font-family:Inter,system-ui,sans-serif;
+  --page:#0b0a0a;--card:#0d0d0f;--text:#fff;--muted:#99989f;--line:#ffffff14;
+  --word1:#27272a;--word2:#161618;--glow:#e2672a;--hot:#ffa046;--deep:#b04a22}
+:host([theme="light"]){--page:#f4f4f5;--card:#fff;--text:#111;--muted:#66656d;--line:#00000014;
+  --word1:#ececef;--word2:#f6f6f8;--glow:#ffb27a;--hot:#ff8a2a;--deep:#ffb98a}
+footer{container-type:inline-size;position:relative;overflow:hidden;isolation:isolate;padding:12px 12px 10px;background:var(--page);color:var(--text)}
+footer::before,footer::after{content:"";position:absolute;z-index:-1;width:80vw;height:80vw;bottom:-40vw;left:-25vw;
+  background:radial-gradient(closest-side,var(--glow),transparent)}
+footer::after{left:auto;right:-25vw}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;overflow:hidden;padding:44px clamp(20px,4vw,48px) 0}
+nav{display:grid;grid-template-columns:2fr repeat(5,1fr);gap:28px 20px;padding-bottom:80px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;align-self:start;font-weight:600}
+.brand b{color:#ff8a3d;font-size:24px}
+h2{font-size:13px;font-weight:600;margin-bottom:16px}
+ul{list-style:none;display:grid;gap:10px}
+a{font-size:13px;color:var(--muted);text-decoration:none;transition:color .15s}
+a:hover,a:focus-visible{color:var(--text)}
+.legal{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding-top:20px;font-size:13px;color:var(--muted)}
+.legal div{display:flex;gap:20px}
+.word{width:max-content;margin:24px auto -.24em;font-size:100px;font-weight:700;letter-spacing:-.05em;line-height:1;
+  white-space:nowrap;user-select:none;color:transparent;
+  background:radial-gradient(circle .55em at var(--x,-200%) var(--y,-200%),var(--hot),var(--deep) 45%,transparent),linear-gradient(var(--word1),var(--word2));
+  -webkit-background-clip:text;background-clip:text;-webkit-text-stroke:1px var(--line)}
+@container(max-width:760px){nav{grid-template-columns:repeat(2,1fr);padding-bottom:40px}.brand{grid-column:1/-1}}
+</style>
+<footer>
+  <div class="card">
+    <nav aria-label="Footer">
+      <div class="brand"><b>✦</b><span data-brand></span></div>
+      ${Object.entries(links).map(([title, items]) =>
+        `<div><h2>${title}</h2><ul>${items.map(t => `<li><a href="#">${t}</a></li>`).join('')}</ul></div>`).join('')}
+    </nav>
+    <div class="legal">
+      <p>© ${new Date().getFullYear()} <span data-brand></span>. All rights reserved.</p>
+      <div><a href="#">Imprint</a><a href="#">Privacy Policy</a></div>
+    </div>
+    <div class="word" data-brand aria-hidden="true"></div>
+  </div>
+</footer>`;
+    root.querySelectorAll('[data-brand]').forEach(el => el.textContent = brand);
+
+    const card = root.querySelector('.card'), word = root.querySelector('.word');
+    card.addEventListener('pointermove', e => {
+      const r = word.getBoundingClientRect();
+      word.style.setProperty('--x', e.clientX - r.left + 'px');
+      word.style.setProperty('--y', e.clientY - r.top + 'px');
+    });
+    card.addEventListener('pointerleave', () => {
+      word.style.removeProperty('--x');
+      word.style.removeProperty('--y');
+    });
+    this.watch();
+  }
+  // wordmark always fills the card
+  watch(){
+    const card = this.shadowRoot.querySelector('.card'), word = this.shadowRoot.querySelector('.word');
+    const fit = () => {
+      word.style.fontSize = '100px';
+      word.style.fontSize = 100 * card.clientWidth * .92 / word.offsetWidth + 'px';
+    };
+    // refit only when width changes, on the next frame (avoids observer loop)
+    let width = 0;
+    this.observer = new ResizeObserver(() => {
+      if (card.clientWidth === width) return;
+      width = card.clientWidth;
+      requestAnimationFrame(fit);
+    });
+    this.observer.observe(card);
+    document.fonts.ready.then(fit);
+  }
+  disconnectedCallback(){ this.observer?.disconnect(); }
+});
+</script>
+</body>
+</html>
