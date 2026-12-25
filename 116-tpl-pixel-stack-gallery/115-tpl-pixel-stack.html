@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>115-tpl-pixel-stack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#d3d6db;font-family:'Inter',system-ui,sans-serif;padding:4vw}
+
+  /* ============ 115-tpl-pixel-stack ============ */
+
+  /* the BOX: size and shape the component from here */
+  .psc-box{
+    --box-width:1200px;        /* max width (it also shrinks to fit its parent) */
+    --box-height:auto;         /* fixed height, or auto to use the ratio below */
+    --box-ratio:16/9;
+    --box-radius:18px;
+    --box-shadow:0 30px 80px rgba(40,50,70,.25);
+    width:min(100%,var(--box-width));height:var(--box-height);aspect-ratio:var(--box-ratio);
+    margin:0 auto;border-radius:var(--box-radius);overflow:hidden;box-shadow:var(--box-shadow);
+  }
+
+  .psc{
+    --psc-bg:linear-gradient(112deg,#7d818a 0%,#a9adb5 38%,#c9ccd2 66%,#e5e7ea 100%);
+    --psc-guide:#fff;            /* guide lines + HUD colour */
+    position:relative;width:100%;height:100%;overflow:hidden;background:var(--psc-bg);
+    touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;outline:none;
+  }
+  .psc.is-drag{cursor:grabbing}
+  .psc.has-link{cursor:pointer}
+  .psc-slides{display:none}
+  .psc canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+  /* HUD */
+  .psc-hud{position:absolute;inset:0;pointer-events:none;color:var(--psc-guide)}
+  .psc-hud svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .psc-hud line{stroke:currentColor;stroke-width:1.3;vector-effect:non-scaling-stroke;opacity:var(--guide-op,.85)}
+  .psc-br{position:absolute;left:0;top:0;width:clamp(24px,4.4%,54px);aspect-ratio:1;border:0 solid currentColor;will-change:transform}
+  .psc-br.tl{border-top-width:2px;border-left-width:2px}
+  .psc-br.br{border-bottom-width:2px;border-right-width:2px}
+  .psc-hatch{position:absolute;left:0;top:0;width:clamp(36px,6%,74px);height:9px;will-change:transform;
+    background:repeating-linear-gradient(115deg,currentColor 0 2px,transparent 2px 6px);
+    border-left:2px solid currentColor;border-bottom:2px solid currentColor}
+  .psc-label{
+    position:absolute;left:0;top:0;white-space:nowrap;color:#fff;font-weight:300;letter-spacing:-.01em;
+    font-size:clamp(14px,2.6cqw,34px);text-shadow:0 2px 14px rgba(0,0,0,.35);will-change:transform,opacity;
+    transition:opacity .35s ease;
+  }
+  .psc{container-type:inline-size}
+  .psc.no-hud .psc-lines,.psc.no-hud .psc-br,.psc.no-hud .psc-hatch{display:none}
+  .psc.no-labels .psc-label{display:none}
+  .psc-error{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#333;font-size:14px}
+
+  @media (max-width:700px){.psc-box{--box-ratio:4/5;--box-radius:12px}body{padding:14px}}
+</style>
+</head>
+<body>
+
+<div class="psc-box">
+  <!--
+    OPTIONS (all data-* attributes on .psc)
+    Carousel : data-autoplay step|continuous|off   data-speed (slides/sec, continuous)   data-pause (sec, step)
+               data-drag (sensitivity, 0 = off)    data-parallax (0 = off)               data-smooth 0.02-0.3   data-direction 1|-1
+    Scroll   : data-scroll wheel|page|viewport|off   data-scroll-travel (slides)   data-wheel-speed   data-wheel-lock true|false
+    Stack    : data-aspect 16:9|4:3|1:1|3:4   data-count   data-card-scale   data-angle   data-depth   data-spread   data-lift
+               data-offset-x   data-offset-y
+    Pixels   : data-pixel (0-1.5)   data-grid-opacity   data-grid-density   data-tint   data-blueprint   data-accent   data-voxels
+    HUD      : data-hud true|false   data-labels true|false   data-guide-color   data-guide-opacity   data-bg (any CSS background)
+  -->
+  <div class="psc" id="psc" tabindex="0" aria-roledescription="carousel" aria-label="Pixel stack carousel"
+
+       data-autoplay="step"
+       data-speed="0.35"
+       data-pause="3.2"
+       data-drag="1"
+       data-parallax="0.5"
+       data-scroll="wheel"
+       data-scroll-travel="4"
+       data-wheel-speed="0.0016"
+       data-smooth="0.085"
+       data-direction="1"
+
+       data-aspect="16:9"
+       data-count="6"
+       data-card-scale="1.75"
+       data-angle="50"
+       data-depth="0.6"
+       data-spread="0.04"
+       data-lift="0.03"
+       data-offset-x="0.75"
+       data-offset-y="0"
+
+       data-pixel="1"
+       data-grid-opacity="0.55"
+       data-grid-density="56"
+       data-tint="0.7"
+       data-blueprint="#274fd8"
+       data-accent="#5b8cff"
+       data-voxels="140"
+
+       data-hud="true"
+       data-labels="true"
+       data-guide-color="#ffffff"
+       data-guide-opacity="0.85"
+       data-bg="">
+
+    <!-- slides: image or video URL, optional label and link -->
+    <ul class="psc-slides">
+      <li data-src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=1600&h=900&q=80" data-label="Red sneaker" data-alt="Red sneaker on a studio background"></li>
+      <li data-src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1600&h=900&q=80" data-label="Studio watch" data-alt="Wrist watch product shot"></li>
+      <li data-src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=1600&h=900&q=80" data-label="Headphones" data-alt="Over-ear headphones"></li>
+      <li data-src="https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=1600&h=900&q=80" data-label="Film camera" data-alt="Vintage camera"></li>
+      <li data-src="https://images.unsplash.com/photo-1572635196237-14b3f281503f?auto=format&fit=crop&w=1600&h=900&q=80" data-label="Sunglasses" data-alt="Sunglasses on a coloured surface"></li>
+      <li data-src="https://images.unsplash.com/photo-1491553895911-0055eca6402d?auto=format&fit=crop&w=1600&h=900&q=80" data-label="Runner" data-alt="Running shoes"></li>
+      <li data-src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1600&h=900&q=80" data-label="Phone" data-alt="Smartphone"></li>
+    </ul>
+
+    <div class="psc-hud" aria-hidden="true">
+      <svg class="psc-lines" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <line x1="12.3" y1="0" x2="12.3" y2="100"/><line x1="50" y1="0" x2="50" y2="100"/><line x1="82" y1="0" x2="82" y2="100"/>
+        <line x1="0" y1="30" x2="100" y2="38.2"/><line x1="0" y1="53" x2="74.5" y2="82.5"/><line x1="74.5" y1="35.5" x2="100" y2="73.5"/>
+      </svg>
+      <i class="psc-br tl"></i><i class="psc-br br"></i><i class="psc-hatch"></i>
+      <div class="psc-label"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   PixelStackCarousel  -  a depth-stacked 3D card deck drawn in WebGL.
+   Every option is a data-* attribute on .psc (see the list in the markup).
+   Slides: <li data-src="image or video url" data-label="..." data-href="...">.
+   Without a working src a card draws procedural artwork instead.
+   API:  const c = new PixelStackCarousel(el);  c.next();  c.prev();  c.goTo(2);
+   ===================================================================== */
+class PixelStackCarousel {
+  constructor(el) {
+    this.el = el;
+    const d = el.dataset, num = (k, f) => (d[k] !== undefined && d[k] !== '' && !isNaN(+d[k])) ? +d[k] : f;
+    this.o = {
+      autoplay: d.autoplay || 'step', speed: num('speed', .35), pause: num('pause', 3.2),
+      drag: num('drag', 1), parallax: num('parallax', .5),
+      scroll: d.scroll || 'wheel', travel: num('scrollTravel', 4), wheelSpeed: num('wheelSpeed', .0016),
+      smooth: num('smooth', .085), dir: num('direction', 1) < 0 ? -1 : 1, lock: d.wheelLock === 'true',
+      aspect: d.aspect || '16:9', count: num('count', 6), cardScale: num('cardScale', 1.75),
+      angle: num('angle', 50) * Math.PI / 180, depth: num('depth', .6), spread: num('spread', .04), lift: num('lift', .03),
+      ox: num('offsetX', .75), oy: num('offsetY', 0),
+      pixel: num('pixel', 1), gridOp: num('gridOpacity', .55), gridDen: num('gridDensity', 56), tint: num('tint', .7),
+      blue: this.hex(d.blueprint || '#274fd8'), accent: this.hex(d.accent || '#5b8cff'),
+      voxels: Math.max(0, Math.round(num('voxels', 140))),
+      hud: d.hud !== 'false', labels: d.labels !== 'false', guide: d.guideColor || '#fff', guideOp: num('guideOpacity', .85)
+    };
+    const [aw, ah] = this.o.aspect.split(':').map(Number);
+    this.ratio = (aw && ah) ? aw / ah : 16 / 9;
+
+    this.slides = [...el.querySelectorAll('.psc-slides li')].map(li => ({
+      src: li.dataset.src || '', label: li.dataset.label || '', href: li.dataset.href || '', alt: li.dataset.alt || li.dataset.label || '',
+      video: /\.(mp4|webm|mov)(\?|$)/i.test(li.dataset.src || '')
+    }));
+    if (!this.slides.length) return;
+    this.N = this.slides.length;
+    this.K = Math.max(2, Math.min(this.o.count, Math.max(2, this.N)));
+
+    this.t = 0; this.target = 0; this.vel = 0;
+    this.px = 0; this.py = 0; this.mx = 0; this.my = 0;       /* mouse parallax (target + eased) */
+    this.dragging = false; this.moved = 0; this.idleUntil = 0;
+    this.time = 0; this.last = performance.now();
+    this.hudEls = {
+      tl: el.querySelector('.psc-br.tl'), br: el.querySelector('.psc-br.br'),
+      hatch: el.querySelector('.psc-hatch'), label: el.querySelector('.psc-label')
+    };
+
+    el.classList.toggle('no-hud', !this.o.hud);
+    el.classList.toggle('no-labels', !this.o.labels);
+    el.style.setProperty('--psc-guide', this.o.guide);
+    el.style.setProperty('--guide-op', this.o.guideOp);
+    if (d.bg) el.style.setProperty('--psc-bg', d.bg);
+
+    if (!this.initGL()) return;
+    this.initTextures();
+    this.bind();
+    this.resize();
+    this.reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.visible = true;
+    new IntersectionObserver(e => { this.visible = e[0].isIntersecting; }, { threshold: 0 }).observe(el);
+    this.last = performance.now();
+    requestAnimationFrame(t => this.frame(t));
+  }
+
+  hex(h) {
+    h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join('');
+    const n = parseInt(h, 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
+  }
+
+  /* ------------------------------ WebGL ------------------------------ */
+  initGL() {
+    const c = this.canvas = document.createElement('canvas');
+    this.el.insertBefore(c, this.el.firstChild);
+    const gl = this.gl = c.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true }) || c.getContext('experimental-webgl');
+    if (!gl) {
+      this.el.insertAdjacentHTML('beforeend', '<div class="psc-error">WebGL is not available in this browser.</div>');
+      return false;
+    }
+    const sh = (type, src) => {
+      const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+      return s;
+    };
+    const prog = (vs, fs) => {
+      const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(p));
+      return p;
+    };
+    const HP = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
+
+    /* ---- cards ---- */
+    this.card = prog(`
+      attribute vec2 aPos; uniform mat4 uMVP; varying vec2 vUv;
+      void main(){ vUv = aPos + .5; gl_Position = uMVP * vec4(aPos, 0., 1.); }`,
+    HP + `
+      varying vec2 vUv;
+      uniform sampler2D uTex; uniform float uP, uK, uSeed, uPix, uGridOp, uGridDen, uTint, uTime, uRatio, uCardPx;
+      uniform vec3 uBlue, uAccent;
+      float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+      float lines(vec2 uv, vec2 cells, float px){
+        vec2 g = uv * cells; vec2 f = min(fract(g), 1. - fract(g));
+        float w = px * cells.x / uCardPx;
+        return 1. - smoothstep(0., w, min(f.x * (cells.x / cells.x), f.y * (cells.x / cells.y)) );
+      }
+      void main(){
+        vec2 cells = vec2(uGridDen, uGridDen / uRatio);
+        vec2 id = floor(vUv * cells);
+        float rnd = hash(id + uSeed * 17.31);
+        rnd = fract(rnd + sin(uTime * .35 + rnd * 6.283) * .035);
+
+        float df = clamp(uP / (uK - 1.), 0., 1.);                 /* how deep in the stack */
+        float edgeR = smoothstep(.74, 1., vUv.x);                 /* right edge sheds pixels */
+        float edgeL = (1. - smoothstep(0., .5, vUv.x)) * df;      /* left edge of back cards */
+        float edgeV = smoothstep(.8, 1., abs(vUv.y - .5) * 2.) * .45;
+        float exitT = clamp(-uP * 1.9, 0., 1.);                   /* card leaving the front */
+        float enterT = clamp((uP - (uK - 1.)) * 1.3, 0., 1.);     /* card arriving at the back */
+        float th = uPix * (df * .46 + edgeR * .5 + edgeL * .4 + edgeV * (.3 + df * .5)) + exitT * 1.25 + enterT * 1.25;
+        /* chunky vertical streaks make the dissolve feel like data blocks */
+        th += uPix * df * (hash(vec2(id.x, uSeed)) - .5) * .4;
+        if (rnd < th) discard;
+
+        float blocky = step(rnd, uPix * (.28 + df * .55 + edgeR * .5));
+        vec2 uvq = (id + .5) / cells;
+        vec3 col = mix(texture2D(uTex, vUv).rgb, texture2D(uTex, uvq).rgb, blocky);
+
+        float lum = dot(col, vec3(.299, .587, .114));
+        vec3 tint = mix(uBlue * .3, uBlue * 1.15, lum);
+        col = mix(col, tint, clamp(df * uTint + enterT * .6, 0., 1.));
+        col *= 1. - df * .12;
+
+        float g1 = lines(vUv, cells, 1.0);
+        float g2 = lines(vUv, cells / 4., 1.3);
+        col = mix(col, vec3(1.), clamp(g1 * .28 + g2 * .5, 0., 1.) * uGridOp * (.55 + .45 * (1. - df)));
+        float rim = 1. - smoothstep(0., .07, rnd - th);           /* glowing pixels at the dissolve front */
+        col = mix(col, uAccent + .25, rim * .75 * step(.001, th));
+        gl_FragColor = vec4(col, 1.);
+      }`);
+    this.cu = {};
+    ['uMVP', 'uTex', 'uP', 'uK', 'uSeed', 'uPix', 'uGridOp', 'uGridDen', 'uTint', 'uTime', 'uRatio', 'uCardPx', 'uBlue', 'uAccent']
+      .forEach(n => this.cu[n] = gl.getUniformLocation(this.card, n));
+    this.cardPos = gl.getAttribLocation(this.card, 'aPos');
+    this.quad = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.quad);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-.5, -.5, .5, -.5, -.5, .5, .5, .5]), gl.STATIC_DRAW);
+
+    /* ---- floating voxels ---- */
+    this.vox = prog(`
+      attribute vec4 aSeed; uniform mat4 uMVP; uniform float uTime, uSize; varying float vA; varying float vC;
+      void main(){
+        float life = fract(uTime * (.045 + aSeed.x * .1) + aSeed.y);
+        vec3 p = vec3(.5 + life * (.12 + aSeed.z * .5), (aSeed.w - .5) * 1.05 + sin(uTime * .8 + aSeed.y * 40.) * .015, (aSeed.x - .5) * .5 * life);
+        gl_Position = uMVP * vec4(p, 1.);
+        gl_PointSize = max(2., uSize * (1.2 + aSeed.z * 4.2) * (1. - life * .55) / gl_Position.w);
+        vA = (1. - life) * smoothstep(0., .08, life); vC = aSeed.z;
+      }`,
+    HP + `
+      varying float vA; varying float vC; uniform vec3 uAccent;
+      void main(){
+        vec3 c = vC < .45 ? uAccent : (vC < .8 ? vec3(.82, .9, 1.) : vec3(1.));
+        gl_FragColor = vec4(c * vA, vA);
+      }`);
+    this.vu = {}; ['uMVP', 'uTime', 'uSize', 'uAccent'].forEach(n => this.vu[n] = gl.getUniformLocation(this.vox, n));
+    this.voxAttr = gl.getAttribLocation(this.vox, 'aSeed');
+    const seeds = new Float32Array(this.o.voxels * 4).map(() => Math.random());
+    this.voxBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.voxBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, seeds, gl.STATIC_DRAW);
+
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+    gl.clearColor(0, 0, 0, 0);
+    return true;
+  }
+
+  /* ----------------------------- textures ----------------------------- */
+  initTextures() {
+    const gl = this.gl;
+    this.slides.forEach((s, i) => {
+      s.tex = gl.createTexture();
+      this.upload(s, this.art(i));                    /* artwork first so a card is never empty */
+      if (!s.src) return;
+      if (s.video) {
+        const v = s.media = document.createElement('video');
+        v.crossOrigin = 'anonymous'; v.muted = true; v.loop = true; v.playsInline = true; v.src = s.src;
+        v.addEventListener('canplay', () => { s.live = true; v.play().catch(() => {}); }, { once: true });
+        v.addEventListener('error', () => { s.live = false; });
+        v.load();
+      } else {
+        const im = new Image(); im.crossOrigin = 'anonymous';
+        im.onload = () => this.upload(s, im);
+        im.onerror = () => {};                        /* keep the artwork */
+        im.src = s.src;
+      }
+    });
+  }
+  upload(s, source) {
+    const gl = this.gl;
+    gl.bindTexture(gl.TEXTURE_2D, s.tex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  }
+  /* procedural artwork: sky, clouds, a glossy hero shape on a coloured hill */
+  art(i) {
+    const w = 1024, h = Math.round(1024 / this.ratio), c = document.createElement('canvas');
+    c.width = w; c.height = h; const x = c.getContext('2d');
+    let r = (i * 9301 + 49297) % 233280; const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280;
+    const skies = [['#1f5fe0', '#8cc4ff'], ['#0d1a4a', '#3b6ad8'], ['#2a3f9e', '#e08a6a'], ['#102a6b', '#6fb6ff']];
+    const hills = ['#e8183c', '#a02ad8', '#111826', '#ff7a2f'];
+    const [a, b] = skies[i % skies.length];
+    const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, a); g.addColorStop(1, b);
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+    x.fillStyle = 'rgba(255,255,255,.85)'; x.shadowColor = 'rgba(255,255,255,.9)'; x.shadowBlur = 40;
+    for (let k = 0; k < 9; k++) { x.beginPath(); x.ellipse(rnd() * w, rnd() * h * .6, 50 + rnd() * 110, 18 + rnd() * 34, 0, 0, 7); x.fill(); }
+    x.shadowBlur = 0;
+    x.fillStyle = hills[i % hills.length];
+    x.beginPath(); x.moveTo(0, h); x.lineTo(0, h * .78); x.quadraticCurveTo(w * (.3 + rnd() * .3), h * .5, w, h * .74); x.lineTo(w, h); x.fill();
+    const px = w * (.34 + rnd() * .32), py = h * .56, rr = h * .17;
+    const hg = x.createRadialGradient(px - rr * .3, py - rr * .4, rr * .1, px, py, rr * 1.4);
+    hg.addColorStop(0, '#fff'); hg.addColorStop(.25, '#ff8aa0'); hg.addColorStop(1, '#c4002c');
+    x.fillStyle = hg; x.beginPath(); x.ellipse(px, py, rr * 1.5, rr * .8, -.12, 0, 7); x.fill();
+    return c;
+  }
+
+  /* ------------------------------- input ------------------------------- */
+  bind() {
+    const el = this.el, o = this.o;
+    new ResizeObserver(() => this.resize()).observe(el);
+
+    el.addEventListener('pointerdown', e => {
+      if (!o.drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      this.dragging = true; this.moved = 0; this.sx = e.clientX; this.st = this.target; this.lastX = e.clientX; this.lastT = performance.now(); this.flick = 0;
+      el.setPointerCapture(e.pointerId); el.classList.add('is-drag');
+    });
+    el.addEventListener('pointermove', e => {
+      const r = el.getBoundingClientRect();
+      this.px = ((e.clientX - r.left) / r.width - .5) * 2; this.py = ((e.clientY - r.top) / r.height - .5) * 2;
+      if (!this.dragging) return;
+      const dx = e.clientX - this.sx; this.moved = Math.max(this.moved, Math.abs(dx));
+      this.target = this.st - (dx / (r.width * .2)) * o.drag * o.dir;
+      const now = performance.now(); this.flick = (e.clientX - this.lastX) / Math.max(1, now - this.lastT); this.lastX = e.clientX; this.lastT = now;
+      this.idleUntil = performance.now() + 2500;
+    });
+    const end = e => {
+      if (!this.dragging) return;
+      this.dragging = false; el.classList.remove('is-drag');
+      if (this.moved < 6) {                                   /* a click, not a drag */
+        const s = this.slides[this.front()]; if (s && s.href) window.open(s.href, '_blank', 'noopener');
+      } else {
+        const kick = -this.flick * 1.2 * o.dir * o.drag;
+        this.target = Math.round(this.target + Math.max(-2, Math.min(2, kick)));   /* settle on a card */
+      }
+      this.idleUntil = performance.now() + 2500;
+    };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !this.dragging) { this.px = 0; this.py = 0; } });
+
+    el.addEventListener('wheel', e => {
+      if (o.scroll !== 'wheel') return;
+      const dy = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      this.target += dy * o.wheelSpeed * o.dir;
+      this.idleUntil = performance.now() + 2500;
+      if (o.lock) e.preventDefault();
+    }, { passive: !o.lock });
+
+    el.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { this.next(); e.preventDefault(); }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { this.prev(); e.preventDefault(); }
+    });
+
+    if (o.scroll === 'page' || o.scroll === 'viewport') {
+      this.scrollBase = null;
+      addEventListener('scroll', () => this.onScroll(), { passive: true }); this.onScroll();
+    }
+  }
+  onScroll() {
+    const o = this.o; let p;
+    if (o.scroll === 'page') {
+      const r = this.el.getBoundingClientRect(), vh = innerHeight;
+      p = (vh - r.top) / (vh + r.height);                       /* 0 as it enters, 1 as it leaves */
+    } else {
+      p = scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight);
+    }
+    p = Math.max(0, Math.min(1, p));
+    if (this.scrollBase === null) { this.scrollBase = p; this.scrollOrigin = this.target; }
+    this.target = this.scrollOrigin + (p - this.scrollBase) * o.travel * o.dir;
+  }
+  next() { this.target = Math.round(this.target) + this.o.dir; this.idleUntil = performance.now() + 2500; }
+  prev() { this.target = Math.round(this.target) - this.o.dir; this.idleUntil = performance.now() + 2500; }
+  goTo(i) { this.target = Math.round(this.target) + (((i - this.front()) % this.N) + this.N) % this.N * this.o.dir; this.idleUntil = performance.now() + 2500; }
+  front() { return (((Math.round(this.t) % this.N) + this.N) % this.N); }
+
+  resize() {
+    const r = this.el.getBoundingClientRect(); if (!r.width) return;
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    this.W = r.width; this.H = r.height; this.dpr = dpr;
+    this.canvas.width = Math.round(r.width * dpr); this.canvas.height = Math.round(r.height * dpr);
+    this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+  }
+
+  /* ------------------------------- maths ------------------------------- */
+  static mul(a, b) {
+    const o = new Float32Array(16);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+      let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s;
+    }
+    return o;
+  }
+  static T(x, y, z) { return new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1]); }
+  static S(x, y, z) { return new Float32Array([x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, 0, 0, 0, 1]); }
+  static RY(a) { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1]); }
+  static P(fovy, asp, n, f) {
+    const t = 1 / Math.tan(fovy / 2);
+    return new Float32Array([t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]);
+  }
+  /* model matrix of the card at stack position p */
+  model(p) {
+    const o = this.o, M = PixelStackCarousel, w = 2.7 * o.cardScale, h = w / this.ratio;
+    let m = M.mul(M.RY(o.angle + this.mx * .12), M.T(-o.spread * p * 4, o.lift * p * 4, -o.depth * p));
+    m = M.mul(M.T(o.ox, o.oy + this.my * -.08, 0), m);
+    return M.mul(m, M.S(w, h, 1));
+  }
+  project(mvp, x, y) {
+    const cx = mvp[0] * x + mvp[4] * y + mvp[12], cy = mvp[1] * x + mvp[5] * y + mvp[13], cw = mvp[3] * x + mvp[7] * y + mvp[15];
+    return [(cx / cw * .5 + .5) * this.W, (1 - (cy / cw * .5 + .5)) * this.H];
+  }
+
+  /* ------------------------------ the loop ------------------------------ */
+  frame(now) {
+    requestAnimationFrame(t => this.frame(t));
+    const dt = Math.min(.05, (now - this.last) / 1000); this.last = now;
+    if (!this.visible || !this.W) return;
+    this.time += dt;
+    const o = this.o, idle = now > this.idleUntil && !this.dragging;
+
+    /* autoplay */
+    if (idle && !this.reduce && o.autoplay !== 'off') {
+      if (o.autoplay === 'continuous') this.target += o.speed * dt * o.dir;
+      else {
+        this.stepClock = (this.stepClock || 0) + dt;
+        if (this.stepClock > o.pause) { this.stepClock = 0; this.target = Math.round(this.target) + o.dir; }
+      }
+    } else this.stepClock = 0;
+
+    /* eased motion */
+    const k = 1 - Math.pow(1 - o.smooth, dt * 60);
+    this.t += (this.target - this.t) * k;
+    this.mx += (this.px * o.parallax - this.mx) * .06; this.my += (this.py * o.parallax - this.my) * .06;
+
+    const gl = this.gl, M = PixelStackCarousel;
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const proj = M.P(32 * Math.PI / 180, this.W / this.H, .1, 60), view = M.T(0, 0, -7.5), pv = M.mul(proj, view);
+
+    /* cards */
+    gl.useProgram(this.card);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.quad);
+    gl.enableVertexAttribArray(this.cardPos); gl.vertexAttribPointer(this.cardPos, 2, gl.FLOAT, false, 0, 0);
+    const cu = this.cu;
+    gl.uniform1f(cu.uK, this.K); gl.uniform1f(cu.uPix, o.pixel); gl.uniform1f(cu.uGridOp, o.gridOp);
+    gl.uniform1f(cu.uGridDen, o.gridDen); gl.uniform1f(cu.uTint, o.tint); gl.uniform1f(cu.uTime, this.time);
+    gl.uniform1f(cu.uRatio, this.ratio); gl.uniform1f(cu.uCardPx, this.W * this.dpr * .38);
+    gl.uniform3fv(cu.uBlue, o.blue); gl.uniform3fv(cu.uAccent, o.accent); gl.uniform1i(cu.uTex, 0);
+    gl.activeTexture(gl.TEXTURE0);
+
+    for (let i = 0; i < this.N; i++) {
+      const p = (((i - this.t + 1) % this.N) + this.N) % this.N - 1;          /* -1 .. N-1 */
+      if (p > this.K + .2 || p < -1) continue;
+      const s = this.slides[i];
+      if (s.live && s.media && s.media.readyState >= 2) this.upload(s, s.media);
+      gl.bindTexture(gl.TEXTURE_2D, s.tex);
+      gl.uniform1f(cu.uP, p); gl.uniform1f(cu.uSeed, i + 1);
+      gl.uniformMatrix4fv(cu.uMVP, false, M.mul(pv, this.model(p)));
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+
+    /* voxels: they drift off the right edge of the front card */
+    if (o.voxels) {
+      gl.useProgram(this.vox); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.voxBuf);
+      gl.enableVertexAttribArray(this.voxAttr); gl.vertexAttribPointer(this.voxAttr, 4, gl.FLOAT, false, 0, 0);
+      gl.uniformMatrix4fv(this.vu.uMVP, false, M.mul(pv, this.model(Math.min(0, this.frac()))));
+      gl.uniform1f(this.vu.uTime, this.time); gl.uniform1f(this.vu.uSize, this.dpr * 7);
+      gl.uniform3fv(this.vu.uAccent, o.accent);
+      gl.drawArrays(gl.POINTS, 0, o.voxels);
+      gl.disable(gl.BLEND); gl.depthMask(true);
+    }
+
+    this.updateHud(M.mul(pv, this.model(0)));
+  }
+  frac() { const f = this.t - Math.round(this.t); return f > 0 ? -f : 0; }   /* the card at the front is mid-exit while t is between slides */
+
+  updateHud(mvp) {
+    const h = this.hudEls, o = this.o;
+    const tl = this.project(mvp, -.5, .5), br = this.project(mvp, .5, -.5), bl = this.project(mvp, -.5, -.5), c = this.project(mvp, 0, 0);
+    if (o.hud) {
+      h.tl.style.transform = `translate(${tl[0] - 2}px,${tl[1] - 6}px)`;
+      h.br.style.transform = `translate(${br[0] - h.br.offsetWidth + 2}px,${br[1] - h.br.offsetHeight + 8}px)`;
+      h.hatch.style.transform = `translate(${bl[0] + 4}px,${bl[1] + 26}px)`;
+    }
+    if (o.labels) {
+      const idx = this.front(), s = this.slides[idx], lb = h.label;
+      if (lb.dataset.i !== String(idx)) { lb.dataset.i = idx; lb.textContent = s.label; }
+      const f = Math.abs(this.t - Math.round(this.t));
+      lb.style.opacity = Math.max(0, 1 - f * 3);
+      lb.style.transform = `translate(${c[0]}px,${c[1]}px) translate(-50%,-50%)`;
+    }
+    this.el.classList.toggle('has-link', !!this.slides[this.front()].href);
+  }
+}
+
+document.querySelectorAll('.psc').forEach(el => { el.carousel = new PixelStackCarousel(el); });
+</script>
+</body>
+</html>

@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Media Bento</title>
+<style>
+:root{--bg:#f2f1ed;--gap:10px;--radius:14px;--ease:cubic-bezier(.22,1,.36,1);--speed:.7s}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);font-family:"Helvetica Neue",Inter,Arial,sans-serif}
+
+.bento{height:100vh;height:100dvh;min-height:520px;padding:var(--gap);display:flex}
+.split{display:flex;gap:var(--gap);min-width:0;min-height:0;flex-basis:0;transition:flex-grow var(--speed) var(--ease)}
+.split.col{flex-direction:column}
+.bento>.split{flex:1}
+
+.card{position:relative;flex-basis:0;min-width:0;min-height:0;overflow:hidden;border-radius:var(--radius);cursor:pointer;isolation:isolate;background:#ddd;
+  transition:flex-grow var(--speed) var(--ease),opacity .4s}
+.card>img,.card>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 1s var(--ease)}
+.card::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 50%,rgb(0 0 0/.65));opacity:0;transition:opacity .4s}
+.bento.focus .card:not(.on){opacity:.65}
+.card.on>img,.card.on>video{transform:scale(1.04)}
+.card.on::after{opacity:1}
+
+.cap{position:absolute;left:28px;right:16px;bottom:28px;z-index:1;color:#fff;opacity:0;translate:0 10px;transition:.45s var(--ease);pointer-events:none}
+.cap b{display:block;font-size:clamp(14px,1.7vw,23px);font-weight:400}
+.cap small{font-size:13px;opacity:.75}
+.card.on .cap{opacity:1;translate:0}
+
+.open{position:absolute;inset:0;z-index:1;background:none;border:0;border-radius:inherit;cursor:pointer}
+.open:focus-visible{outline:3px solid #fff;outline-offset:-6px}
+.play{position:absolute;top:10px;right:10px;z-index:2;width:28px;height:28px;border:0;border-radius:50%;background:rgb(0 0 0/.35);color:#fff;cursor:pointer;display:grid;place-items:center}
+.play svg{width:12px;height:12px;fill:currentColor}
+
+dialog{width:100%;height:100%;max-width:none;max-height:none;border:0;background:rgb(10 10 10/.94);color:#fff}
+dialog[open]{display:grid;grid-template-rows:1fr auto;place-items:center;padding:56px 64px 20px;gap:14px}
+#stage{width:100%;height:100%;min-height:0;position:relative}
+#stage>*{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+dialog button{position:fixed;width:42px;height:42px;border-radius:50%;border:0;background:#ffffff1f;color:#fff;font-size:22px;cursor:pointer}
+#close{top:12px;right:12px}
+#prev{left:12px;top:50%}
+#next{right:12px;top:50%}
+
+@media (max-width:760px){
+  .bento{height:auto;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:220px;gap:var(--gap)}
+  .split{display:contents}
+  .card:first-child{grid-column:span 2}
+  .bento>.split>.card:first-child{grid-row:span 2}
+  .bento.focus .card:not(.on){opacity:1}
+  .card::after,.cap{opacity:1;translate:0}
+  .cap{left:14px;bottom:14px}
+}
+@media (prefers-reduced-motion:reduce){*{transition-duration:0s!important}}
+</style>
+</head>
+<body>
+<main class="bento" id="bento" aria-label="Media gallery"></main>
+
+<dialog id="box">
+  <div id="stage"></div>
+  <p id="label"></p>
+  <button id="close" aria-label="Close">×</button>
+  <button id="prev" aria-label="Previous">‹</button>
+  <button id="next" aria-label="Next">›</button>
+</dialog>
+
+<script>
+/* ---------- EDIT YOUR MEDIA HERE ---------- */
+const img = id => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1400&q=80`;
+const vid = name => `https://res.cloudinary.com/demo/video/upload/${name}.mp4`;
+
+const media = {
+  tide:    {title:"Low Tide",       tag:"Portrait",  src:img("1531746020798-e6953c6e8e04")},
+  linen:   {title:"Linen",          tag:"Beauty",    src:img("1524504388940-b1c1722653e1")},
+  concrete:{title:"Concrete Study", tag:"Film",      video:vid("dog"),        poster:img("1515886657613-9f3515b0c78f")},
+  harbour: {title:"Harbour",        tag:"Film",      video:vid("sea_turtle"), poster:img("1507525428034-b723cf961d3e")},
+  night:   {title:"Night Shift",    tag:"Still life",src:img("1464965911861-746a04b4bca6")},
+  overcast:{title:"Overcast",       tag:"Film",      video:vid("elephants"),  poster:img("1469334031218-e382a71b716b")},
+  notes:   {title:"Field Notes",    tag:"Editorial", src:img("1534528741775-53994a69daeb")},
+  door:    {title:"Blue Door",      tag:"Travel",    src:img("1500530855697-b586d89ba3ee")},
+  clay:    {title:"Clay",           tag:"Portrait",  src:img("1494790108377-be9c29b29330")},
+  walk:    {title:"Confident Walk", tag:"Film",      video:"https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4", poster:img("1509631179647-0177331693ae")}
+};
+
+/* ---------- LAYOUT: [size, "row"|"col", ...children] or [size, mediaKey] ---------- */
+const layout = [1,"row",
+  [357,"tide"],
+  [325,"col",
+    [325,"linen"],
+    [325,"row", [165,"concrete"], [150,"harbour"]]],
+  [644,"col",
+    [292,"row", [264,"night"], [149,"overcast"], [211,"notes"]],
+    [357,"row",
+      [339,"col", [143,"door"], [204,"clay"]],
+      [295,"walk"]]]
+];
+
+const GROW = {row:1.5, col:1.3};   // how much a hovered card expands
+const PLAY = '<svg viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z"/></svg>';
+const PAUSE = '<svg viewBox="0 0 12 12"><path d="M2 1h3v10H2zM7 1h3v10H7z"/></svg>';
+
+const bento = document.getElementById("bento");
+const order = [];
+
+function fallback(el, key){ el.onerror = () => { el.onerror = null; el.src = `https://picsum.photos/seed/${key}/1200/1400`; }; }
+
+function build([size, type, ...kids], parent, dir){
+  const el = document.createElement("div");
+  el.style.flexGrow = size;
+  el.dataset.size = size;
+  el.dataset.dir = dir || "";
+  parent.append(el);
+
+  if (type === "row" || type === "col"){
+    el.className = `split ${type}`;
+    kids.forEach(k => build(k, el, type));
+    return;
+  }
+
+  const m = media[type];
+  el.className = "card";
+  el.dataset.key = type;
+  order.push(type);
+  el.innerHTML = (m.video
+      ? `<video src="${m.video}" poster="${m.poster}" muted loop autoplay playsinline></video>`
+      : `<img src="${m.src}" alt="">`) +
+    `<div class="cap"><b>${m.title}</b><small>${m.tag}</small></div>
+     <button class="open" aria-label="Open ${m.title}"></button>` +
+    (m.video ? `<button class="play" aria-label="Pause video">${PAUSE}</button>` : "");
+
+  const image = el.querySelector("img");
+  if (image) fallback(image, type);
+
+  el.querySelector(".open").onclick = () => show(order.indexOf(type));
+  el.querySelector(".open").onfocus = e => { if (e.target.matches(":focus-visible")) activate(el); };
+
+  const play = el.querySelector(".play");
+  if (play){
+    const v = el.querySelector("video");
+    play.onclick = () => v.paused ? v.play() : v.pause();
+    v.onplay  = () => { play.innerHTML = PAUSE; play.ariaLabel = "Pause video"; };
+    v.onpause = () => { play.innerHTML = PLAY;  play.ariaLabel = "Play video"; };
+  }
+}
+build(layout, bento);
+
+/* ---------- HOVER REFLOW ---------- */
+let active = null, lockedUntil = 0;
+
+function reset(){
+  bento.querySelectorAll("[data-size]").forEach(n => n.style.flexGrow = n.dataset.size);
+  active?.classList.remove("on");
+  bento.classList.remove("focus");
+  active = null;
+}
+
+function activate(card){
+  if (card === active || matchMedia("(max-width:760px)").matches) return;
+  reset();
+  active = card;
+  card.classList.add("on");
+  bento.classList.add("focus");
+  for (let n = card; n !== bento; n = n.parentElement){
+    if (n.dataset.dir) n.style.flexGrow = n.dataset.size * GROW[n.dataset.dir];
+  }
+}
+
+// pointermove (not pointerenter) stops cards sliding under a still cursor from flickering
+bento.addEventListener("pointermove", e => {
+  const card = e.target.closest(".card");
+  if (e.pointerType !== "mouse" || !card || card === active || e.timeStamp < lockedUntil) return;
+  lockedUntil = e.timeStamp + 220;
+  activate(card);
+});
+bento.addEventListener("pointerleave", reset);
+
+/* ---------- LIGHTBOX ---------- */
+const box = document.getElementById("box");
+const stage = document.getElementById("stage");
+let index = 0;
+
+function show(i){
+  index = (i + order.length) % order.length;
+  const key = order[index], m = media[key];
+  const el = document.createElement(m.video ? "video" : "img");
+  if (m.video) Object.assign(el, {src:m.video, poster:m.poster, controls:true, autoplay:true, loop:true, playsInline:true});
+  else { fallback(el, key); el.src = m.src; el.alt = m.title; }
+  stage.replaceChildren(el);
+  document.getElementById("label").textContent = `${m.title}, ${m.tag}`;
+  if (!box.open) box.showModal();
+}
+
+document.getElementById("close").onclick = () => box.close();
+document.getElementById("prev").onclick = () => show(index - 1);
+document.getElementById("next").onclick = () => show(index + 1);
+box.addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft") show(index - 1);
+  if (e.key === "ArrowRight") show(index + 1);
+});
+box.addEventListener("close", () => { stage.replaceChildren(); reset(); });
+</script>
+</body>
+</html>
