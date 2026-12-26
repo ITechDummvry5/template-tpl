@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Peelable Stickers</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+
+/* ===== peel component: copy from here ===== */
+.peel{--bg:#2438d6;--dot:#ffffff59;--rad:22%;position:relative;height:100svh;min-height:560px;overflow:hidden;isolation:isolate;
+ font:800 16px/1 "Bricolage Grotesque",system-ui,sans-serif;background:radial-gradient(var(--dot) 1.5px,transparent 2px) 0 0/22px 22px var(--bg)}
+.peel *{box-sizing:border-box;margin:0}
+.peel h2{position:absolute;left:4vw;bottom:4vw;color:#fff;font-size:clamp(40px,8vw,110px);line-height:.9;letter-spacing:-.03em;pointer-events:none}
+@property --p{syntax:"<percentage>";inherits:true;initial-value:12%}
+.peel .s{--p:12%;position:absolute;width:var(--w);aspect-ratio:1;translate:-50% -50%;rotate:var(--r);touch-action:none;cursor:grab;user-select:none;outline:0;
+ filter:drop-shadow(0 3px 4px #0005);transition:--p .25s,scale .2s,filter .2s}
+.peel .s:hover{--p:22%}
+.peel .s:focus-visible .face{border-color:#ffe14d}
+.peel .s.drag{--p:40%;scale:1.08;cursor:grabbing;filter:drop-shadow(0 22px 16px #0006)}
+.peel .cut{position:absolute;inset:0;clip-path:polygon(0 0,calc(100% - var(--p)) 0,100% var(--p),100% 100%,0 100%)}
+.peel .face{position:absolute;inset:0;border:7px solid #fff;border-radius:var(--rad);overflow:hidden;background:#ffe14d}
+.peel .face img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.peel .face b{display:grid;place-content:center;height:100%;text-align:center;color:#14162b;font-size:calc(var(--w)*.24);line-height:.9}
+.peel .flap{position:absolute;top:0;right:0;width:var(--p);height:var(--p);clip-path:polygon(0 0,0 100%,100% 100%);border-bottom-left-radius:30%;
+ background:linear-gradient(45deg,#fff 20%,#c9cbd6 45%,#fff 50%,#e4e5ec)}
+.peel .face::after{content:"";position:absolute;inset:0;pointer-events:none}
+.peel .paper .face::after{background:repeating-radial-gradient(circle at 30% 40%,#0000 0 1px,#0000000d 1px 2px)}
+.peel .vinyl .face::after{background:linear-gradient(125deg,#fff0 30%,#fff7 45%,#fff0 55%)}
+.peel .foil .face::after{background:conic-gradient(from var(--a,0deg),#ff5fd2,#5ff5ff,#fff48a,#8a7bff,#ff5fd2);mix-blend-mode:overlay}
+@media(prefers-reduced-motion:reduce){.peel .s{transition:none}.peel .s.drag{scale:1}}
+/* ===== end CSS ===== */
+</style>
+</head>
+<body>
+
+<!-- component HTML -->
+<section class="peel" data-sound="on">
+ <h2>Peel me.<br>Move me.</h2>
+</section>
+
+<script>
+/* ===== peel component JS ===== */
+(()=>{
+const U=id=>`https://images.unsplash.com/photo-${id}?w=500&h=500&fit=crop&q=80`;
+// d = desktop [x%, y%], m = phone [x%, y%]
+const STICKERS=[
+ {img:U('1518791841217-8f162f1e1131'),w:200,r:-10,mat:'vinyl',d:[18,24],m:[27,14]},
+ {img:U('1506905925346-21bda4d32df4'),w:240,r:7,mat:'paper',d:[45,30],m:[68,28]},
+ {img:U('1507525428034-b723cf961d3e'),w:180,r:-4,mat:'foil',d:[76,22],m:[30,40]},
+ {img:U('1501854140801-50d01698950b'),w:210,r:12,mat:'vinyl',d:[36,60],m:[70,55]},
+ {img:U('1514888286974-6c03e2ca1dba'),w:170,r:-14,mat:'paper',d:[65,62],m:[28,66]},
+ {text:'HELLO<br>THERE',w:160,r:9,mat:'foil',d:[85,55],m:[72,73]}
+];
+const phone=matchMedia('(max-width:760px)');
+const clamp=v=>Math.min(97,Math.max(3,v));
+let ac,z=1;
+
+function rip(freq){
+ ac=ac||new AudioContext();
+ const len=ac.sampleRate*.14, buf=ac.createBuffer(1,len,ac.sampleRate), a=buf.getChannelData(0);
+ for(let i=0;i<len;i++)a[i]=(Math.random()*2-1)*(1-i/len)**2;
+ const n=ac.createBufferSource(), f=ac.createBiquadFilter(), g=ac.createGain();
+ n.buffer=buf; f.type='bandpass'; f.frequency.value=freq; g.gain.value=.4;
+ n.connect(f).connect(g).connect(ac.destination); n.start();
+}
+
+document.querySelectorAll('.peel').forEach(board=>{
+ const sound=f=>board.dataset.sound!=='off'&&rip(f);
+ STICKERS.forEach((data,n)=>{
+  const o={...data,d:[...data.d],m:[...data.m]}, e=document.createElement('div');
+  const key=()=>phone.matches?'m':'d';
+  const paint=()=>{
+   const [x,y]=o[key()];
+   e.style.cssText+=`;left:${x}%;top:${y}%;--w:${phone.matches?o.w*.65:o.w}px;--r:${o.r}deg`;
+  };
+  e.className='s '+o.mat; e.tabIndex=0;
+  e.setAttribute('role','button'); e.setAttribute('aria-label',`Sticker ${n+1}, arrow keys to move`);
+  e.innerHTML=`<div class="cut"><div class="face">${o.img?`<img src="${o.img}" alt="" onerror="this.remove()">`:`<b>${o.text}</b>`}</div></div><div class="flap"></div>`;
+
+  e.onpointerdown=ev=>{
+   e.setPointerCapture(ev.pointerId); e.style.zIndex=++z; e.classList.add('drag'); sound(2600);
+   const k=key(), r=board.getBoundingClientRect(), [px,py]=o[k];
+   e.onpointermove=m=>{
+    o[k]=[clamp(px+(m.clientX-ev.clientX)/r.width*100),clamp(py+(m.clientY-ev.clientY)/r.height*100)];
+    e.style.setProperty('--a',m.clientX+m.clientY+'deg'); paint();
+   };
+  };
+  e.onpointerup=e.onpointercancel=()=>{
+   if(!e.classList.contains('drag'))return;
+   e.classList.remove('drag'); e.onpointermove=null; sound(900);
+  };
+  e.onkeydown=ev=>{
+   const move={ArrowLeft:[-2,0],ArrowRight:[2,0],ArrowUp:[0,-2],ArrowDown:[0,2]}[ev.key];
+   if(!move)return;
+   ev.preventDefault(); const k=key(); o[k]=o[k].map((v,i)=>clamp(v+move[i])); e.style.zIndex=++z; paint();
+  };
+  phone.addEventListener('change',paint);
+  board.append(e); paint();
+ });
+});
+})();
+</script>
+</body>
+</html>

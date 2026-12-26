@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ribbon Studio — Interactive Hero</title>
+<style>
+  :root {
+    --page: #f0efeb;
+    --ink: #090909;
+    --muted: #77756f;
+    --line: rgba(0,0,0,.10);
+    --accent: #ff4b24;
+    }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  .hero {
+    min-height: 100svh;
+    height: max(760px, 100svh);
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    padding: 80px 5vw;
+  }
+  .hero-stage {
+    position: relative;
+    width: min(1120px, 100%);
+    height: min(690px, 75vh);
+    min-height: 490px;
+    isolation: isolate;
+  }
+  .hero-title {
+    position: absolute;
+    z-index: 5;
+    left: 50%; top: 48%;
+    transform: translate(-50%, -50%);
+    margin: 0;
+    font-size: clamp(92px, 15vw, 218px);
+    line-height: .78;
+    letter-spacing: -.105em;
+    font-weight: 850;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .ribbon {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    perspective: 1100px;
+  }
+  .ribbon-card {
+    position: absolute;
+    width: clamp(92px, 13vw, 164px);
+    aspect-ratio: .78;
+    border-radius: 13px;
+    overflow: hidden;
+    border: 2px solid rgba(240,239,235,.9);
+    box-shadow: 0 8px 24px rgba(0,0,0,.08);
+    transform-style: preserve-3d;
+    will-change: transform;
+    pointer-events: auto;
+    cursor: grab;
+    user-select: none;
+    background: #ddd;
+  }
+  .ribbon-card:active { cursor: grabbing; }
+  .ribbon-card { opacity: 0; transition: opacity .35s ease; }
+  .ribbon-card.is-ready { opacity: 1; }
+  .ribbon-card img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+    pointer-events: none;
+    filter: saturate(1.06);
+  }
+  .ribbon-card::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(145deg, rgba(255,255,255,.10), transparent 45%, rgba(0,0,0,.10));
+    pointer-events: none;
+  }
+  .ribbon-card.is-active { z-index: 4; }
+  .hero-copy {
+    position: absolute; z-index: 8; left: 0; bottom: -44px;
+    width: 240px; font-size: 17px; line-height: 1.45; letter-spacing: -.035em;
+  }
+  .drag-hint {
+    position: absolute; z-index: 8; left: 50%; bottom: -48px; transform: translateX(-50%);
+    border: 1px solid var(--line); border-radius: 999px; padding: 10px 17px;
+    background: rgba(255,255,255,.55); font-size: 12px; white-space: nowrap;
+    display: flex; align-items: center; gap: 9px;
+  }
+  .drag-hint b { font-size: 15px; font-weight: 500; }
+  .below small { color: var(--muted); text-transform: uppercase; letter-spacing: .12em; }
+  .below h2 { max-width: 780px; font-size: clamp(42px, 8vw, 104px); line-height: .95; letter-spacing: -.08em; margin: 24px 0; }
+  .below p { max-width: 460px; line-height: 1.6; color: #65635e; }
+  @media (max-width: 700px) {
+    .hero { min-height: 760px; height: 100svh; padding: 90px 16px 125px; }
+    .hero-stage { height: 520px; min-height: 0; width: 100%; }
+    .hero-title { font-size: clamp(70px, 19vw, 128px); top: 48%; }
+    .ribbon-card { width: clamp(75px, 20vw, 112px); border-radius: 9px; }
+    .hero-copy { bottom: -76px; width: 190px; font-size: 14px; }
+    .drag-hint { bottom: -79px; font-size: 10px; padding: 9px 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+  <main>
+    <section class="hero" aria-label="Interactive image ribbon hero">
+      <div class="hero-stage" id="heroStage">
+        <div class="ribbon" id="ribbonA" aria-hidden="true"></div>
+        <div class="ribbon" id="ribbonB" aria-hidden="true"></div>
+        <h1 class="hero-title">studio</h1>
+        <p class="hero-copy">Brand, motion and digital<br>for people who refuse<br>to be forgettable.</p>
+        <div class="drag-hint"><b>✥</b> Drag to pull the ribbon</div>
+      </div>
+    </section>
+  </main>
+
+<script>
+(() => {
+  const stage = document.getElementById('heroStage');
+  const ribbons = [
+    document.getElementById('ribbonA'),
+    document.getElementById('ribbonB')
+  ];
+
+  // 20 different art photos (one per card), plus spares for any that fail to load.
+  const photos = [
+    'https://images.unsplash.com/photo-1541701494587-cb58502866ab?w=600&q=85&fit=crop',
+    'https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?w=600&q=85&fit=crop',
+    'https://images.unsplash.com/photo-1550859492-d5da9d8e45f3?w=600&q=85&fit=crop',
+    'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=600&q=85&fit=crop',
+    'https://images.unsplash.com/photo-1547891654-e66ed7ebb968?w=600&q=85&fit=crop',
+    'https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=600&q=85&fit=crop',
+    'https://images.unsplash.com/photo-1579783901586-d88db74b4fe4?w=600&q=85&fit=crop',
+    'https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?w=600&q=85&fit=crop',
+    'https://images.unsplash.com/photo-1549490349-8643362247b5?w=600&q=85&fit=crop',
+    'https://images.unsplash.com/photo-1515405295579-ba7b45403062?w=600&q=85&fit=crop',
+    'https://images.unsplash.com/photo-1579762715118-a6f1d4b934f1?w=600&q=85&fit=crop',
+    'https://images.unsplash.com/photo-1552083375-1447ce886485?w=600&q=85&fit=crop',
+    'https://images.unsplash.com/photo-1536924940846-227afb31e2a5?w=600&q=85&fit=crop',
+    'https://images.unsplash.com/photo-1543857778-c4a1a3e0b2eb?w=600&q=85&fit=crop',
+    'https://images.unsplash.com/photo-1561214115-f2f134cc4912?w=600&q=85&fit=crop',
+    'https://images.unsplash.com/photo-1554188248-986adbb73be4?w=600&q=85&fit=crop',
+    'https://images.unsplash.com/photo-1567095761054-7a02e69e5c43?w=600&q=85&fit=crop',
+    'https://images.unsplash.com/photo-1558591710-4b4a1ae0f04d?w=600&q=85&fit=crop',
+    'https://images.unsplash.com/photo-1557672172-298e090bd0f1?w=600&q=85&fit=crop',
+    'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&q=85&fit=crop',
+    'https://images.unsplash.com/photo-1620641788421-7a1c342ea42e?w=600&q=85&fit=crop',
+    'https://images.unsplash.com/photo-1604871000636-074fa5117945?w=600&q=85&fit=crop',
+    'https://images.unsplash.com/photo-1605721911519-3dfeb3be25e7?w=600&q=85&fit=crop',
+    'https://images.unsplash.com/photo-1574169208507-84376144848b?w=600&q=85&fit=crop'
+  ];
+  let nextSpare = 20;
+
+  const cards = [];
+  const totalPerRibbon = 10;
+  let rotation = 0, targetRotation = 0, pointerX = 0, pointerY = 0;
+  let dragging = false, lastX = 0, velocity = 0;
+  let stageW = 0, stageH = 0;
+
+  function makeCards() {
+    ribbons.forEach((ribbon, ring) => {
+      for (let i = 0; i < totalPerRibbon; i++) {
+        const card = document.createElement('div');
+        card.className = 'ribbon-card';
+        const img = document.createElement('img');
+        const photoIndex = ring * totalPerRibbon + i;
+        img.src = photos[photoIndex];
+        img.alt = `Artwork ${photoIndex + 1}`;
+        img.loading = 'eager';
+        img.decoding = 'async';
+        img.addEventListener('load', () => card.classList.add('is-ready'), { once: true });
+        img.addEventListener('error', () => {
+          if (nextSpare < photos.length) img.src = photos[nextSpare++];
+          else {
+            // No spare left: show a unique color block instead of a broken image.
+            img.remove();
+            const hue = photoIndex * 18;
+            card.style.background = `linear-gradient(145deg, hsl(${hue} 75% 60%), hsl(${hue + 70} 70% 35%))`;
+            card.classList.add('is-ready');
+          }
+        });
+        card.appendChild(img);
+        ribbon.appendChild(card);
+        cards.push({ el: card, ring, index: i });
+      }
+    });
+  }
+
+  function measure() {
+    const rect = stage.getBoundingClientRect();
+    stageW = rect.width; stageH = rect.height;
+  }
+
+  function render() {
+    const mobile = window.matchMedia('(max-width: 700px)').matches;
+    const rx = stageW * (mobile ? .34 : .34);
+    const ry = stageH * (mobile ? .34 : .40);
+    const cx = stageW / 2, cy = stageH / 2;
+    const backLift = mobile ? 24 : 40; // raise the back ring (px)
+    cards.forEach(({el, ring, index}) => {
+      const count = totalPerRibbon;
+      const angle = (index / count) * Math.PI * 2 + rotation * (ring ? -1 : 1) + (ring ? Math.PI : 0);
+      const wobble = Math.sin(angle * 2 + ring) * (mobile ? 7 : 12);
+      const x = cx + Math.cos(angle) * rx - el.offsetWidth / 2;
+      const y = cy + Math.sin(angle) * (ry + wobble) - el.offsetHeight / 2 - (ring === 0 ? backLift : 0);
+      const depth = (Math.sin(angle) + 1) / 2;
+      const twist = Math.cos(angle) * (mobile ? 14 : 24) + pointerX * 5;
+      const tilt = Math.sin(angle * 1.5 + ring) * 8 + pointerY * 3;
+      const scale = .76 + depth * .28;
+      const z = Math.round(depth * 80 + (ring ? 5 : 0));
+      el.style.zIndex = z;
+      el.style.opacity = .76 + depth * .24;
+      el.style.transform = `translate3d(${x}px, ${y}px, ${z}px) rotate(${twist}deg) rotateY(${tilt}deg) scale(${scale})`;
+    });
+  }
+
+  function animate() {
+    if (!dragging) {
+      targetRotation += velocity;
+      velocity *= .94;
+      rotation += (targetRotation - rotation) * .085;
+    } else {
+      rotation += (targetRotation - rotation) * .22;
+    }
+    render();
+    requestAnimationFrame(animate);
+  }
+
+  stage.addEventListener('pointerdown', e => {
+    if (!e.target.closest('.ribbon-card')) return;
+    dragging = true;
+    lastX = e.clientX;
+    velocity = 0;
+    stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener('pointermove', e => {
+    const rect = stage.getBoundingClientRect();
+    pointerX = ((e.clientX - rect.left) / rect.width - .5) * 2;
+    pointerY = ((e.clientY - rect.top) / rect.height - .5) * 2;
+    if (dragging) {
+      const delta = e.clientX - lastX;
+      targetRotation += delta * .008;
+      velocity = delta * .0009;
+      lastX = e.clientX;
+    }
+  });
+  function endDrag() { dragging = false; }
+  stage.addEventListener('pointerup', endDrag);
+  stage.addEventListener('pointercancel', endDrag);
+  stage.addEventListener('pointerleave', () => { pointerX *= .7; pointerY *= .7; });
+  window.addEventListener('resize', () => { measure(); render(); });
+
+  makeCards();
+  measure();
+  render();
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>

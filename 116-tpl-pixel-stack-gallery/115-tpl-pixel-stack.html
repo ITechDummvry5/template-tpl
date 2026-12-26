@@ -56,11 +56,23 @@
   .psc.no-labels .psc-label{display:none}
   .psc-error{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#333;font-size:14px}
 
+  /* position sections */
+  .psc-section{margin-bottom:4vw}
+  .psc-section h2{display:none}
+  .psc .psc-hatch{display:none}
+  .psc.is-mirror canvas,.psc.is-mirror .psc-hud{transform:scaleX(-1)}
+
+  /* full view: pinned while you scroll, one image per step */
+  .psc-full .psc-pin{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;justify-content:center}
+  .psc-full .psc-box{--box-ratio:16/9 !important;width:min(100%,var(--box-width),calc((100vh - 80px)*16/9));flex:none}
+
   @media (max-width:700px){.psc-box{--box-ratio:4/5;--box-radius:12px}body{padding:14px}}
 </style>
 </head>
 <body>
 
+<section class="psc-section">
+<h2>Right</h2>
 <div class="psc-box">
   <!--
     OPTIONS (all data-* attributes on .psc)
@@ -104,7 +116,7 @@
        data-voxels="140"
 
        data-hud="true"
-       data-labels="true"
+       data-labels="false"
        data-guide-color="#ffffff"
        data-guide-opacity="0.85"
        data-bg="">
@@ -130,6 +142,7 @@
     </div>
   </div>
 </div>
+</section>
 
 <script>
 /* =====================================================================
@@ -149,7 +162,7 @@ class PixelStackCarousel {
       scroll: d.scroll || 'wheel', travel: num('scrollTravel', 4), wheelSpeed: num('wheelSpeed', .0016),
       smooth: num('smooth', .085), dir: num('direction', 1) < 0 ? -1 : 1, lock: d.wheelLock === 'true',
       aspect: d.aspect || '16:9', count: num('count', 6), cardScale: num('cardScale', 1.75),
-      angle: num('angle', 50) * Math.PI / 180, depth: num('depth', .6), spread: num('spread', .04), lift: num('lift', .03),
+      angle: num('angle', 50) * Math.PI / 180, tilt: num('tilt', 0) * Math.PI / 180, depth: num('depth', .6), spread: num('spread', .04), lift: num('lift', .03),
       ox: num('offsetX', .75), oy: num('offsetY', 0),
       pixel: num('pixel', 1), gridOp: num('gridOpacity', .55), gridDen: num('gridDensity', 56), tint: num('tint', .7),
       blue: this.hex(d.blueprint || '#274fd8'), accent: this.hex(d.accent || '#5b8cff'),
@@ -176,6 +189,8 @@ class PixelStackCarousel {
       hatch: el.querySelector('.psc-hatch'), label: el.querySelector('.psc-label')
     };
 
+    this.flip = d.mirror === 'true' ? -1 : 1;
+    el.classList.toggle('is-mirror', this.flip < 0);
     el.classList.toggle('no-hud', !this.o.hud);
     el.classList.toggle('no-labels', !this.o.labels);
     el.style.setProperty('--psc-guide', this.o.guide);
@@ -225,7 +240,7 @@ class PixelStackCarousel {
       void main(){ vUv = aPos + .5; gl_Position = uMVP * vec4(aPos, 0., 1.); }`,
     HP + `
       varying vec2 vUv;
-      uniform sampler2D uTex; uniform float uP, uK, uSeed, uPix, uGridOp, uGridDen, uTint, uTime, uRatio, uCardPx;
+      uniform sampler2D uTex; uniform float uP, uK, uSeed, uPix, uGridOp, uGridDen, uTint, uTime, uRatio, uCardPx, uMirror, uFull;
       uniform vec3 uBlue, uAccent;
       float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float lines(vec2 uv, vec2 cells, float px){
@@ -248,11 +263,15 @@ class PixelStackCarousel {
         float th = uPix * (df * .46 + edgeR * .5 + edgeL * .4 + edgeV * (.3 + df * .5)) + exitT * 1.25 + enterT * 1.25;
         /* chunky vertical streaks make the dissolve feel like data blocks */
         th += uPix * df * (hash(vec2(id.x, uSeed)) - .5) * .4;
+        float clean = uFull * (1. - smoothstep(.02, .35, abs(uP)));  /* 1 = whole image */
+        th = mix(th, -1., clean);
         if (rnd < th) discard;
 
-        float blocky = step(rnd, uPix * (.28 + df * .55 + edgeR * .5));
+        float blocky = step(rnd, uPix * (.28 + df * .55 + edgeR * .5)) * (1. - step(.99, clean));
         vec2 uvq = (id + .5) / cells;
-        vec3 col = mix(texture2D(uTex, vUv).rgb, texture2D(uTex, uvq).rgb, blocky);
+        vec2 tv = vec2(mix(vUv.x, 1. - vUv.x, uMirror), vUv.y);
+        uvq.x = mix(uvq.x, 1. - uvq.x, uMirror);
+        vec3 col = mix(texture2D(uTex, tv).rgb, texture2D(uTex, uvq).rgb, blocky);
 
         float lum = dot(col, vec3(.299, .587, .114));
         vec3 tint = mix(uBlue * .3, uBlue * 1.15, lum);
@@ -261,13 +280,13 @@ class PixelStackCarousel {
 
         float g1 = lines(vUv, cells, 1.0);
         float g2 = lines(vUv, cells / 4., 1.3);
-        col = mix(col, vec3(1.), clamp(g1 * .28 + g2 * .5, 0., 1.) * uGridOp * (.55 + .45 * (1. - df)));
+        col = mix(col, vec3(1.), clamp(g1 * .28 + g2 * .5, 0., 1.) * uGridOp * (.55 + .45 * (1. - df)) * (1. - clean));
         float rim = 1. - smoothstep(0., .07, rnd - th);           /* glowing pixels at the dissolve front */
         col = mix(col, uAccent + .25, rim * .75 * step(.001, th));
         gl_FragColor = vec4(col, 1.);
       }`);
     this.cu = {};
-    ['uMVP', 'uTex', 'uP', 'uK', 'uSeed', 'uPix', 'uGridOp', 'uGridDen', 'uTint', 'uTime', 'uRatio', 'uCardPx', 'uBlue', 'uAccent']
+    ['uMVP', 'uTex', 'uP', 'uK', 'uSeed', 'uPix', 'uGridOp', 'uGridDen', 'uTint', 'uTime', 'uRatio', 'uCardPx', 'uBlue', 'uAccent', 'uMirror', 'uFull']
       .forEach(n => this.cu[n] = gl.getUniformLocation(this.card, n));
     this.cardPos = gl.getAttribLocation(this.card, 'aPos');
     this.quad = gl.createBuffer();
@@ -367,10 +386,10 @@ class PixelStackCarousel {
     });
     el.addEventListener('pointermove', e => {
       const r = el.getBoundingClientRect();
-      this.px = ((e.clientX - r.left) / r.width - .5) * 2; this.py = ((e.clientY - r.top) / r.height - .5) * 2;
+      this.px = ((e.clientX - r.left) / r.width - .5) * 2 * this.flip; this.py = ((e.clientY - r.top) / r.height - .5) * 2;
       if (!this.dragging) return;
       const dx = e.clientX - this.sx; this.moved = Math.max(this.moved, Math.abs(dx));
-      this.target = this.st - (dx / (r.width * .2)) * o.drag * o.dir;
+      this.target = this.st - (dx * this.flip / (r.width * .2)) * o.drag * o.dir;
       const now = performance.now(); this.flick = (e.clientX - this.lastX) / Math.max(1, now - this.lastT); this.lastX = e.clientX; this.lastT = now;
       this.idleUntil = performance.now() + 2500;
     });
@@ -380,7 +399,7 @@ class PixelStackCarousel {
       if (this.moved < 6) {                                   /* a click, not a drag */
         const s = this.slides[this.front()]; if (s && s.href) window.open(s.href, '_blank', 'noopener');
       } else {
-        const kick = -this.flick * 1.2 * o.dir * o.drag;
+        const kick = -this.flick * this.flip * 1.2 * o.dir * o.drag;
         this.target = Math.round(this.target + Math.max(-2, Math.min(2, kick)));   /* settle on a card */
       }
       this.idleUntil = performance.now() + 2500;
@@ -401,13 +420,20 @@ class PixelStackCarousel {
       if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { this.prev(); e.preventDefault(); }
     });
 
-    if (o.scroll === 'page' || o.scroll === 'viewport') {
+    if (o.scroll === 'page' || o.scroll === 'viewport' || o.scroll === 'pin') {
       this.scrollBase = null;
       addEventListener('scroll', () => this.onScroll(), { passive: true }); this.onScroll();
     }
   }
   onScroll() {
     const o = this.o; let p;
+    if (o.scroll === 'pin') {
+      const sec = this.el.closest('.psc-full'), r = sec.getBoundingClientRect();
+      const x = Math.max(0, Math.min(1, -r.top / Math.max(1, r.height - innerHeight))) * (this.N - 1);
+      const i = Math.floor(x), k = Math.max(0, Math.min(1, (x - i - .3) / .4));   /* hold each image, then switch */
+      this.target = i + k * k * (3 - 2 * k);
+      return;
+    }
     if (o.scroll === 'page') {
       const r = this.el.getBoundingClientRect(), vh = innerHeight;
       p = (vh - r.top) / (vh + r.height);                       /* 0 as it enters, 1 as it leaves */
@@ -442,6 +468,7 @@ class PixelStackCarousel {
   static T(x, y, z) { return new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1]); }
   static S(x, y, z) { return new Float32Array([x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, 0, 0, 0, 1]); }
   static RY(a) { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1]); }
+  static RX(a) { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]); }
   static P(fovy, asp, n, f) {
     const t = 1 / Math.tan(fovy / 2);
     return new Float32Array([t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]);
@@ -450,6 +477,7 @@ class PixelStackCarousel {
   model(p) {
     const o = this.o, M = PixelStackCarousel, w = 2.7 * o.cardScale, h = w / this.ratio;
     let m = M.mul(M.RY(o.angle + this.mx * .12), M.T(-o.spread * p * 4, o.lift * p * 4, -o.depth * p));
+    m = M.mul(M.RX(o.tilt), m);
     m = M.mul(M.T(o.ox, o.oy + this.my * -.08, 0), m);
     return M.mul(m, M.S(w, h, 1));
   }
@@ -492,7 +520,7 @@ class PixelStackCarousel {
     gl.uniform1f(cu.uK, this.K); gl.uniform1f(cu.uPix, o.pixel); gl.uniform1f(cu.uGridOp, o.gridOp);
     gl.uniform1f(cu.uGridDen, o.gridDen); gl.uniform1f(cu.uTint, o.tint); gl.uniform1f(cu.uTime, this.time);
     gl.uniform1f(cu.uRatio, this.ratio); gl.uniform1f(cu.uCardPx, this.W * this.dpr * .38);
-    gl.uniform3fv(cu.uBlue, o.blue); gl.uniform3fv(cu.uAccent, o.accent); gl.uniform1i(cu.uTex, 0);
+    gl.uniform3fv(cu.uBlue, o.blue); gl.uniform3fv(cu.uAccent, o.accent); gl.uniform1i(cu.uTex, 0); gl.uniform1f(cu.uFull, o.scroll === 'pin' ? 1 : 0); gl.uniform1f(cu.uMirror, this.flip < 0 ? 1 : 0);
     gl.activeTexture(gl.TEXTURE0);
 
     for (let i = 0; i < this.N; i++) {
@@ -535,11 +563,53 @@ class PixelStackCarousel {
       if (lb.dataset.i !== String(idx)) { lb.dataset.i = idx; lb.textContent = s.label; }
       const f = Math.abs(this.t - Math.round(this.t));
       lb.style.opacity = Math.max(0, 1 - f * 3);
-      lb.style.transform = `translate(${c[0]}px,${c[1]}px) translate(-50%,-50%)`;
+      lb.style.transform = `translate(${c[0]}px,${c[1]}px) translate(-50%,-50%) scaleX(${this.flip})`;
     }
     this.el.classList.toggle('has-link', !!this.slides[this.front()].href);
   }
 }
+
+/* each entry = one extra section; values override the data-* options above */
+const POSITIONS = [
+  ['Opposite (left)', { mirror: 'true' }],
+  // Middle: straight-on view. Top: seen from above. Bottom: seen from below.
+  ['Middle', { angle: '0', tilt: '0',   spread: '0', lift: '0.09', offsetX: '0', offsetY: '-0.25', cardScale: '1.35' }],
+  ['Top',    { angle: '0', tilt: '-50', spread: '0', lift: '0',    depth: '0.45', offsetX: '0', offsetY: '0.6',  cardScale: '1.35' }],
+  ['Bottom', { angle: '0', tilt: '50',  spread: '0', lift: '0',    depth: '0.45', offsetX: '0', offsetY: '-0.6', cardScale: '1.35' }]
+];
+const base = document.querySelector('.psc-section');
+let last = base;
+POSITIONS.forEach(([name, opts]) => {
+  const sec = base.cloneNode(true), el = sec.querySelector('.psc');
+  sec.querySelector('h2').textContent = name;
+  el.removeAttribute('id');
+  el.setAttribute('aria-label', 'Pixel stack carousel, ' + name);
+  Object.assign(el.dataset, opts);
+  last.after(sec); last = sec;
+});
+
+/* guide lines per view, as [x1, y1, x2, y2] in % of the box */
+const GUIDES = {
+  Middle: [[18,0,18,100], [50,0,50,100], [82,0,82,100], [0,20,100,20], [0,80,100,80]],
+  Top:    [[30,0,12,100], [50,0,50,100], [70,0,88,100], [0,26,100,26], [0,82,100,82]],   /* narrows upward */
+  Bottom: [[12,0,30,100], [50,0,50,100], [88,0,70,100], [0,18,100,18], [0,74,100,74]]    /* narrows downward */
+};
+document.querySelectorAll('.psc-section').forEach(sec => {
+  const g = GUIDES[sec.querySelector('h2').textContent];
+  if (g) sec.querySelector('.psc-lines').innerHTML =
+    g.map(([x1, y1, x2, y2]) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`).join('');
+});
+
+/* every section: pinned, scroll steps through the images, each one stops as a whole image */
+document.querySelectorAll('.psc-section').forEach(sec => {
+  const el = sec.querySelector('.psc'), pin = document.createElement('div');
+  sec.classList.add('psc-full');
+  pin.className = 'psc-pin';
+  pin.append(...sec.children);
+  sec.append(pin);
+  Object.assign(el.dataset, { scroll: 'pin', autoplay: 'off', drag: '0' });
+  sec.style.height = el.querySelectorAll('li').length * 60 + 'vh';
+});
 
 document.querySelectorAll('.psc').forEach(el => { el.carousel = new PixelStackCarousel(el); });
 </script>

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Whirl Slideshow</title>
+<style>
+body{margin:0}
+
+/* ===== whirl component CSS ===== */
+.whirl{--bg:#0a090b;--glow:#ff7a3d26;--cw:min(400px,64vw,54svh);position:relative;height:100svh;min-height:520px;overflow:hidden;
+ display:flex;flex-direction:column;justify-content:center;align-items:center;gap:36px;
+ background:radial-gradient(60% 40% at 50% 92%,var(--glow),transparent),var(--bg)}
+.whirl .stage{position:relative;width:100%;height:calc(var(--cw)*1.34);perspective:1400px;touch-action:pan-y;cursor:grab;user-select:none;outline:0}
+.whirl .ring{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .3s}
+.whirl .card{position:absolute;left:50%;top:0;width:var(--cw);height:100%;margin-left:calc(var(--cw)/-2);border-radius:18px;overflow:hidden;background:#1a1719;box-shadow:0 30px 50px #000a}
+.whirl .card :is(img,video){width:100%;height:100%;object-fit:cover;pointer-events:none}
+.whirl .stage:focus-visible .front{outline:2px solid #fff}
+.whirl svg{width:260px;height:44px;flex:none;cursor:pointer;touch-action:none;fill:none;stroke-linecap:round;stroke-width:3}
+.whirl .snd{position:absolute;right:20px;bottom:20px;padding:8px 14px;border:0;border-radius:99px;background:#ffffff22;color:#fff;cursor:pointer}
+.whirl .snd[hidden]{display:none}
+.whirl dialog{border:0;padding:0;background:none;max-width:92vw;max-height:92svh}
+.whirl dialog::backdrop{background:#000e}
+.whirl dialog :is(img,video){display:block;max-width:92vw;max-height:92svh;border-radius:14px}
+/* ===== end CSS ===== */
+</style>
+</head>
+<body>
+
+<!-- component HTML -->
+<section class="whirl" data-autoplay="3500"></section>
+
+<script>
+/* ===== whirl component JS ===== */
+(()=>{
+const U=id=>`https://images.unsplash.com/photo-${id}?w=900&h=1200&fit=crop&q=80`;
+// add videos as 'clip.mp4' or 'clip.webm'
+const MEDIA=[
+ U('1534528741775-53994a69daeb'),U('1506794778202-cad84cf45f1d'),U('1494790108377-be9c29b29330'),
+ U('1507003211169-0a1dd7228f2d'),U('1544005313-94ddf0286df2'),U('1500648767791-00dcc994a43e'),
+ U('1524504388940-b1c1722653e1')
+];
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+document.querySelectorAll('.whirl').forEach(root=>{
+ root.innerHTML=`<div class="stage" tabindex="0" aria-label="Slideshow, use arrow keys"><div class="ring"></div></div>
+ <svg viewBox="0 0 260 44" role="slider" aria-label="Slide" aria-valuemin="1" aria-valuemax="${MEDIA.length}">
+  <path d="M6 8Q130 46 254 8" stroke="#ffffff33"/><path class="thumb" d="M6 8Q130 46 254 8" stroke="#fff" pathLength="100" stroke-dasharray="14 200"/></svg>
+ <button class="snd" hidden>Sound on</button><dialog></dialog>`;
+ const $=s=>root.querySelector(s), stage=$('.stage'), ring=$('.ring'), bar=$('svg'), box=$('dialog'), snd=$('.snd');
+ const n=MEDIA.length, mod=v=>((v%n)+n)%n;
+ const cards=MEDIA.map(src=>{
+  const c=document.createElement('div'); c.className='card';
+  c.innerHTML=/\.(mp4|webm)$/i.test(src)?`<video src="${src}" muted playsinline preload="metadata"></video>`:`<img src="${src}" alt="" loading="lazy">`;
+  ring.append(c); return c;
+ });
+ let pos=0,target=0,vel=0,drag=null,hover=false,active=-1,last=performance.now(),since=last;
+ const go=t=>{target=t; since=performance.now()};
+ const video=()=>cards[active]?.querySelector('video');
+
+ function render(){
+  const cw=cards[0].offsetWidth;
+  cards.forEach((c,i)=>{
+   const d=mod(i-pos+n/2)-n/2, a=Math.abs(d), th=d*34*Math.PI/180;
+   c.style.transform=`translate3d(${Math.sin(th)*cw*1.9}px,0,${(Math.cos(th)-1)*cw*1.9}px) rotateY(${d*34}deg)`;
+   c.style.filter=a<.01?'none':`brightness(${1-.65*Math.min(a,1)}) blur(${Math.min(a,2)*3}px)`;
+   c.style.opacity=Math.max(0,Math.min(1,3-a));
+   c.style.zIndex=100-Math.round(a*10);
+   const m=c.firstChild; m.style.objectPosition=`${50+d*12}% 50%`;
+  });
+  const p=mod(pos), f=p>n-1?(n-p)*1:p/(n-1);
+  $('.thumb').style.strokeDashoffset=-f*86;
+  const now=mod(Math.round(pos));
+  if(now!==active){
+   video()?.pause(); cards[active]?.classList.remove('front');
+   active=now; cards[active].classList.add('front'); since=performance.now();
+   const v=video(); snd.hidden=!v; if(v){v.currentTime=0; v.play().catch(()=>{})}
+   bar.setAttribute('aria-valuenow',now+1);
+  }
+ }
+
+ function tick(t){
+  const dt=Math.min((t-last)/1000,.033); last=t;
+  if(!drag){
+   if(still){pos=target; vel=0}
+   else{vel+=((target-pos)*120-vel*18)*dt; pos+=vel*dt}
+  }
+  const wait=+root.dataset.autoplay, v=video();
+  if(wait&&!still&&!drag&&!hover&&!box.open&&(v?v.ended:t-since>wait)) go(Math.round(target)+1);
+  render(); requestAnimationFrame(tick);
+ }
+
+ stage.onpointerdown=e=>{
+  stage.setPointerCapture(e.pointerId);
+  drag={x:e.clientX,start:pos,px:pos,t:e.timeStamp,v:0,moved:0,card:cards.indexOf(e.target.closest('.card'))};
+ };
+ stage.onpointermove=e=>{
+  const r=stage.getBoundingClientRect();
+  if(!still&&e.pointerType==='mouse') ring.style.transform=`rotateX(${(.5-(e.clientY-r.top)/r.height)*5}deg) rotateY(${((e.clientX-r.left)/r.width-.5)*5}deg)`;
+  if(!drag)return;
+  const dx=e.clientX-drag.x, dt=Math.max(e.timeStamp-drag.t,1)/1000;
+  drag.moved=Math.max(drag.moved,Math.abs(dx));
+  pos=drag.start-dx/(cards[0].offsetWidth*.9);
+  drag.v=(pos-drag.px)/dt; drag.px=pos; drag.t=e.timeStamp;
+ };
+ stage.onpointerup=stage.onpointercancel=e=>{
+  if(!drag)return;
+  const {moved,card,v,t}=drag; drag=null;
+  if(moved<6&&card>-1&&e.type==='pointerup'){
+   const d=Math.round(mod(card-pos+n/2)-n/2);
+   if(d) go(Math.round(pos)+d);
+   else{box.innerHTML=cards[card].innerHTML.replace('muted','controls autoplay'); box.showModal(); go(Math.round(pos))}
+  }else{
+   const flick=e.timeStamp-t<80?Math.max(-2,Math.min(2,v*.18)):0;
+   vel=flick*6; go(Math.round(pos+flick));
+  }
+ };
+ stage.onpointerenter=e=>hover=e.pointerType==='mouse';
+ stage.onpointerleave=()=>{hover=false; ring.style.transform=''; since=performance.now()};
+ stage.onkeydown=e=>{
+  const s={ArrowLeft:-1,ArrowRight:1}[e.key];
+  if(s){e.preventDefault(); go(Math.round(target)+s)}
+ };
+ let lock=0;
+ stage.addEventListener('wheel',e=>{
+  const x=e.shiftKey?e.deltaX||e.deltaY:e.deltaX;
+  if(Math.abs(x)<=Math.abs(e.shiftKey?0:e.deltaY))return;
+  e.preventDefault();
+  if(Math.abs(x)>8&&e.timeStamp-lock>350){lock=e.timeStamp; go(Math.round(target)+Math.sign(x))}
+ },{passive:false});
+
+ const scrub=e=>{
+  const r=bar.getBoundingClientRect(), f=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));
+  go(pos-mod(pos)+Math.round(f*(n-1)));
+ };
+ bar.onpointerdown=e=>{bar.setPointerCapture(e.pointerId); scrub(e)};
+ bar.onpointermove=e=>e.buttons&&scrub(e);
+ box.onclick=()=>box.close();
+ box.onclose=()=>{box.innerHTML=''; since=performance.now()};
+ snd.onclick=()=>{const v=video(); v.muted=!v.muted; snd.textContent=v.muted?'Sound on':'Sound off'};
+ requestAnimationFrame(tick);
+});
+})();
+</script>
+</body>
+</html>
